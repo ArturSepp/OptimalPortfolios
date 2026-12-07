@@ -87,7 +87,7 @@ html_baseurl = (
     os.environ.get("READTHEDOCS_CANONICAL_URL")
     or "https://optimalportfolios.readthedocs.io/en/latest/"
 )
-html_title = "optimalportfolios - portfolio construction and rolling backtesting"
+html_title = "Portfolio optimization and rolling backtests in Python - optimalportfolios"
 html_short_title = "optimalportfolios"
 html_static_path = ["_static"]
 html_css_files = ["optimalportfolios.css"]

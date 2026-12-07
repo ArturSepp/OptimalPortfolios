@@ -2,20 +2,23 @@
 myst:
   html_meta:
     description: >-
-      Stress a stock and short-option portfolio with factormodels risk models and QIS
-      repricing: an offline three-stock book reproduces the scenario and repricing equations,
-      and a manual runner applies FCGL clusters and VOP prices to five stocks and ten options.
+      Stress-test a stock and option portfolio in Python. Compare delta-based P&L with full option
+      repricing under factor shocks to see how short options change portfolio losses.
 ---
 
-# Stress testing with options and FCGL clusters
+<a id="stress-testing-with-options-and-fcgl-clusters"></a>
+
+# Portfolio stress testing with option Greeks in Python
 
 *Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-09-14](https://github.com/ArturSepp/OptimalPortfolios/commit/bdcbc350a2699eb6cf8769f9af7c15aba38c545a)*
 
 Implemented in [OptimalPortfolios](https://github.com/ArturSepp/OptimalPortfolios).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 
-This example applies a clustered sparse factor model to an existing option portfolio.
-factormodels constructs the model, FactorLasso supplies the FCGL fit and its cluster
+How much of a stock and option portfolio's loss under a factor shock can its current deltas
+explain? The [offline example](#worked-example) reprices each option and measures the gap
+between the full scenario P&L and the delta estimate. In the five-stock application,
+factormodels constructs the factor model, FactorLasso supplies the FCGL fit and its cluster
 topology, VOP prices each option, and QIS computes and reports portfolio stress and risk.
 No portfolio optimisation or backtest changes the supplied positions.
 

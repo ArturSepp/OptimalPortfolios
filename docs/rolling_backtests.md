@@ -2,11 +2,13 @@
 myst:
   html_meta:
     description: >-
-      Rolling portfolio backtests in OptimalPortfolios: causal estimation, decision and
-      execution dates, drifted holdings, transaction costs, and executable offline examples.
+      Run an offline rolling portfolio backtest in Python. Estimate minimum-variance weights each
+      quarter and follow how execution lag, trading costs and drifting holdings affect NAV.
 ---
 
-# Rolling portfolio backtests
+<a id="rolling-portfolio-backtests"></a>
+
+# How to run a rolling portfolio backtest in Python
 
 *Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-08-15](https://github.com/ArturSepp/OptimalPortfolios/commit/fb8848d327c0585eaf0933dba6137ec6b8338bbf)*
 
@@ -18,6 +20,7 @@ see the [qis citation](https://github.com/ArturSepp/QuantInvestStrats/blob/main/
 A rolling portfolio backtest repeatedly estimates inputs, constructs target allocations and
 simulates their implementation through time. A target weight is a decision; a realised holding
 is the result of executing that decision and carrying units as prices change.
+To try it with three assets, go directly to the [offline minimum-variance backtest](#minimal-offline-example).
 
 ## Overview
 
@@ -32,12 +35,114 @@ Use a rolling workflow to study a specified allocation and implementation policy
 depends on information availability, eligible assets, trading assumptions and the price panel.
 A successful optimisation alone does not establish an implementable historical strategy.
 
+### Check trade timing on four dates
+
+This synthetic, cost-free example has two assets and four business observations. Asset A rises
+10% each observation and B is flat. The target is 50/50 on 2 and 4 January, with lag one.
+It intentionally supplies targets directly to qis so the timing can be checked independently
+of an optimiser.
+
+```python
+import pandas as pd
+import qis
+import optimalportfolios as opt
+
+toy_dates = pd.bdate_range("2024-01-02", periods=4)
+toy_prices = pd.DataFrame(
+    {"A": [100.0, 110.0, 121.0, 133.1], "B": [100.0, 100.0, 100.0, 100.0]},
+    index=toy_dates,
+)
+toy_targets = pd.DataFrame(
+    [[0.5, 0.5], [0.5, 0.5]], index=toy_dates[[0, 2]], columns=toy_prices.columns
+)
+toy_portfolio = qis.backtest_model_portfolio(
+    prices=toy_prices, weights=toy_targets, initial_nav=100.0,
+    weight_implementation_lag=1, rebalancing_costs=0.0,
+)
+decision_baseline = opt.apply_drift_to_weights_0(
+    weights_0=toy_targets.iloc[0], prices=toy_prices,
+    prev_date=toy_dates[0], date=toy_dates[2],
+)
+```
+
+The [worked example](#decision-date-drift-versus-executed-holdings) reconciles the four NAVs and weights.
+
+### Minimal offline example
+
+This minimum-variance backtest uses 24 synthetic monthly total-return observations and an EWMA
+span of six months. It sets weights at four quarter ends, caps each asset at 80%, and charges
+three basis points on traded notional.
+Input prices compound **simple monthly returns**; the estimator subsequently calculates
+monthly **log returns** and annualises covariance by 12. The decision period starts after
+almost one year of supplied history. No data download is needed.
+
+```python
+import numpy as np
+import pandas as pd
+import qis
+import optimalportfolios as opt
+
+dates = pd.date_range("2020-01-31", periods=24, freq="ME")
+monthly_returns = np.array([
+    [0.010, 0.004, 0.002], [0.015, -0.003, 0.003],
+    [-0.008, 0.006, 0.002], [0.012, 0.001, -0.001],
+] * 6)
+prices = pd.DataFrame(
+    100.0 * np.cumprod(1.0 + monthly_returns, axis=0),
+    index=dates,
+    columns=["Equity", "Bonds", "Diversifier"],
+)
+estimator = opt.EwmaCovarEstimator(
+    returns_freq="ME", span=6, rebalancing_freq="QE"
+)
+covar_dict = estimator.fit_rolling_covars(
+    prices=prices,
+    time_period=qis.TimePeriod("31Dec2020", "30Sep2021"),
+)
+constraints = opt.Constraints(
+    is_long_only=True,
+    max_weights=pd.Series(0.80, index=prices.columns),
+)
+weights = opt.compute_rolling_optimal_weights(
+    prices=prices,
+    constraints=constraints,
+    covar_dict=covar_dict,
+    portfolio_objective=opt.PortfolioObjective.MIN_VARIANCE,
+)
+portfolio = opt.backtest_rolling_optimal_portfolio(
+    prices=prices,
+    constraints=constraints,
+    covar_dict=covar_dict,
+    portfolio_objective=opt.PortfolioObjective.MIN_VARIANCE,
+    rebalancing_costs=0.0003,  # 3 bp of traded notional
+    weight_implementation_lag=1,
+    ticker="Minimum variance",
+)
+```
+
+`weights` has one row per covariance/decision date and one column per asset.
+`portfolio` is a `qis.PortfolioData` with NAV, realised weights, units, turnover and costs.
+Computing weights separately and then calling the convenience backtester solves twice.
+When targets are already available, call `qis.backtest_model_portfolio` directly to use them.
+
+| Decision date | Implementation date with monthly lag one |
+|---|---|
+| 2020-12-31 | 2021-01-31 |
+| 2021-03-31 | 2021-04-30 |
+| 2021-06-30 | 2021-07-31 |
+| 2021-09-30 | 2021-10-31 |
+
+The backtest begins at the first retained target date with NAV 100 in cash. Entry occurs at
+the January price observation and costs 0.03, leaving NAV **99.97**. The target does not earn
+the December-to-January asset return. The price panel continues through December 2021,
+so the September decision can be implemented in October and carried afterwards.
+
 ## Inputs, notation, and assumptions
 
 | Convention | This article |
 |---|---|
-| Return basis | Simple price returns for holdings and for the drift baseline; the covariance of the second block uses log returns demeaned by their EWMA mean, as `EwmaCovarEstimator` samples them |
-| Estimation grid | Month ends (`returns_freq="ME"`) with EWMA span 6 in the second block; the toy example estimates nothing |
+| Return basis | Simple price returns for holdings and for the drift baseline; the monthly minimum-variance example uses a covariance estimated from log returns demeaned by their EWMA mean, as `EwmaCovarEstimator` samples them |
+| Estimation grid | Month ends (`returns_freq="ME"`) with EWMA span 6 in the monthly minimum-variance example; the toy example estimates nothing |
 | Rebalancing grid | Decisions on the covariance-dictionary keys, four quarter ends from 31 December 2020 (`rebalancing_freq="QE"`), or on two dated targets in the toy example; qis executes each at the first price observation on or after it plus `weight_implementation_lag` observations, one here |
 | Covariance units | Annualised fractional log-return covariance: the monthly EWMA estimate times 12, a factor `EwmaCovarEstimator` infers from the return grid |
 | Expected returns | None; minimum variance uses no return forecast |
@@ -217,33 +322,9 @@ python -m examples.docs.rolling_backtests
 
 ### Decision-date drift versus executed holdings
 
-This synthetic, cost-free example has two assets and four business observations. Asset A rises
-10% each observation and B is flat. The target is 50/50 on 2 and 4 January, with lag one.
-It intentionally supplies targets directly to qis so the timing can be checked independently
-of an optimiser.
-
-```python
-import pandas as pd
-import qis
-import optimalportfolios as opt
-
-toy_dates = pd.bdate_range("2024-01-02", periods=4)
-toy_prices = pd.DataFrame(
-    {"A": [100.0, 110.0, 121.0, 133.1], "B": [100.0, 100.0, 100.0, 100.0]},
-    index=toy_dates,
-)
-toy_targets = pd.DataFrame(
-    [[0.5, 0.5], [0.5, 0.5]], index=toy_dates[[0, 2]], columns=toy_prices.columns
-)
-toy_portfolio = qis.backtest_model_portfolio(
-    prices=toy_prices, weights=toy_targets, initial_nav=100.0,
-    weight_implementation_lag=1, rebalancing_costs=0.0,
-)
-decision_baseline = opt.apply_drift_to_weights_0(
-    weights_0=toy_targets.iloc[0], prices=toy_prices,
-    prev_date=toy_dates[0], date=toy_dates[2],
-)
-```
+In the [four-date timing example](#check-trade-timing-on-four-dates), Asset A rises 10%
+at each observation and B is flat. The one-observation execution lag gives the following trades
+and portfolio values.
 
 | Observation | Event | NAV |
 |---|---|---|
@@ -291,75 +372,6 @@ between them. Drawn by the `exhibit` function of the canonical script; the
 [analytics gallery](analytics_gallery.md) lists its provenance.*
 
 ## Implementation in optimalportfolios
-
-### Minimal offline example
-
-The following preserves the article's fixed monthly example: 24 synthetic total-return
-observations, the same repeating return pattern, span six, and four quarterly decisions.
-Input prices compound **simple monthly returns**; the estimator subsequently calculates
-monthly **log returns** and annualises covariance by 12. The decision period starts after
-almost one year of supplied history. No data download is needed.
-
-```python
-import numpy as np
-import pandas as pd
-import qis
-import optimalportfolios as opt
-
-dates = pd.date_range("2020-01-31", periods=24, freq="ME")
-monthly_returns = np.array([
-    [0.010, 0.004, 0.002], [0.015, -0.003, 0.003],
-    [-0.008, 0.006, 0.002], [0.012, 0.001, -0.001],
-] * 6)
-prices = pd.DataFrame(
-    100.0 * np.cumprod(1.0 + monthly_returns, axis=0),
-    index=dates,
-    columns=["Equity", "Bonds", "Diversifier"],
-)
-estimator = opt.EwmaCovarEstimator(
-    returns_freq="ME", span=6, rebalancing_freq="QE"
-)
-covar_dict = estimator.fit_rolling_covars(
-    prices=prices,
-    time_period=qis.TimePeriod("31Dec2020", "30Sep2021"),
-)
-constraints = opt.Constraints(
-    is_long_only=True,
-    max_weights=pd.Series(0.80, index=prices.columns),
-)
-weights = opt.compute_rolling_optimal_weights(
-    prices=prices,
-    constraints=constraints,
-    covar_dict=covar_dict,
-    portfolio_objective=opt.PortfolioObjective.MIN_VARIANCE,
-)
-portfolio = opt.backtest_rolling_optimal_portfolio(
-    prices=prices,
-    constraints=constraints,
-    covar_dict=covar_dict,
-    portfolio_objective=opt.PortfolioObjective.MIN_VARIANCE,
-    rebalancing_costs=0.0003,  # 3 bp of traded notional
-    weight_implementation_lag=1,
-    ticker="Minimum variance",
-)
-```
-
-`weights` has one row per covariance/decision date and one column per asset.
-`portfolio` is a `qis.PortfolioData` with NAV, realised weights, units, turnover and costs.
-Computing weights separately and then calling the convenience backtester solves twice.
-When targets are already available, call `qis.backtest_model_portfolio` directly to use them.
-
-| Decision date | Implementation date with monthly lag one |
-|---|---|
-| 2020-12-31 | 2021-01-31 |
-| 2021-03-31 | 2021-04-30 |
-| 2021-06-30 | 2021-07-31 |
-| 2021-09-30 | 2021-10-31 |
-
-The backtest begins at the first retained target date with NAV 100 in cash. Entry occurs at
-the January price observation and costs 0.03, leaving NAV **99.97**. The target does not earn
-the December-to-January asset return. The price panel continues through December 2021,
-so the September decision can be implemented in October and carried afterwards.
 
 ### Entry points and scope
 

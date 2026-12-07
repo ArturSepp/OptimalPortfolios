@@ -2,15 +2,15 @@
 myst:
   html_meta:
     description: >-
-      optimalportfolios documentation: multi-asset portfolio construction in Python, from
-      covariance estimates and signals through risk budgeting, maximum diversification,
-      mean-variance, tracking-error and overlay objectives to constrained rolling backtests,
-      with the methods, runnable offline examples and reproducible exhibits.
+      Optimize multi-asset portfolios in Python and run rolling backtests with transaction costs.
+      Explore the ROSAA allocation case study and an offline minimum-variance example.
 ---
 
 <a id="optimalportfolios-production-portfolio-construction-and-rolling-backtesting"></a>
 
-# optimalportfolios
+<a id="optimalportfolios"></a>
+
+# Portfolio optimization and rolling backtests in Python
 
 *Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-08-09](https://github.com/ArturSepp/OptimalPortfolios/commit/254505981ed43e0dbc12a19c98c034d351b8d059)*
 
@@ -24,9 +24,11 @@ objective: risk budgets, maximum diversification, minimum variance, maximum Shar
 error against a benchmark, or expected utility under fat-tailed returns. Holdings simulation,
 transaction costs and reporting belong to
 [qis](https://github.com/ArturSepp/QuantInvestStrats), and factor-model preparation to
-[FactorModels](supplied_risk_inputs.md#factormodels-availability), using FactorLasso upstream; optimalportfolios is the reference
-implementation of the ROSAA framework of Sepp, Ossa and Kastenholz (2026).
-
+[FactorModels](supplied_risk_inputs.md#factormodels-availability), which uses FactorLasso.
+OptimalPortfolios is the reference implementation for the
+[ROSAA case study on strategic and tactical asset allocation](app_rosaa_multi_asset_allocation.md)
+by Sepp, Ossa and Kastenholz (2026). To follow a portfolio from quarterly targets to trades,
+run the offline example in the [rolling portfolio backtest guide](rolling_backtests.md#minimal-offline-example).
 
 ## Versions and compatibility
 
