@@ -102,17 +102,15 @@ def _graph(problem, mode, choices=None):
             lo[i] = hi[i] = endpoint
         if np.any(lo > hi):
             raise ValueError('Fixed repair support contradicts a holding state')
-    movable = np.flatnonzero((lo != hi) & (np.arange(n) != cash))
-    reference = lo.copy()
-    reference[cash] = problem.investment-reference[noncash].sum()
-    direction = np.zeros((n, len(movable)))
-    direction[movable, np.arange(len(movable))] = 1.
-    direction[cash] = -1.
+    movable, reference, direction = problem.funding_coordinates(lo, hi, lo)
     step = cp.Variable(len(movable)) if len(movable) else None
     weights = cp.Constant(reference*_SCALE)
     if step is not None:
         weights = weights + direction@step
     rows = [weights >= lo*_SCALE, weights <= hi*_SCALE]
+    if problem.minimum_investment is not None:
+        rows += [cp.sum(weights) >= problem.minimum_investment*_SCALE,
+                 cp.sum(weights) <= problem.investment*_SCALE]
     tolerance = problem.rules.audit_tolerance
     if len(problem.group_lower):
         # A conservative interior margin on movable rows keeps native rounding
@@ -347,7 +345,8 @@ def _repair(problem, mode, solver, deadline, log):
         candidate[movable] = np.asarray(weights.value, dtype=float)[movable]/_SCALE
         # Eliminate declared constants exactly; never round solved free weights.
         noncash = np.arange(len(candidate)) != problem.cash
-        candidate[problem.cash] = problem.investment-candidate[noncash].sum()
+        if problem.minimum_investment is None:
+            candidate[problem.cash] = problem.investment-candidate[noncash].sum()
         anchors = {}
         domain_lo, domain_hi = domain_bounds(problem, mode)
         floor = np.broadcast_to(problem.rules.holding_floor, candidate.shape)

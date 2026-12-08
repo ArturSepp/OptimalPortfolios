@@ -245,8 +245,9 @@ penalty coefficient.
 
 ### Named signed linear rows
 
-`LinearConstraints(loadings, lower=None, upper=None)` supplies named signed rows through
-`Constraints.linear_constraints`. For each named policy $j$ the row is
+`LinearConstraints(loadings, lower=None, upper=None, relative_to_invested=False)` supplies
+named signed rows through `Constraints.linear_constraints`. With the default settings,
+the row for each named policy $j$ is
 
 $$
 l_j \le L_j^\top w \le u_j.
@@ -256,7 +257,12 @@ Assets index `loadings` and its columns name the policies; each `lower` or `uppe
 indexed by those names. A missing label, `None` or `NaN` leaves that side unbounded, as do a
 lower negative infinity and an upper positive infinity; a policy with neither side emits no row
 and no residual. Coefficients must be finite and labels unique. Each bound is in its own row's
-coefficient units; nothing is rescaled or annualised.
+coefficient units.
+
+With `relative_to_invested=True`, each bound is multiplied by the sum of portfolio
+weights. For example, a group cap of 0.10 at total investment of 1.70× NAV permits
+a group weight of 0.17× NAV. The execution adapter uses these rows for
+[variable investment budgets](execution.md#investment-bounds-for-exact-and-ranked).
 
 ```python
 from optimalportfolios.optimization.constraints import LinearConstraints
@@ -281,10 +287,11 @@ dropping them. Under the Charnes--Cooper scale $k$ both bounds are multiplied by
 return floor is.
 
 Alignment is strict. `update(valid_tickers)` reorders the rows to the solver universe and raises
-for a universe asset without a loading row, such as a `Cash` asset missing from `loadings`. It
-drops an asset only when that asset's coefficient is exactly zero in every bounded row: removing
-Gold from `characteristics` raises, because Gold has a carry loading, while a duration-only
-policy may drop Equity. An intentionally changed universe requires an explicitly rebuilt policy.
+for a universe asset without a loading row, such as a `Cash` asset missing from `loadings`.
+With the default settings it can drop an asset whose coefficient is zero in every bounded row.
+Dropping Gold from `characteristics` raises because Gold has a carry loading. A duration-only
+policy may drop Equity. With `relative_to_invested=True`, excluded assets have zero weight and
+all policies stay in force, including a positive group floor whose last member was removed.
 
 Construction checks both signed extrema of each row over the instrument boxes; a missing box
 side is unbounded, subject to long-only when configured. With caps `[0.30, 0.30, 0.40]` the
@@ -292,7 +299,7 @@ largest attainable carry is `0.015`, so a carry floor of `0.02` raises `ValueErr
 necessary checks do not establish joint feasibility with the exposure budget or other policies.
 
 Group allocation also compiles signed loadings. Use it for positive membership, and use named
-linear rows for signed characteristics, whose alignment refuses to drop a nonzero coefficient.
+linear rows for signed characteristics such as carry and duration.
 `BenchmarkBetaConstraint` remains the convenience interface for covariance-derived beta loadings
 refreshed at each rebalance. The [overlay page](overlay_tail_floor.md) applies one named row as a
 floor on the Bear-regime contribution of a fixed-core portfolio.

@@ -1413,10 +1413,9 @@ def diagnose_infeasibility(constraints: Constraints, covar: Optional[np.ndarray]
                            max_report: int = 12) -> Dict[str, float]:
     """Elastic (minimum-violation) re-solve of the constraint set.
 
-    Keeps long-only and full investment HARD and puts a non-negative slack on
-    every box and group bound, minimising the total slack (a linear program —
-    no Σ, so far more robust than the original QP). The non-zero slacks are the
-    bounds in this box/group subset that must give, sized by how much. If every
+    Keeps the investment band and long-only restriction hard. The linear program
+    minimises total slack across box, group and signed linear bounds. Non-zero
+    slacks quantify the relaxation for the corresponding bounds. If every
     slack is ~0, this subset is satisfiable; constraints outside the subset may
     still explain the original status, so covariance conditioning is also
     reported when available.
@@ -1493,6 +1492,19 @@ def diagnose_infeasibility(constraints: Constraints, covar: Optional[np.ndarray]
             slack_vars.append(slack)
             items.append(("group_max", str(bound.name), slack, None, bound.upper))
 
+    policy = getattr(constraints, "linear_constraints", None)
+    if policy is not None:
+        for name, loading, lower, upper in policy.iter_bounds():
+            exposure_row = loading.reindex(idx).to_numpy(dtype=float) @ w
+            for side, limit in (("min", lower), ("max", upper)):
+                if limit is None:
+                    continue
+                slack = cvx.Variable(nonneg=True)
+                elastic.append(exposure_row >= limit - slack if side == "min"
+                               else exposure_row <= limit + slack)
+                slack_vars.append(slack)
+                items.append((f"linear_{side}", str(name), slack, None, limit))
+
     if not slack_vars:
         logger.warning("%sinfeasibility diagnosis: box/group subset has no bounds "
                        "to test.", tag)
@@ -1537,13 +1549,16 @@ def diagnose_infeasibility(constraints: Constraints, covar: Optional[np.ndarray]
         elif kind == "group_max":
             rows.append((v, f"  group '{name}' cap {ref:.4f} \u2192 {ref + v:.4f} (over {v:.4f})"))
             violations[f"group_max:{name}"] = v
+        elif kind.startswith("linear_"):
+            rows.append((v, f"  {kind} '{name}' requires {v:.4f} of NAV in slack"))
+            violations[f"{kind}:{name}"] = v
 
     if not rows:
         logger.warning(
-            "%sinfeasibility diagnosis: box/group subset is satisfiable (max "
+            "%sinfeasibility diagnosis: %s is satisfiable (max "
             "slack %.2e \u2264 tol); another constraint or numerical conditioning "
             "may explain the infeasible status \u2014 checking covariance conditioning.",
-            tag, max_slack)
+            tag, "box/group/linear subset" if policy is not None else "box/group subset", max_slack)
         if covar is not None and np.asarray(covar).shape[0] == n:
             check_covar_conditioning(pd.DataFrame(np.asarray(covar, dtype=float),
                                                   index=idx, columns=idx),

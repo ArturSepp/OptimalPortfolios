@@ -209,6 +209,28 @@ def wrapper_maximise_alpha_over_tre(pd_covar: pd.DataFrame,
         max_relaxation_tol=optimiser_config.max_constraint_relaxation
     )
 
+    policy = constraints1.linear_constraints
+    if (policy is not None and policy.relative_to_invested and constraints1.is_long_only
+            and constraints1.min_exposure > 0.):
+        # Every invested allocation is a weighted average of the eligible loadings.
+        eligible = policy.loadings
+        if constraints1.max_weights is not None:
+            eligible = eligible.loc[constraints1.max_weights.reindex(eligible.index).gt(0.)]
+        if eligible.empty:
+            raise ValueError(f'{context}: no eligible holdings can meet minimum investment')
+        if policy.lower is not None:
+            unreachable = policy.lower[policy.lower > eligible.max() + 1e-9]
+            if not unreachable.empty:
+                raise ValueError(
+                    f'{context}: eligible holdings cannot meet allocation floors: '
+                    f'{unreachable.to_dict()}')
+        if policy.upper is not None:
+            unreachable = policy.upper[policy.upper < eligible.min() - 1e-9]
+            if not unreachable.empty:
+                raise ValueError(
+                    f'{context}: eligible holdings cannot satisfy allocation caps: '
+                    f'{unreachable.to_dict()}')
+
     if optimiser_config.validate_inputs:
         validate_solver_inputs(
             clean_covar, constraints1, context=context,
@@ -245,6 +267,34 @@ def wrapper_maximise_alpha_over_tre(pd_covar: pd.DataFrame,
     weights[np.isinf(weights)] = 0.0
     weights = pd.Series(weights, index=valid_tickers)
     weights = weights.reindex(index=pd_covar.index).fillna(0.0)
+    policy = constraints.linear_constraints
+    if policy is not None and policy.relative_to_invested:
+        # Check the delivered full-universe book, including fallback and filtered rows.
+        breaches = [r.name for r in outcome.constraint_residuals if r.hard and not r.passed]
+        if not outcome.accepted and breaches:
+            raise ValueError(f'{context}: infeasible {outcome.fallback_source} fallback after '
+                             f'{outcome.reason}: {breaches}')
+        total = float(weights.sum())
+        tolerance = 1e-4
+        if (not np.isfinite(total) or total <= 0. or total < constraints.min_exposure - tolerance
+                or total > constraints.max_exposure + tolerance):
+            raise ValueError(f'{context}: invested exposure {total} is outside the mandate')
+        if weights_0 is not None and rebalancing_indicators is not None:
+            frozen = rebalancing_indicators.index[~np.isclose(rebalancing_indicators, 1.)]
+            changed = (weights.reindex(frozen, fill_value=0.) -
+                       weights_0.reindex(frozen, fill_value=0.)).abs()
+            if changed.gt(tolerance).any():
+                violations = changed[changed.gt(tolerance)]
+                raise ValueError(f'{context}: frozen holdings changed: {violations.to_dict()}')
+        shares = policy.loadings.T @ weights.reindex(policy.loadings.index, fill_value=0.) / total
+        outside = pd.Series(False, index=shares.index)
+        if policy.lower is not None:
+            outside |= shares.lt(policy.lower - tolerance)
+        if policy.upper is not None:
+            outside |= shares.gt(policy.upper + tolerance)
+        breached = shares[outside]
+        if len(breached):
+            raise ValueError(f'{context}: allocation limits breached: {breached.to_dict()}')
     return weights, outcome
 
 

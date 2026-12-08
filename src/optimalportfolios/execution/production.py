@@ -69,11 +69,14 @@ def _execution_constraints(base):
         turnover_utility_weight=None,
         constraint_enforcement_type=ConstraintEnforcementType.FORCED_CONSTRAINTS,
     )
-    if not scoped.is_long_only or scoped.min_exposure != scoped.max_exposure:
-        raise ValueError('Ranked requires long-only fixed investment')
+    variable = scoped.min_exposure != scoped.max_exposure
+    relative = bool(getattr(scoped.linear_constraints, 'relative_to_invested', False))
+    if not scoped.is_long_only or (variable and not relative):
+        raise ValueError(
+            'Ranked requires long-only fixed investment or an invested-notional mandate')
     for name in ('max_target_portfolio_vol_an', 'target_return', 'benchmark_beta_constraint',
                  'sector_deviation_constraints', 'style_deviation_constraints',
-                 'linear_constraints'):
+               *(() if relative else ('linear_constraints',))):
         if getattr(scoped, name, None) is not None:
             raise ValueError(f'Unsupported extra hard rule: {name}')
     return scoped
@@ -122,6 +125,21 @@ def resolve_production_problem(trade_table, base_constraints, covariance, config
         group_lo = group.group_min_allocation.loc[labels].to_numpy(dtype=float)
         group_hi = group.group_max_allocation.loc[labels].to_numpy(dtype=float)
     fixed = (full_lo == full_hi).to_numpy(copy=True)
+    if constraints.linear_constraints is not None:
+        block = constraints.linear_constraints.update(table.index)
+        rows, floors, caps = [], [], []
+        for _, loading, floor_bound, cap_bound in block.iter_bounds():
+            row = loading.to_numpy()
+            rows.append(row)
+            # The opposite side is bounded by the long-only investment cap.
+            floors.append(floor_bound if floor_bound is not None else
+                          min(0., row.min()) * constraints.max_exposure)
+            caps.append(cap_bound if cap_bound is not None else
+                        max(0., row.max()) * constraints.max_exposure)
+        if rows:
+            groups = np.vstack([groups, rows])
+            group_lo = np.r_[group_lo, floors]
+            group_hi = np.r_[group_hi, caps]
     fixed[cash] = False
     problem = ExecutionProblem(
         names=tuple(table.index), cash=cash, current=current, base=base,
@@ -131,7 +149,9 @@ def resolve_production_problem(trade_table, base_constraints, covariance, config
         group_upper=group_hi, mandatory=mandatory, categories=tuple(categories),
         eligible=~fixed, frozen=fixed, rules=rules,
         covariance=covariance.loc[table.index, table.index].to_numpy(dtype=float),
-        investment=constraints.min_exposure,
+        investment=constraints.max_exposure,
+        minimum_investment=(constraints.min_exposure
+                            if constraints.min_exposure < constraints.max_exposure else None),
         provenance={'scope': 'ranked_execution', 'objective': 'full_covariance_raw_model',
                     'holding_floor': 'effective_asset_class_cutoff'},
     )
@@ -172,8 +192,10 @@ def _production_result(problem, weights, table, constraints, engine, diagnostics
     result[s.REQUESTED_TRADE] = result[s.SELECTED_TRADE]
     result[s.FEASIBILITY_RESCUE_TRADE] = (
         result[s.MANDATORY_CATEGORY] == 'compulsory_saa_funding_repair')
-    result[shared.MANDATORY_EXECUTED_TRADE] = (weights-result[s.CURRENT_WEIGHT]).where(mandatory, 0.)
-    result[shared.DISCRETIONARY_EXECUTED_TRADE] = (weights-result[s.BASE_WEIGHT]).where(~mandatory, 0.)
+    result[shared.MANDATORY_EXECUTED_TRADE] = (
+        weights - result[s.CURRENT_WEIGHT]).where(mandatory, 0.)
+    result[shared.DISCRETIONARY_EXECUTED_TRADE] = (
+        weights - result[s.BASE_WEIGHT]).where(~mandatory, 0.)
     result[s.MANDATORY_FUNDING] = result[s.BASE_WEIGHT]-result[s.CURRENT_WEIGHT]
     funded = result[s.MANDATORY_FUNDING].where(noncash, 0.)
     category = result[s.MANDATORY_CATEGORY]

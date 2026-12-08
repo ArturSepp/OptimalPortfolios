@@ -23,11 +23,14 @@ class LinearConstraints:
             in columns. Every asset in the solver universe must be supplied.
         lower: Optional lower bounds indexed by policy names.
         upper: Optional upper bounds indexed by policy names.
+        relative_to_invested: Express each bound as a share of the sum of holdings.
+            Omitted assets count as zero when restricting the solver universe.
     """
 
     loadings: pd.DataFrame
     lower: Optional[pd.Series] = None
     upper: Optional[pd.Series] = None
+    relative_to_invested: bool = False
 
     def __post_init__(self) -> None:
         """Validate labels and finite coefficients and copy caller-owned inputs."""
@@ -70,7 +73,13 @@ class LinearConstraints:
             upper = None if self.upper is None else self.upper[name]
             lower = float(lower) if lower is not None and np.isfinite(lower) else None
             upper = float(upper) if upper is not None and np.isfinite(upper) else None
-            if lower is not None or upper is not None:
+            if self.relative_to_invested:
+                # a'w >= l * sum(w) is (a-l)'w >= 0, on the original NAV basis.
+                if lower is not None:
+                    yield f'{name}:min', self.loadings[name] - lower, 0.0, None
+                if upper is not None:
+                    yield f'{name}:max', self.loadings[name] - upper, None, 0.0
+            elif lower is not None or upper is not None:
                 yield name, self.loadings[name], lower, upper
 
     def update(self, valid_tickers: Sequence[str]) -> LinearConstraints:
@@ -87,6 +96,10 @@ class LinearConstraints:
         if len(unknown):
             raise ValueError(f'Missing linear loadings for assets: {unknown.tolist()}')
         dropped = self.loadings.index.difference(index)
+        if self.relative_to_invested:
+            # Excluded assets have zero holdings. Retain every policy column,
+            # including a positive minimum whose last eligible member disappeared.
+            return self.copy(loadings=self.loadings.loc[index])
         for name, loading, _, _ in self.iter_bounds():
             if loading.loc[dropped].ne(0.0).any():
                 raise ValueError(f"Cannot drop loaded assets from linear row '{name}'")

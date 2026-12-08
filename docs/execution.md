@@ -109,6 +109,30 @@ provides relaxation guidance. `ExecutionResult` carries weights, status and diag
 for resolved numerical tables plus separately supplied, qualified preparation.
 They do not reconstruct lifecycle history or silently repair the inputs.
 
+### Investment bounds for Exact and Ranked
+
+`ExecutionProblem.investment` and `minimum_investment` control the sum of the
+executed holdings, including settlement cash. Weights are fractions of equity NAV.
+
+| `minimum_investment` | `investment` | Required total weight |
+|---|---|---|
+| `None` (default) | `1.0` (default) | Exactly 1.0× NAV. A different positive `investment` sets a different fixed total. |
+| `1.0` | `2.0` | Any value from 1.0× to 2.0× NAV, inclusive. |
+
+For example, holdings of 0.15 in a locked asset, 1.50 in a fund and 0.05 in
+settlement cash total 1.70× NAV. That satisfies the second budget with settlement
+cash held at 0.05. The amount financed is 0.70× NAV. A 10% cap on the locked
+asset as a share of invested holdings permits up to 0.17× NAV at that total.
+
+When building the lifecycle table for a variable budget, pass
+`variable_investment=True` to `build_execution_target` so settlement cash can
+stay within its own bounds as total investment changes. `resolve_production_problem`
+uses `Constraints.max_exposure` as `investment`. Equal exposure bounds select
+fixed investment. For a long-only mandate with unequal bounds, the adapter takes
+`minimum_investment` from `Constraints.min_exposure` and requires a
+[`LinearConstraints` block with `relative_to_invested=True`](constraints.md#named-signed-linear-rows).
+A supplied floor must be finite, positive and strictly below the cap.
+
 ### Kernel Execution
 
 `wrapper_kernel_execution(problem, KernelConfig())` accepts the same prepared
@@ -238,7 +262,7 @@ numerical controls retain their existing units and defaults. Shared legacy scori
 fields remain for lifecycle and diagnostic compatibility; the modern policy rejects
 controls that would change its full-covariance objective or state search.
 
-`ExecutionProblem`: `names`, `cash`, `current`, `base`, `target`, `lower`, `upper`, `full_lower`, `full_upper`, `groups`, `group_lower`, `group_upper`, `mandatory`, `categories`, `eligible`, `frozen`, `rules`, `covariance`, `factor_loadings`, `factor_covariance`, `residual_variance`, `investment`, `annualisation`, `provenance`, `preparation_seconds`, `weight_score`, `trade_cost`.
+`ExecutionProblem`: `names`, `cash`, `current`, `base`, `target`, `lower`, `upper`, `full_lower`, `full_upper`, `groups`, `group_lower`, `group_upper`, `mandatory`, `categories`, `eligible`, `frozen`, `rules`, `covariance`, `factor_loadings`, `factor_covariance`, `residual_variance`, `investment`, `annualisation`, `provenance`, `preparation_seconds`, `weight_score`, `trade_cost`, `minimum_investment`.
 
 `ExecutionRules`: `minimum_ticket`, `holding_floor`, `ticket_cap`, `mandatory_count_in_cap`, `exemption_mask`, `discretionary_allowance`, `zero_tolerance`, `audit_tolerance`.
 

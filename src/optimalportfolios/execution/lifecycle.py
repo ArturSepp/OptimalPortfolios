@@ -618,6 +618,7 @@ def build_execution_target(
         group_loadings: Optional[pd.DataFrame] = None,
         group_min: Optional[pd.Series] = None,
         group_max: Optional[pd.Series] = None,
+        variable_investment: bool = False,
 ) -> pd.DataFrame:
     """Build lifecycle targets, mandatory trades, funding, and Rule 4 trades.
 
@@ -655,6 +656,8 @@ def build_execution_target(
             to preserve group-minimum capacity before cutoff sells.
         group_min: Hard group minimum allocations aligned to loading columns.
         group_max: Hard group maximum allocations aligned to loading columns.
+        variable_investment: Set True when total holdings can vary between the
+            mandate's exposure bounds. Settlement cash then follows its own bounds.
 
     Returns:
         Instrument-indexed target and eligibility table.
@@ -751,7 +754,7 @@ def build_execution_target(
         raise ValueError(f"mandatory instructions reference unknown instruments {sorted(unknown)}")
 
     instruction_min = pd.Series(0.0, index=index)
-    instruction_max = pd.Series(1.0, index=index)
+    instruction_max = required_max.copy() if variable_investment else pd.Series(1.0, index=index)
     instruction_type = pd.Series('', index=index, dtype=object)
     instruction_comment = pd.Series('', index=index, dtype=object)
     instruction_source = pd.Series('', index=index, dtype=object)
@@ -1143,14 +1146,16 @@ def build_execution_target(
             'mandatory execution funding requires one settlement-cash asset; '
             'pass settlement_cash_asset or provide one unique cash-labelled instrument'
         )
-    if cash_asset is not None:
+    if cash_asset is not None and not variable_investment:
         base.loc[cash_asset] = current.loc[cash_asset] - mandatory_funding
         reasons.loc[cash_asset] = (
             'mandatory_cash_funding'
             if abs(mandatory_funding) > WEIGHT_ZERO_TOLERANCE else ''
         )
         categories.loc[cash_asset] = reasons.loc[cash_asset]
-    if not np.isclose(base.sum(), current.sum(), atol=WEIGHT_ZERO_TOLERANCE, rtol=0.0):
+    if not variable_investment and not np.isclose(
+        base.sum(), current.sum(), atol=WEIGHT_ZERO_TOLERANCE, rtol=0.0
+    ):
         raise RuntimeError(
             'post-mandatory base is not self-financing: '
             f'base_sum={base.sum():.12f}, current_sum={current.sum():.12f}'
@@ -1164,9 +1169,11 @@ def build_execution_target(
     effective.loc[mandatory | cutoff_sell_down] = base.loc[
         mandatory | cutoff_sell_down
     ]
-    if cash_asset is not None:
+    if cash_asset is not None and not variable_investment:
         effective.loc[cash_asset] = current.sum() - effective.loc[~is_cash].sum()
-    if not np.isclose(effective.sum(), current.sum(), atol=WEIGHT_ZERO_TOLERANCE, rtol=0.0):
+    if not variable_investment and not np.isclose(
+        effective.sum(), current.sum(), atol=WEIGHT_ZERO_TOLERANCE, rtol=0.0
+    ):
         raise RuntimeError(
             'effective execution target is not self-financing: '
             f'target_sum={effective.sum():.12f}, current_sum={current.sum():.12f}'

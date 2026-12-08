@@ -108,7 +108,9 @@ def audit_execution(
             float(np.max(problem.group_lower - problem.groups @ w, initial=0)),
             float(np.max(problem.groups @ w - problem.group_upper, initial=0)),
         ),
-        funding=abs(float(w.sum() - problem.investment)),
+        funding=max(0., (problem.investment if problem.minimum_investment is None
+                         else problem.minimum_investment) - float(w.sum()),
+                    float(w.sum()) - problem.investment),
     )
     violations = [key for key, val in residuals.items() if val > rules.audit_tolerance]
     if np.any(noncash & (w > rules.zero_tolerance) & (w < floor - rules.audit_tolerance)):

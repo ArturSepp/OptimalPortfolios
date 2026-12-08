@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Support linear limits expressed as a fraction of invested holdings and a
+  variable investment budget in the Exact and Ranked execution models.
+
 ## [10.0.4] - 2026-11-18
 
 - Add Kernel Execution as a separate public engine with charged perspective

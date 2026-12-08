@@ -128,7 +128,12 @@ of optimality or proof that additional discretionary trading was impossible.
 `ExecutionProblem` copies arrays into immutable buffers. `names` and `cash`
 identify instruments and settlement cash. `current` is the original book,
 `base` the prepared common incumbent and `target` the raw model. All weights and
-`investment` are fractions of NAV. `annualisation` is explicitly `annual`.
+investment bounds are fractions of equity NAV. With `minimum_investment=None`,
+settlement cash balances the holdings to the fixed total `investment`. With a
+floor, settlement cash has its own bounds and the execution audit checks
+`minimum_investment <= sum(weights) <= investment`.
+See [Investment bounds for Exact and Ranked](execution.md#investment-bounds-for-exact-and-ranked).
+`annualisation` is explicitly `annual`.
 `preparation_seconds` charges the caller's shared work and `provenance` records
 its immutable source identities, policy and currency conventions.
 

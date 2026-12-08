@@ -131,7 +131,6 @@ def build_model(
     """
     states = compile_states(problem, formulation)
     lower, upper = domain_bounds(problem, formulation)
-    n = len(lower)
     lo, hi = lower.copy(), upper.copy()
     if fixed_states is not None:
         for i, j in fixed_states.items():
@@ -140,20 +139,16 @@ def build_model(
         for i, row in enumerate(states):
             if len(row) == 1:
                 lo[i], hi[i] = row[0].lower, row[0].upper
-    indices = np.flatnonzero((lo != hi) & (np.arange(n) != problem.cash))
-    r = problem.base.copy()
-    fixed = (lo == hi) & (np.arange(n) != problem.cash)
-    r[fixed] = lo[fixed]
-    r[problem.cash] = problem.investment - r[np.arange(n) != problem.cash].sum()
-    u = np.zeros((n, len(indices)))
-    u[indices, np.arange(len(indices))] = 1.0
-    u[problem.cash, :] = -1.0
+    indices, r, u = problem.funding_coordinates(lo, hi, problem.base)
     x = cp.Variable(len(indices), name="funded_bp") if len(indices) else None
     wbp = cp.Constant(SCALE * r) if x is None else SCALE * r + u @ x
     w = wbp / SCALE
     rows = _interval_rows(
         wbp, u, SCALE * r, SCALE * lo, SCALE * hi, fixed_states is not None
     )
+    if problem.minimum_investment is not None:
+        rows.extend([cp.sum(wbp) >= SCALE * problem.minimum_investment,
+                     cp.sum(wbp) <= SCALE * problem.investment])
     if len(problem.group_lower):
         group_lo, group_hi = group_envelope(problem, r)
         group_rows = _interval_rows(
