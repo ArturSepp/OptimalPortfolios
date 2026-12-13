@@ -126,8 +126,8 @@ Clone the repository with:
 git clone https://github.com/ArturSepp/OptimalPortfolios.git
 ```
 
-The core package supports Python >=3.11; `pyproject.toml` is the source of truth for dependency
-floors, and the [installation guide](https://optimalportfolios.readthedocs.io/en/latest/installation.html) describes the locked environment.
+The core package requires Python 3.11.5 or later. See `pyproject.toml` for minimum dependency
+versions and the [installation guide](https://optimalportfolios.readthedocs.io/en/latest/installation.html) for the locked environment.
 Optional extras keep network-data and reporting integrations out of the core installation:
 
 | Extra | Adds |
