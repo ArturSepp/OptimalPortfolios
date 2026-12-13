@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Raise the minimum Python version to 3.11.5 so Dependabot can update QIS
+  to 6.1 or later across all supported Python versions.
+
 ## [10.0.4] - 2026-11-18
 
 - Add Kernel Execution as a separate public engine with charged perspective

@@ -25,7 +25,7 @@ development checkout.
 
 ## Install the released package
 
-The declared Python requirement is **Python 3.11 or later** (`requires-python = ">=3.11"`).
+The declared Python requirement is **Python 3.11.5 or later** (`requires-python = ">=3.11.5"`).
 Binary dependencies also determine which interpreter/platform combinations can be installed.
 The current [CI matrix](../.github/workflows/ci.yml) exercises Python 3.11–3.14 on Linux,
 macOS and Windows. The optional risk-budgeting backend is checked separately on Python 3.12;
