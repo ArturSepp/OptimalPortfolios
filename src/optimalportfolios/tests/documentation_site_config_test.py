@@ -37,6 +37,33 @@ def test_footer_names_the_versions_of_the_build(root):
     assert 'build_versions' in template
 
 
+@pytest.mark.parametrize('hosted', [True, False])
+def test_home_links_use_the_version_root_only_on_read_the_docs(root, monkeypatch, hosted):
+    """Hosted links use the canonical directory, while offline links still open a file."""
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    html = pytest.importorskip('sphinx.builders.html')
+    monkeypatch.setenv('READTHEDOCS', 'True' if hosted else 'False')
+    with patch.object(sys, 'path', list(sys.path)):
+        conf = runpy.run_path(str(root / 'docs' / 'conf.py'))
+    app = Mock()
+    conf['setup'](app)
+    builder_type = html.StandaloneHTMLBuilder
+    if app.add_builder.called:
+        builder_type = app.add_builder.call_args.args[0]
+    # URI resolution needs only these settings, without building the complete API.
+    builder = builder_type.__new__(builder_type)
+    builder.config = SimpleNamespace(root_doc='index')
+    builder.link_suffix = '.html'
+    assert builder.get_relative_uri('api', 'index') == ('./' if hosted else 'index.html')
+    assert builder.get_relative_uri('generated/item', 'index') == (
+        '../' if hosted else '../index.html'
+    )
+    assert builder.get_relative_uri('index', 'api') == 'api.html'
+    assert builder.get_target_uri('guide/index') == 'guide/index.html'
+
+
 def test_base_template_shortens_page_titles(root):
     """The base template replaces the long ``html_title`` suffix with the project name."""
     template = (root / 'docs' / '_templates' / 'base.html').read_text(encoding='utf-8')
