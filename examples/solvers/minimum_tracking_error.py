@@ -1,4 +1,10 @@
-"""Minimum-tracking-error portfolio example with one-step and rolling variants."""
+"""Where does a forced benchmark underweight go?
+
+Run: python -m examples.solvers.minimum_tracking_error --sample
+The first asset is capped at 3%. Keep the 10–30% group bands and 25% turnover limit.
+Inspect the first change and how other assets absorb it at minimum tracking error.
+Omit the flag to run the Yahoo-backed rolling report.
+"""
 from enum import Enum
 
 import matplotlib.pyplot as plt
@@ -10,11 +16,10 @@ from optimalportfolios import (
     Constraints,
     EwmaCovarEstimator,
     GroupLowerUpperConstraints,
-    compute_tre_turnover_stats,
     rolling_minimise_tracking_error,
     wrapper_minimise_tracking_error,
 )
-from examples.data.universe import fetch_benchmark_universe_data
+from examples.solvers import one_date
 
 
 class Locals(Enum):
@@ -45,18 +50,21 @@ def _build_constraints(
     )
 
 
-def run_local(local: Locals) -> None:
-    """Run a minimum-tracking-error diagnostic or rolling backtest."""
+def run_local(local: Locals, *, sample=False):
+    """Use fixed synthetic inputs for the sample or download the live example data."""
     import optimalportfolios.local_path as lp
 
-    (
-        prices,
-        benchmark_prices,
-        ac_loadings,
-        benchmark_weights,
-        group_data,
-        _ac_benchmark_prices,
-    ) = fetch_benchmark_universe_data()
+    if sample:
+        if local != Locals.ONE_STEP_OPTIMISATION:
+            raise ValueError("The sample demonstrates one decision date")
+        print("Synthetic one-date example.", (__doc__ or "Allocation").splitlines()[0])
+        prices, ac_loadings, benchmark_weights, group_data = one_date.sample_portfolio()
+    else:
+        from examples.data.universe import fetch_benchmark_universe_data
+
+        prices, benchmark_prices, ac_loadings, benchmark_weights, group_data, _ = (
+            fetch_benchmark_universe_data()
+        )
     constraints = _build_constraints(
         benchmark_weights=benchmark_weights,
         ac_loadings=ac_loadings,
@@ -75,25 +83,12 @@ def run_local(local: Locals) -> None:
             constraints=constraints,
             weights_0=benchmark_weights,
         )
-
-        weight_comparison = pd.concat(
-            [benchmark_weights.rename('Benchmark'), weights.rename('Minimum TE')],
-            axis=1,
-        )
-        print(f"solver_status={outcome.status}\nweights=\n{weight_comparison}")
-        qis.plot_bars(df=weight_comparison)
-
-        te_vol, turnover, _alpha, port_vol, benchmark_vol = compute_tre_turnover_stats(
-            covar=pd_covar.to_numpy(),
-            benchmark_weights=benchmark_weights,
-            weights=weights,
-            weights_0=benchmark_weights,
-        )
-        print(
-            f"portfolio_vol={port_vol:0.4f}, benchmark_vol={benchmark_vol:0.4f}, "
-            f"tracking_error={te_vol:0.4f}, turnover={turnover:0.4f}"
-        )
-        plt.show()
+        one_date.check_outcome(outcome)
+        one_date.show_allocation(weights, benchmark_weights, pd_covar, group_data)
+        if not sample:
+            qis.plot_bars(df=pd.DataFrame({"benchmark": benchmark_weights, "portfolio": weights}))
+            plt.show()
+        return weights
 
     elif local == Locals.ROLLING_OPTIMISATION:
         time_period = qis.TimePeriod('31Jan2007', '17Apr2025')
@@ -153,5 +148,10 @@ def run_local(local: Locals) -> None:
         )
 
 
+def main():
+    """Select an offline sample, live one-date solve or rolling report."""
+    return one_date.run_from_cli(run_local, Locals, __doc__)
+
+
 if __name__ == '__main__':
-    run_local(local=Locals.ROLLING_OPTIMISATION)
+    main()

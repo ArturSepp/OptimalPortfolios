@@ -83,11 +83,10 @@ class LinearConstraints:
                 yield name, self.loadings[name], lower, upper
 
     def update(self, valid_tickers: Sequence[str]) -> LinearConstraints:
-        """Reorder the universe, rejecting unknown assets or dropped nonzero loadings.
+        """Align known assets to the solver universe while retaining all policy rows.
 
-        Dropping an asset is allowed only when its coefficient is exactly zero
-        in every bounded row. A caller intentionally changing the investment
-        universe must explicitly rebuild the policy for that universe.
+        Invested shares count excluded assets as zero holdings. Absolute bounds
+        reject exclusions with a nonzero coefficient in any bounded row.
         """
         index = pd.Index(valid_tickers)
         if not index.is_unique:

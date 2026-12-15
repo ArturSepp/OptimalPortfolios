@@ -1,5 +1,7 @@
-"""
-backtest parameter sensitivity of one method
+"""How sensitive is maximum diversification to the covariance estimator's span?
+
+Compare turnover and performance as the estimates react faster or slower to
+the same weekly return series. All five strategies decide at quarter ends.
 """
 # imports
 from pathlib import Path
@@ -30,41 +32,41 @@ def run_max_diversification_sensitivity_to_span(prices: pd.DataFrame,
                                                 perf_time_period: qis.TimePeriod,  # for report
                                                 constraints: Constraints
                                                 ) -> List[plt.Figure]:
-    """
-    test maximum diversification optimiser to span parameter
-    span is number period for ewm filter
-    span = 20 for daily universe implies last 20 (trading) days contribute 50% of weight for covariance estimation
-    we test sensitivity from fast (small span) to slow (large span)
-    """
-    # use daily returns
-    returns_freq = 'W-WED'  # returns freq
-    # span defined on number periods using returns_freq
-    # for weekly returns assume 5 weeeks per month
+    """Vary the EWMA span in weekly observations, holding the objective fixed."""
+    returns_freq = 'W-WED'
+    # The labels approximate calendar lengths. Older observations retain some weight.
     spans = {'1m': 5, '3m': 13, '6m': 26, '1y': 52, '2y': 104}
 
     # now create a list of portfolios
     portfolio_datas = []
     for ticker, span in spans.items():
-        ewma_estimator = EwmaCovarEstimator(returns_freq=returns_freq, span=span, rebalancing_freq='QE')
+        ewma_estimator = EwmaCovarEstimator(
+            returns_freq=returns_freq, span=span, rebalancing_freq='QE'
+        )
         covar_dict = ewma_estimator.fit_rolling_covars(prices=prices, time_period=time_period)
-        portfolio_data = backtest_rolling_optimal_portfolio(prices=prices,
-                                                            constraints=constraints,
-                                                            portfolio_objective=PortfolioObjective.MAX_DIVERSIFICATION,
-                                                            returns_freq=returns_freq,
-                                                            covar_dict=covar_dict,
-                                                            ticker=f"span-{ticker}",  # portfolio id
-                                                            rebalancing_costs=0.0010,  # 10bp for rebalancin
-                                                            weight_implementation_lag=1
-                                                            )
+        portfolio_data = backtest_rolling_optimal_portfolio(
+            prices=prices,
+            constraints=constraints,
+            portfolio_objective=PortfolioObjective.MAX_DIVERSIFICATION,
+            returns_freq=returns_freq,
+            covar_dict=covar_dict,
+            ticker=f"span-{ticker}",  # portfolio id
+            rebalancing_costs=0.0010,  # 10 bp
+            weight_implementation_lag=1,
+        )
         portfolio_data.set_group_data(group_data=group_data)
         portfolio_datas.append(portfolio_data)
 
     # run cross portfolio report
-    multi_portfolio_data = qis.MultiPortfolioData(portfolio_datas=portfolio_datas, benchmark_prices=benchmark_prices)
-    figs = qis.generate_multi_portfolio_factsheet(multi_portfolio_data=multi_portfolio_data,
-                                                  time_period=perf_time_period,
-                                                  add_strategy_factsheets=False,
-                                                  **qis.fetch_default_report_kwargs(time_period=time_period))
+    multi_portfolio_data = qis.MultiPortfolioData(
+        portfolio_datas=portfolio_datas, benchmark_prices=benchmark_prices
+    )
+    figs = qis.generate_multi_portfolio_factsheet(
+        multi_portfolio_data=multi_portfolio_data,
+        time_period=perf_time_period,
+        add_strategy_factsheets=False,
+        **qis.fetch_default_report_kwargs(time_period=time_period),
+    )
     return figs
 
 
@@ -82,14 +84,18 @@ def run_local(local: Locals):
 
     import optimalportfolios.local_path as local_path
 
-    prices, benchmark_prices, ac_loadings, benchmark_weights, group_data, ac_benchmark_prices = fetch_benchmark_universe_data()
+    prices, benchmark_prices, ac_loadings, benchmark_weights, group_data, ac_benchmark_prices = (
+        fetch_benchmark_universe_data()
+    )
 
     # add costraints that each asset class is 10% <= sum ac weights <= 30% (benchamrk is 20% each)
     group_min_allocation = pd.Series(0.0, index=ac_loadings.columns)
     group_max_allocation = pd.Series(0.3, index=ac_loadings.columns)
-    group_lower_upper_constraints = GroupLowerUpperConstraints(group_loadings=ac_loadings,
-                                                               group_min_allocation=group_min_allocation,
-                                                               group_max_allocation=group_max_allocation)
+    group_lower_upper_constraints = GroupLowerUpperConstraints(
+        group_loadings=ac_loadings,
+        group_min_allocation=group_min_allocation,
+        group_max_allocation=group_max_allocation,
+    )
     constraints = Constraints(is_long_only=True,
                                min_weights=pd.Series(0.0, index=prices.columns),
                                max_weights=pd.Series(0.2, index=prices.columns),
@@ -97,8 +103,8 @@ def run_local(local: Locals):
 
     if local == Locals.MAX_DIVERSIFICATION_SPAN:
 
-        time_period = qis.TimePeriod(start='31Dec1998', end='15Mar2026')  # backtest start for weights computation
-        perf_time_period = qis.TimePeriod(start='31Dec2004', end='15Mar2026')  # backtest report
+        time_period = qis.TimePeriod(start='31Dec1998', end='15Mar2026')
+        perf_time_period = qis.TimePeriod(start='31Dec2004', end='15Mar2026')
         figs = run_max_diversification_sensitivity_to_span(prices=prices,
                                                            benchmark_prices=benchmark_prices,
                                                            constraints=constraints,

@@ -1,5 +1,9 @@
-"""
-example of constrained risk-budgeting portfolio (equal or specified risk contributions) solved via CCD/ADMM
+"""How do equal risk budgets differ from equal capital weights?
+
+Run: python -m examples.solvers.risk_budgeting --sample
+The solver aims for equal risk contributions subject to group limits.
+Inspect the allocation to lower-volatility assets. Requires the riskbudget extra.
+Omit the flag to run the Yahoo-backed rolling report.
 """
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -7,37 +11,43 @@ import qis as qis
 from enum import Enum
 
 from optimalportfolios import (Constraints, GroupLowerUpperConstraints, EwmaCovarEstimator,
-                               compute_tre_turnover_stats,
                                wrapper_risk_budgeting,
                                rolling_risk_budgeting)
 
-from examples.data.universe import fetch_benchmark_universe_data
+from optimalportfolios.utils import compute_portfolio_risk_contribution_outputs
+from examples.solvers import one_date
 
 
 class Locals(Enum):
     """Local diagnostic scenarios ``run_local`` can run."""
     ONE_STEP_OPTIMISATION = 1
-    TRACKING_ERROR_GRID = 2
     ROLLING_OPTIMISATION = 3
 
 
-def run_local(local: Locals):
-    """Run local tests for product_development and debugging purposes.
-
-    These are integration tests that download real universe and generate reports.
-    Use for quick verification during product_development.
-    """
-
+def run_local(local: Locals, *, sample=False):
+    """Use fixed synthetic inputs for the sample or download the live example data."""
     import optimalportfolios.local_path as lp
 
-    prices, benchmark_prices, ac_loadings, benchmark_weights, group_data, ac_benchmark_prices = fetch_benchmark_universe_data()
+    if sample:
+        if local != Locals.ONE_STEP_OPTIMISATION:
+            raise ValueError("The sample demonstrates one decision date")
+        print("Synthetic one-date example.", (__doc__ or "Allocation").splitlines()[0])
+        prices, ac_loadings, benchmark_weights, group_data = one_date.sample_portfolio()
+    else:
+        from examples.data.universe import fetch_benchmark_universe_data
 
-    # add costraints that each asset class is 10% <= sum ac weights <= 30% (benchamrk is 20% each)
+        prices, benchmark_prices, ac_loadings, benchmark_weights, group_data, _ = (
+            fetch_benchmark_universe_data()
+        )
+
+    # The class bounds apply to the sum of all holdings in each class.
     group_min_allocation = pd.Series(0.1, index=ac_loadings.columns)
     group_max_allocation = pd.Series(0.3, index=ac_loadings.columns)
-    group_lower_upper_constraints = GroupLowerUpperConstraints(group_loadings=ac_loadings,
-                                                               group_min_allocation=group_min_allocation,
-                                                               group_max_allocation=group_max_allocation)
+    group_lower_upper_constraints = GroupLowerUpperConstraints(
+        group_loadings=ac_loadings,
+        group_min_allocation=group_min_allocation,
+        group_max_allocation=group_max_allocation,
+    )
 
     constraints = Constraints(is_long_only=True,
                                min_weights=pd.Series(0.0, index=prices.columns),
@@ -50,24 +60,24 @@ def run_local(local: Locals):
         returns = qis.to_returns(prices, freq='W-WED', is_log_returns=True)
         pd_covar = pd.DataFrame(52.0 * qis.compute_masked_covar_corr(data=returns, is_covar=True),
                                 index=prices.columns, columns=prices.columns)
-        print(f"pd_covar=\n{pd_covar}")
 
         weights = wrapper_risk_budgeting(pd_covar=pd_covar,
                                          constraints=constraints,
                                          weights_0=benchmark_weights)
-
-        df_weight = pd.concat([benchmark_weights.rename('benchmark'), weights.rename('portfolio')], axis=1)
-        print(f"weights=\n{df_weight}")
-        qis.plot_bars(df=df_weight)
-
-        te_vol, turnover, alpha, port_vol, benchmark_vol = compute_tre_turnover_stats(covar=pd_covar.to_numpy(),
-                                                                                      benchmark_weights=benchmark_weights,
-                                                                                      weights=weights,
-                                                                                      weights_0=benchmark_weights)
-        print(f"port_vol={port_vol:0.4f}, benchmark_vol={benchmark_vol:0.4f}, te_vol={te_vol:0.4f}, "
-              f"turnover={turnover:0.4f}, alpha={alpha:0.4f}")
-
-        plt.show()
+        one_date.show_allocation(weights, benchmark_weights, pd_covar, group_data)
+        contributions = compute_portfolio_risk_contribution_outputs(
+            weights=weights, clean_covar=pd_covar,
+            risk_budget=pd.Series(1 / len(weights), index=weights.index),
+        )
+        print("Risk shares in %. Group limits can prevent an equal split.")
+        shares = contributions[["Risk Budget", "asset_rc_ratio"]].rename(
+            columns={"Risk Budget": "target", "asset_rc_ratio": "achieved"},
+        )
+        print(shares.mul(100).round(2).to_string())
+        if not sample:
+            qis.plot_bars(df=pd.DataFrame({"benchmark": benchmark_weights, "portfolio": weights}))
+            plt.show()
+        return weights
 
     elif local == Locals.ROLLING_OPTIMISATION:
         # optimise using last available universe as inputs
@@ -80,10 +90,13 @@ def run_local(local: Locals):
                                          constraints=constraints,
                                          covar_dict=covar_dict,
                                          risk_budget=risk_budget)
-        print(weights)
+        print(f"{len(weights)} decisions. Last allocation on {weights.index[-1].date()} (%)")
+        print(weights.iloc[-1].mul(100).round(2).to_string())
 
-        portfolio_dict = {'Optimal Portfolio': weights,
-                          'EqualWeight Portfolio': qis.df_to_equal_weight_allocation(prices, index=weights.index)}
+        portfolio_dict = {
+            'Optimal Portfolio': weights,
+            'EqualWeight Portfolio': qis.df_to_equal_weight_allocation(prices, index=weights.index),
+        }
         portfolio_datas = []
         for ticker, weights in portfolio_dict.items():
             portfolio_data = qis.backtest_model_portfolio(prices=prices,
@@ -93,19 +106,27 @@ def run_local(local: Locals):
                                                           ticker=ticker)
             portfolio_data.set_group_data(group_data=group_data)
             portfolio_datas.append(portfolio_data)
-        multi_portfolio_data = qis.MultiPortfolioData(portfolio_datas, benchmark_prices=benchmark_prices)
+        multi_portfolio_data = qis.MultiPortfolioData(
+            portfolio_datas, benchmark_prices=benchmark_prices
+        )
         kwargs = qis.fetch_default_report_kwargs(time_period=time_period, add_rates_data=True)
-        figs = qis.generate_strategy_benchmark_factsheet_plt(multi_portfolio_data=multi_portfolio_data,
-                                                             time_period=time_period,
-                                                             add_strategy_factsheet=True,
-                                                             add_grouped_exposures=False,
-                                                             add_grouped_cum_pnl=False,
-                                                             **kwargs)
+        figs = qis.generate_strategy_benchmark_factsheet_plt(
+            multi_portfolio_data=multi_portfolio_data,
+            time_period=time_period,
+            add_strategy_factsheet=True,
+            add_grouped_exposures=False,
+            add_grouped_cum_pnl=False,
+            **kwargs,
+        )
         qis.save_figs_to_pdf(figs=figs,
                              file_name="risk parity portfolio", orientation='landscape',
                              local_path=lp.get_output_path())
 
 
-if __name__ == '__main__':
+def main():
+    """Select an offline sample, live one-date solve or rolling report."""
+    return one_date.run_from_cli(run_local, Locals, __doc__)
 
-    run_local(local=Locals.ROLLING_OPTIMISATION)
+
+if __name__ == '__main__':
+    main()

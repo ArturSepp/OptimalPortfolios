@@ -309,5 +309,19 @@ def _generate_api(app) -> None:
 
 
 def setup(app) -> None:
-    """Generate the API reference once the builder, and so the template loader, exists."""
+    """Use the canonical homepage on Read the Docs and generate the API reference."""
+    if os.environ.get("READTHEDOCS") == "True":
+        from sphinx.builders.html import StandaloneHTMLBuilder
+
+        class HostedHTMLBuilder(StandaloneHTMLBuilder):
+            """Link to the version directory without changing the files written to disk."""
+
+            def get_target_uri(self, docname: str, typ: str | None = None) -> str:
+                """Use the directory URL only for the documentation homepage."""
+                if docname == self.config.root_doc:
+                    return ""
+                return super().get_target_uri(docname, typ)
+
+        app.add_builder(HostedHTMLBuilder, override=True)
+
     app.connect("builder-inited", _generate_api)

@@ -9,7 +9,9 @@ from optimalportfolios.execution import (
     ExecutionProblem, ExecutionRules, RankedConfig, audit_execution, compile_states,
     wrapper_ranked_execution,
 )
-from optimalportfolios.execution.ranked_execution import _constrained_pair_gain, _coordinated_supports
+from optimalportfolios.execution.ranked_execution import (
+    _constrained_pair_gain, _coordinated_supports,
+)
 
 
 def replacement_problem():

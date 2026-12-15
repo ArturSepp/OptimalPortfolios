@@ -15,15 +15,33 @@ myst:
 Implemented in [OptimalPortfolios](https://github.com/ArturSepp/OptimalPortfolios).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 
-The repository's examples demonstrate portfolio construction, covariance estimation and
-reporting. The task table below leads from what you want to do to the article that explains it,
-the article's canonical script and the standalone examples; the catalogue after it maps each
-Python example to its data requirements and purpose.
-[QIS](https://github.com/ArturSepp/QuantInvestStrats) supplies backtesting, analytics and plots;
-[FactorModels](supplied_risk_inputs.md#factormodels-availability) supplies complete fitted factor
-models and factor-premia analytics;
-[FactorLasso](https://github.com/ArturSepp/FactorLasso) supplies sparse factor estimation and
-clustering used by the relevant examples.
+## Start with six assets
+
+Run these from a checkout with OP installed. The [worked examples guide](https://github.com/ArturSepp/OptimalPortfolios/tree/main/examples)
+includes the full input tables and exercises.
+
+```console
+python -m examples.getting_started.production_quickstart
+python -m examples.getting_started.core_analytics
+```
+
+The [quickstart](quickstart.md) takes prices to a portfolio. The
+[walkthrough](../examples/getting_started/core_analytics.py) explains what moves
+the weights. Start with the decision on 30 September 2022.
+
+| Compare | Change | What to look for |
+|---|---|---|
+| Min risk and Capped | Keep the 35% individual limit and add a 60% fixed-income ceiling | Five percentage points move from Global Bonds to commodities. Fixed income falls from 65% to 60%. |
+| Capped and Momentum | Favour 12-month momentum under a 2% annual tracking-error limit relative to equal weights | The signal skips the latest month. Tracking error measures active risk, while volatility measures total risk. |
+| No cost and 10 bp | Send the same 31 quarterly Capped targets through two backtests | A one-observation lag means one month. Charging 0.10% of traded value reduces final NAV by about 0.285 on a starting value of 100. |
+
+These are worked results on a fixed test dataset. The last two rows answer
+different questions. Only the capped minimum-variance targets enter the cost comparison.
+
+[QIS](https://github.com/ArturSepp/QuantInvestStrats) supplies backtesting, analytics and plots.
+[FactorModels](supplied_risk_inputs.md#factormodels-availability) supplies fitted factor
+models and factor-premia analytics. [FactorLasso](https://github.com/ArturSepp/FactorLasso)
+supplies sparse factor estimation and clustering for the relevant examples.
 
 ## Find an example by task
 
@@ -31,17 +49,16 @@ Each row names a task and the article that explains it. The article's canonical 
 `examples/docs/` holds the code the article excerpts and asserts every number the article quotes
 (see [executable examples](documentation_standard.md#executable-examples)). The standalone
 examples under `examples/` are separate scripts on the same method, often on downloaded or local
-data. The lane in parentheses is the one the catalogue below assigns
-([unattended execution lanes](#unattended-execution-lanes)): Offline needs base OP; Composed
-also needs separately installed FM/FL; Network means that `yfinance` is reachable from the
-script's imports. Local marks a `*_local.py` workflow whose data or optional tools you prepare
-first. Offline and Composed canonical scripts use supplied or synthetic inputs. The supplied-bundle loader is owned by FM and is linked separately.
-For a first run, start with the
-[offline quickstart](quickstart.md).
+data. The [execution lanes](#unattended-execution-lanes) tell you what to prepare.
+
+- **Offline** uses local inputs. Some examples also need the `riskbudget` extra.
+- **Composed** adds FactorModels or FactorLasso. FactorModels owns the supplied-bundle loader.
+- **Network** includes any script that can import `yfinance`, even through an optional branch.
+- **Local** marks a `*_local.py` workflow whose data or optional tools you prepare first.
 
 | Task | Article | Canonical script | Standalone examples |
 |---|---|---|---|
-| Turn model targets into audited trades; compare Exact, Ranked and Kernel | [Execution examples](execution_examples.md) | See the standalone scripts | [`execution/policy.py`](../examples/execution/policy.py), [`execution/coordinated_trades.py`](../examples/execution/coordinated_trades.py), [`execution/compare_methods.py`](../examples/execution/compare_methods.py) (Offline defaults; native comparison needs MOSEK and a licence) |
+| Turn model targets into audited trades and compare execution methods | [Execution examples](execution_examples.md) | Start with the funded switch | [Pair](../examples/execution/coordinated_trades.py), [orders](../examples/execution/trade_list.py), [inputs](../examples/execution/portfolio_problem.py), [policy](../examples/execution/policy.py), [comparison](../examples/execution/compare_methods.py) (offline defaults) |
 | Complete and inspect an allocation from supplied alphas and covariance | [Completed optimisation output](completed_output.md) | [`completed_output.py`](../examples/docs/completed_output.py) (Offline) | Explicit optional CSV/JSON table export; no factor packages required. |
 | Build a universe with group loadings; unsmooth appraisal-based prices | [Universe data and unsmoothing](universe_data_and_unsmoothing.md) | [`universe_data_and_unsmoothing.py`](../examples/docs/universe_data_and_unsmoothing.py) (Offline) | [`data/universe.py`](../examples/data/universe.py) (Network), [`data/sp500_universe_local.py`](../examples/data/sp500_universe_local.py) (Local) |
 | Combine assets observed at different frequencies | [Mixed-frequency data](mixed_frequency_data.md) | [`mixed_frequency_data.py`](../examples/docs/mixed_frequency_data.py) (Composed) | [`covar_estimation/demo_covar_different_estimation_freqs.py`](../examples/covar_estimation/demo_covar_different_estimation_freqs.py) (Composed) |
@@ -91,13 +108,26 @@ On this Windows/OneDrive checkout, follow the installation guide's external-envi
 setup and use a C-local source export for execution.
 
 ```console
-python -m examples.getting_started.production_quickstart
-python -m examples.backtests.multiasset_saa
+python -m examples.solvers.one_date
+python -m examples.solvers.minimum_tracking_error --sample
+python -m examples.backtests.minimal_backtest --sample
+python -m examples.solvers.long_short --sample
 ```
 
 The [quickstart notebook](../examples/getting_started/production_quickstart.ipynb) mirrors the
 canonical Python script. Its hosted setup installs the released package and needs a network
 connection; the analysis then uses the packaged fixture.
+
+For the three-objective strategic allocation, risk budgeting and the inverse
+55/35/10 fit, install the `riskbudget` extra. The inverse fit uses the whole
+sample to match average capital weights. It is a descriptive exercise.
+
+```console
+python -m pip install "optimalportfolios[riskbudget]"
+python -m examples.backtests.multiasset_saa
+python -m examples.solvers.risk_budgeting --sample
+python -m examples.backtests.balanced_risk_budgets --sample
+```
 
 For a composed factor-model or cluster comparison, install FM alongside OP:
 
@@ -120,7 +150,7 @@ scenario; it does not execute every branch of a `Locals` enum.
 ### Unattended execution lanes
 
 The [classifier and runner](../.github/scripts/run_examples.py) derives lanes from Python imports.
-Its current inventory is **32 offline, 11 composed, 29 network, 72 unattended examples**. The **5 local-data workflows** ending in
+Its current inventory is **36 offline, 11 composed, 29 network, 76 unattended examples**. The **5 local-data workflows** ending in
 `*_local.py` are excluded; this manual category also includes the optional skfolio bridge
 using the packaged fixture. Each catalogue row below states the classification.
 
@@ -142,8 +172,10 @@ a backend is already set, and defaults to a 900-second timeout per module. It re
 if an example fails, times out, or the selected lane is empty. Headless execution suppresses
 interactive plot windows; it does not suppress file writes.
 
-The [examples workflow](../.github/workflows/examples.yml) defines a core-only offline PR gate
-on Linux, Windows and macOS with Python 3.12. Its network lane is scheduled daily and advisory
+The [examples workflow](../.github/workflows/examples.yml) runs the offline lane and the
+introductory, solver and execution tests on Linux, Windows and macOS with Python 3.12
+and the `riskbudget` extra. The tests also exercise the offline `--sample` routes
+of scripts classified as Network. Its network lane is scheduled daily and advisory
 (`continue-on-error`). The [installation guide](installation.md#locked-and-resolved-versions)
 explains which dependency versions the PR gate and a pip installation use.
 
@@ -151,7 +183,7 @@ explains which dependency versions the PR gate and a pip installation use.
 
 ```text
 examples/
-  getting_started/   canonical offline quickstart and its notebook mirror
+  getting_started/   offline quickstart, notebook and core analytics walkthrough
   data/              shared Yahoo loaders and local universe builders
   solvers/           objective-specific examples
   execution/         Exact, Ranked, Kernel and audited fallback on synthetic inputs
@@ -189,6 +221,7 @@ of local data or optional tooling.
 
 | Source | Lane | Purpose |
 |---|---|---|
+| [Core analytics](../examples/getting_started/core_analytics.py) | Offline | Compare four allocations on one date and isolate trading costs on a rolling minimum-variance portfolio. |
 | [Production quickstart](../examples/getting_started/production_quickstart.py) | Offline | Six assets from the packaged monthly fixture; EWMA covariance, constrained minimum variance and a QIS backtest. Prints weights, NAV and runtime. See the [calculation and execution conventions](quickstart.md). |
 
 ## `oss_portfolio_pipeline/` — composed public ETF study
@@ -217,14 +250,16 @@ from these example entry points. They are excluded from distributions.
 
 ## `execution/` — audited portfolio execution
 
-The [execution examples guide](execution_examples.md) explains the shared prepared domain,
-cost units and native-solver requirements. Defaults are offline and need no licence.
+Work through the [execution examples guide](execution_examples.md) in order.
+All five default commands use synthetic inputs and run without a commercial licence.
 
 | Source | Lane | Purpose and prerequisites |
 |---|---|---|
-| [Exact-primary policy](../examples/execution/policy.py) | Offline | Synthetic prepared inputs; prints the selected engine, audited trades and fallback reason. Exact is attempted when available, otherwise Ranked is audited. |
-| [Coordinated trades](../examples/execution/coordinated_trades.py) | Offline | A tight-cash switch needs two tickets; asserts the independent funding argument and resulting allocations. |
-| [Matched method comparison](../examples/execution/compare_methods.py) | Offline | Runs Ranked by default. Optional `--native` requires licensed MOSEK for Exact and Kernel; compares identical inputs and reports native evidence separately from feasibility. |
+| [Coordinated trades](../examples/execution/coordinated_trades.py) | Offline | A tight cash band makes a sale and purchase inseparable. Change the trade cap from one to two. |
+| [From holdings to orders](../examples/execution/trade_list.py) | Offline | Trace a model exit, a fixed holding, a closed trading date and a small move. Reconcile mandatory and discretionary trades to cash. |
+| [Seven-asset problem](../examples/execution/portfolio_problem.py) | Offline | Inspect model weights, annual risk, bounds, overlapping groups and legal trade sizes. |
+| [Exact-primary policy](../examples/execution/policy.py) | Offline | Inspect the actual engine, fallback reason, audited trades and model gaps. Ranked takes over if Exact fails its acceptance checks. |
+| [Matched method comparison](../examples/execution/compare_methods.py) | Offline | Compare ticket or cost settings with Ranked. Optional `--native` requires licensed MOSEK for Exact and Kernel. |
 
 ## `integrations/` — optional portfolio bridges
 
@@ -252,8 +287,22 @@ The files illustrate selected single-date or rolling entry points. Their branche
 constraints differ; consult the [optimization guide](optimization_module_readme.md) and
 [constraints contract](constraints.md) before changing objectives.
 
+The eight Network solvers from minimum variance through target return accept
+`--sample` for an offline decision with synthetic data. They also accept
+`--one-step` for a single decision using downloaded inputs. Without either flag,
+they run their rolling workflows. The rolling settings can differ. For instance,
+the momentum example uses a 6% tracking-error cap on one date and 5% when rolling.
+
+Start with `minimum_tracking_error --sample`. The ten holdings start at 10% each.
+US equity must fall to 3%. Selling and reinvesting seven percentage points alone
+would consume 14% gross turnover. The minimum-tracking-error solution also trims
+Treasuries and adjusts other positions. Look for about 20.69% gross turnover and
+0.59% annual tracking error. A positive change is a buy. The change column is in
+percentage points of portfolio value.
+
 | Source | Lane | Purpose |
 |---|---|---|
+| [One-date inputs](../examples/solvers/one_date.py) | Offline | Inspect the ten synthetic holdings and four group totals before choosing a solver. |
 | [Minimum variance](../examples/solvers/min_variance.py) | Network | `rolling_quadratic_optimisation` with its default `MIN_VARIANCE` objective. |
 | [Minimum tracking error](../examples/solvers/minimum_tracking_error.py) | Network | `wrapper_minimise_tracking_error` and `rolling_minimise_tracking_error`; find a feasible portfolio close to a benchmark. |
 | [Maximum Sharpe](../examples/solvers/max_sharpe.py) | Network | `rolling_maximize_portfolio_sharpe` with estimated means and covariance. |
@@ -263,16 +312,16 @@ constraints differ; consult the [optimization guide](optimization_module_readme.
 | [CARA mixture](../examples/solvers/carra_mixture.py) | Network | `rolling_maximize_cara_mixture`; expected utility under a fitted Gaussian mixture. The filename retains the historical `carra` spelling. |
 | [Alpha with a tracking-error budget](../examples/solvers/tracking_error.py) | Network | `rolling_maximise_alpha_over_tre`; alpha allocation relative to an ETF benchmark. |
 | [Alpha with a target return](../examples/solvers/target_return.py) | Network | `rolling_maximise_alpha_with_target_return`; includes yield and price-return inputs from its own loader. |
-| [Long-short allocation](../examples/solvers/long_short.py) | Network | `compute_rolling_optimal_weights` with `is_long_only=False` and explicit exposure bounds. |
+| [Long-short allocation](../examples/solvers/long_short.py) | Network | `--sample` runs the quarterly long-short backtest offline. Individual limits of ±25% and net limits of ±100% allow nonzero net exposure. |
 | [Overlay tail floor](../examples/solvers/overlay_tail_floor.py) | Offline | Synthetic core and overlay inputs with a homogeneous return-floor constraint. See the [overlay methodology](overlay_tail_floor.md). |
 
 ## `backtests/` — end-to-end rolling workflows
 
 | Source | Lane | Purpose and outputs |
 |---|---|---|
-| [Minimal ETF backtest](../examples/backtests/minimal_backtest.py) | Network | Download eight ETFs, estimate covariance, solve and produce QIS factsheets. Writes a PDF and three preview images; see output handling below. |
-| [Multiasset strategic allocation](../examples/backtests/multiasset_saa.py) | Offline | Uses the packaged monthly fixture, a 36-observation EWMA span and annual decisions. The default `OBJECTIVE_SWEEP` prints final weights for three covariance-based objectives; other branches compare NAVs or apply group constraints. |
-| [Balanced risk budgets](../examples/backtests/balanced_risk_budgets.py) | Network | Infer risk budgets from a static 55/35/10 SPY/IEF/GLD allocation (a flag in the script switches to 60/40 SPY/IEF) and compare the weights and risk contributions of the risk-budgeted and static portfolios. The default `ILLUSTRATE_WEIGHTS` scenario writes a PDF to the configured output path. |
+| [Minimal ETF backtest](../examples/backtests/minimal_backtest.py) | Network | Use `--sample` for synthetic daily prices, 52-week EWMA span, quarterly targets and next-observation trades. The default downloads eight ETFs and produces QIS factsheets. Writes a PDF and three preview images; see output handling below. |
+| [Multiasset strategic allocation](../examples/backtests/multiasset_saa.py) | Offline | Uses the packaged monthly fixture, a 36-observation EWMA span and annual decisions. Requires `riskbudget`. The default `OBJECTIVE_SWEEP` prints asset and group weights for three covariance-based objectives; other branches compare NAVs or apply group constraints. |
+| [Balanced risk budgets](../examples/backtests/balanced_risk_budgets.py) | Network | Use `--sample` for the synthetic fit with the `riskbudget` extra. The downloaded example infers budgets from a 55/35/10 SPY/IEF/GLD allocation and compares the resulting weights and risk contributions with the static portfolio. Set `is_60_40` to use 60/40 SPY/IEF. The default `ILLUSTRATE_WEIGHTS` scenario writes a PDF to the configured output path. |
 | [Tracking-error decomposition](../examples/backtests/tracking_error_decomposition_local.py) | Local | Loads `dow30_prices.csv` through `get_resource_path()`; configure the resource path or prepare the input there. The copy under `examples/data/` is not selected automatically. Imports `yfinance` even when its download helper is not called. Compares total-risk contributions with standalone diagonal-risk magnitudes. |
 
 For current risk-model analytics, use the QIS implementation described in the
@@ -376,13 +425,12 @@ under `papers/`.
 
 ## Recommended reading order for newcomers
 
-1. [Quickstart](quickstart.md) — the smallest offline portfolio workflow and its calculation contract.
-2. [Multiasset allocation](../examples/backtests/multiasset_saa.py) — another offline workflow with group metadata and objective choices.
-3. [Shared ETF data](../examples/data/universe.py) and the [minimal backtest](../examples/backtests/minimal_backtest.py) — transition to downloaded prices and reporting.
-4. [Minimum variance](../examples/solvers/min_variance.py) and [minimum tracking error](../examples/solvers/minimum_tracking_error.py) — covariance-based construction.
-5. [Alpha with a tracking-error budget](../examples/solvers/tracking_error.py) — benchmark-relative allocation with a signal.
-6. [Objective comparisons](../examples/comparisons/optimisers.py) — inspect how construction choices change an otherwise shared workflow.
-7. [LASSO covariance](../examples/covar_estimation/lasso_covar_estimation.py) and the [CSV risk model](rolling_factor_covar_from_csv.md) — factor-based estimation and portable inputs.
+1. Run the [quickstart](quickstart.md) and [core walkthrough](../examples/getting_started/core_analytics.py) on the same six assets.
+2. Inspect [one-date inputs](../examples/solvers/one_date.py), then try [minimum tracking error](../examples/solvers/minimum_tracking_error.py) and [momentum](../examples/solvers/tracking_error.py) with `--sample`.
+3. Compare the [long-only](../examples/backtests/minimal_backtest.py) and [long-short](../examples/solvers/long_short.py) backtests with `--sample`. Both use daily prices and a lag of one business day.
+4. Explore [strategic allocation](../examples/backtests/multiasset_saa.py) and [implied budgets](implied_risk_budgets.md).
+5. Use [execution examples](execution_examples.md) to reconcile current holdings, targets and trading rules.
+6. Continue to [ETF comparisons](../examples/comparisons/optimisers.py), [LASSO covariance](../examples/covar_estimation/lasso_covar_estimation.py) or a [supplied risk model](rolling_factor_covar_from_csv.md).
 
 ## Conventions used across the demos
 

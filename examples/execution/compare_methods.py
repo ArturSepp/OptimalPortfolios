@@ -16,7 +16,38 @@ from optimalportfolios.execution import (
     KernelConfig, RankedConfig, wrapper_exact_execution, wrapper_kernel_execution,
     wrapper_ranked_execution,
 )
-from examples.execution import delivery_row, native_evidence, portfolio_problem, trade_table
+from examples.execution.portfolio_problem import portfolio_problem
+from examples.execution.trade_list import delivery_row, trade_table
+
+
+def native_evidence(method, solved):
+    """Expose native failure and candidate evidence without certifying optimality.
+
+    An audited prepared incumbent is a valid portfolio but does not prove that
+    a native solve ran. Kernel's bounds apply only to its restricted subproblems.
+    """
+    info = solved.diagnostics
+    if method == "Exact":
+        records = [info]
+        stages = "full corridor domain"
+    else:
+        subproblems = info.get("subproblems", [])
+        records = [stage.get("native", stage) for stage in subproblems]
+        stages = f"{info.get('completed_buckets', 0)}/{info.get('total_buckets', 0)} buckets"
+    statuses = [str(record.get("native_status", "error")) for record in records]
+    errors = [str(record["error"]) for record in records if record.get("error")]
+    witness = any(
+        event.get("audit", {}).get("passed", False)
+        and event.get("source", "").startswith("native")
+        for event in info.get("incumbent_events", [])
+    )
+    bad = {"solver_error", "solver_unavailable", "not_run", "preparation_deadline", "error"}
+    usable = (bool(records) and witness and not errors and not bad.intersection(statuses)
+              and not any(record.get("callback_errors") for record in records)
+              and (info.get("native_bound_check") or {}).get("consistent_with_delivery")
+              is not False)
+    return dict(native_candidate=witness, native_status=";".join(statuses),
+                native_usable=usable, stages=stages, errors=";".join(errors))
 
 
 def main():
@@ -29,6 +60,7 @@ def main():
                         help="annual variance per unit traded NAV")
     args = parser.parse_args()
     problem = portfolio_problem(ticket_cap=args.tickets, cost=args.cost)
+    print(f"Total ticket cap {args.tickets}, cost per unit traded NAV {args.cost:g}")
     methods = [("Ranked", lambda: wrapper_ranked_execution(
         problem, RankedConfig(time_limit_s=args.seconds)))]
     if args.native:

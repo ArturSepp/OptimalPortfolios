@@ -126,8 +126,8 @@ Clone the repository with:
 git clone https://github.com/ArturSepp/OptimalPortfolios.git
 ```
 
-The core package supports Python >=3.11; `pyproject.toml` is the source of truth for dependency
-floors, and the [installation guide](https://optimalportfolios.readthedocs.io/en/latest/installation.html) describes the locked environment.
+The core package requires Python 3.11.5 or later. See `pyproject.toml` for minimum dependency
+versions and the [installation guide](https://optimalportfolios.readthedocs.io/en/latest/installation.html) for the locked environment.
 Optional extras keep network-data and reporting integrations out of the core installation:
 
 | Extra | Adds |
@@ -200,7 +200,7 @@ and every number on the methodology pages is asserted by a script that CI runs.
 
 | Subpackage | What it holds | Articles |
 | --- | --- | --- |
-| `execution` | Exact and Ranked execution, common preparation and independent portfolio audit | [execution policy](docs/execution.md) |
+| `execution` | Exact, Ranked and Kernel execution, common preparation and independent portfolio audit | [execution policy](docs/execution.md) |
 | `covar_estimation` | EWMA covariance estimation; factor models are prepared upstream in FM | [covariance estimators](https://optimalportfolios.readthedocs.io/en/latest/covariance_estimators.html), [supplied risk inputs](docs/supplied_risk_inputs.md) |
 | `alphas` | Momentum, low-beta, carry, residual and managers' alpha signals, `AlphasData`, profiling and diagnostics | [alpha signals](https://optimalportfolios.readthedocs.io/en/latest/alphas_module_readme.html), [signal diagnostics](https://optimalportfolios.readthedocs.io/en/latest/signal_diagnostics_and_profiling.html) |
 | `optimization` | The rolling dispatcher, the general, risk-allocation, SAA and TAA solvers, `Constraints`, `OptimiserConfig` and solver diagnostics | [choosing an objective](https://optimalportfolios.readthedocs.io/en/latest/optimization_module_readme.html), [constraints](https://optimalportfolios.readthedocs.io/en/latest/constraints.html), [solver outcomes](https://optimalportfolios.readthedocs.io/en/latest/solver_numerics_and_outcomes.html), [risk budgeting](https://optimalportfolios.readthedocs.io/en/latest/risk_budgeting.html), [HRP and cluster budgets](https://optimalportfolios.readthedocs.io/en/latest/hierarchical_risk_parity_and_cluster_budgets.html), [rolling backtests](https://optimalportfolios.readthedocs.io/en/latest/rolling_backtests.html) |
@@ -329,20 +329,45 @@ roll-forward estimation (no hindsight bias) and drift-aware turnover accounting.
 
 ## Examples
 
-### Execution portfolios: Exact, Ranked and Kernel
+### Start with a portfolio decision
 
-The [`examples/execution/`](examples/execution/README.md) subpackage demonstrates
-Exact primary with audited Ranked fallback, coordinated sale/purchase pairs and a
-matched comparison of all three execution methods. It uses synthetic supplied inputs,
-prints trades and risk/cost diagnostics, and writes no files. The
-[execution examples guide](docs/execution_examples.md) explains ticket constraints,
-native solver requirements and the difference between feasibility and optimality.
+**Can a 35% limit per asset still leave 65% of the portfolio in bonds?**
+The [core analytics walkthrough](examples/getting_started/core_analytics.py)
+uses the quickstart's six assets to show where a group cap moves the money.
+Then it adds a momentum signal, measures risk against equal weights and compares
+the same 31 quarterly targets with and without trading costs.
+
+Run from a source checkout with OP installed. These commands work offline.
 
 ```console
-python -m examples.execution.policy
+python -m examples.getting_started.core_analytics
+python -m examples.solvers.minimum_tracking_error --sample
+python -m examples.backtests.minimal_backtest --sample
+```
+
+The [examples guide](examples/README.md) explains the inputs, walks through the
+printed results and lists eight single-date solvers you can try with `--sample`.
+For a first exercise, follow a 10% holding down to a 3% limit and see why the
+portfolio trades more than the seven percentage points it must sell.
+
+### Execution portfolios: Exact, Ranked and Kernel
+
+Start with the [execution tutorial](examples/execution/README.md). See why a sale and
+purchase need two tickets, then build an order list from current holdings, model weights
+and instructions. Change a single ticket setting to see how a compulsory sale affects
+cash and tracking error. All five examples use synthetic data and print their results.
+
+```console
 python -m examples.execution.coordinated_trades
+python -m examples.execution.trade_list
+python -m examples.execution.portfolio_problem
+python -m examples.execution.policy
 python -m examples.execution.compare_methods
 ```
+
+The [execution examples guide](docs/execution_examples.md) connects these tasks to
+the package API, including Exact primary with audited Ranked fallback, joint trade sizing
+and a matched comparison of all three methods.
 
 Use `compare_methods --native` (via the same module command) with the `exact` extra and
 a valid MOSEK licence to include Exact and Kernel. Default comparisons explicitly mark
@@ -357,9 +382,9 @@ script and standalone examples, with each example's offline, network or local-da
 
 ```text
 examples/
-├── getting_started/       Canonical offline quickstart and its notebook mirror
+├── getting_started/       Offline quickstart, notebook and core analytics walkthrough
 ├── data/                  Shared Yahoo loaders and local universe builders
-├── solvers/               Objective-specific examples
+├── solvers/               Single-date samples and objective-specific workflows
 ├── execution/             Exact, Ranked, Kernel and audited fallback
 ├── backtests/             Complete rolling workflows
 ├── comparisons/           Comparisons of methods or configurations, including the drift policy
@@ -372,12 +397,11 @@ examples/
 
 ### Recommended reading order for newcomers
 
-1. [Quickstart](https://optimalportfolios.readthedocs.io/en/latest/quickstart.html) — the smallest offline portfolio workflow.
-2. [`examples/backtests/multiasset_saa.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/backtests/multiasset_saa.py) — another offline workflow with group metadata and objective choices.
-3. [`examples/data/universe.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/data/universe.py) and [`examples/backtests/minimal_backtest.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/backtests/minimal_backtest.py) — downloaded prices and reporting.
-4. [`examples/solvers/min_variance.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/solvers/min_variance.py) and [`examples/solvers/minimum_tracking_error.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/solvers/minimum_tracking_error.py) — covariance-based construction.
-5. [`examples/solvers/tracking_error.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/solvers/tracking_error.py) — benchmark-relative allocation with a signal.
-6. [`examples/comparisons/optimisers.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/comparisons/optimisers.py) — how objectives differ on the same universe.
+1. [Quickstart](docs/quickstart.md) and [worked results](examples/README.md) cover covariance, allocation, risk and backtesting.
+2. [One-date inputs](examples/solvers/one_date.py) show how ten equal positions form four unequal groups. Try [minimum tracking error](examples/solvers/minimum_tracking_error.py) and [momentum](examples/solvers/tracking_error.py) with `--sample`.
+3. [Strategic allocation](examples/backtests/multiasset_saa.py) compares three objectives under identical individual limits. [Inverse risk budgeting](examples/backtests/balanced_risk_budgets.py) fits a 55/35/10 capital mix with `--sample`. Both require the `riskbudget` extra.
+4. [Execution](examples/execution/README.md) turns current holdings and a model target into an audited trade list.
+5. [ETF data](examples/data/universe.py) and [objective comparisons](examples/comparisons/optimisers.py) introduce downloads and factsheets. Check the [output paths](docs/examples_readme.md#output-paths-and-preview-images) before running reports.
 
 ### Highlighted examples
 
@@ -486,7 +510,7 @@ If you use optimalportfolios in your research, please cite it as:
   author={Sepp, Artur},
   title={optimalportfolios: point-in-time multi-asset portfolio construction and rolling backtesting in Python},
   year={2026},
-  version={10.0.4},
+  version={10.1.0},
   url={https://github.com/ArturSepp/OptimalPortfolios}
 }
 ```

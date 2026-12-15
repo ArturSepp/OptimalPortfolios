@@ -651,13 +651,11 @@ def evaluate_constraint_residuals(
     if constraints.linear_constraints is not None:
         block = constraints.linear_constraints.update(index)
         if block.relative_to_invested and float(w.sum()) > 0.:
-            actuals = block.loadings.T.to_numpy() @ w / w.sum()
-            for name, actual in zip(block.loadings.columns, actuals):
-                lower = None if block.lower is None else block.lower.get(name)
-                upper = None if block.upper is None else block.upper.get(name)
-                add('invested_allocation', name, actual,
-                    lower=None if pd.isna(lower) else lower,
-                    upper=None if pd.isna(upper) else upper)
+            # Audit the original two-sided policy on normalised holdings.
+            shares = w / w.sum()
+            for name, loading, lower, upper in block.copy(relative_to_invested=False).iter_bounds():
+                add('invested_allocation', name, float(loading.to_numpy() @ shares),
+                    lower=lower, upper=upper)
         else:
             for name, loading, lower, upper in block.iter_bounds():
                 add('linear', name, float(loading.to_numpy() @ w), lower=lower, upper=upper)

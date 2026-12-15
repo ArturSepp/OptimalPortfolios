@@ -547,7 +547,7 @@
       "form": "utility",
       "status": "adopted",
       "title": "Execution examples: Exact, Ranked and Kernel",
-      "review": "Synthetic examples and matched comparison; numerical package paths unchanged. Source, example and rendered-doc checks recorded in agents/EXECUTION_EXAMPLES_20261119.md."
+      "review": "Five synthetic examples cover funded switches, lifecycle orders, prepared inputs, matched fallback and comparison. See agents/EXECUTION_EXAMPLES_20261215.md."
     }
   },
   "planned": {},

@@ -121,8 +121,8 @@ def build_model(
 ):
     """Build a state hull or fixed-state QP using the declared group audit envelope.
 
-    All coordinates fixed by original bounds are eliminated algebraically. Cash
-    is eliminated through exact funding, while its original bounds remain rows.
+    All coordinates fixed by original bounds are eliminated algebraically. Fixed
+    funding eliminates cash. A variable budget keeps cash within its own bounds.
     Group rows admit only the existing original-space audit tolerance. Original
     limits remain immutable and every delivered vector still requires that audit.
     Fixed-state QPs omit satisfied constant bound/group rows; contradictory rows
@@ -165,6 +165,10 @@ def build_model(
     tickets, optional = [], []
     for i, row in enumerate(states):
         if i == problem.cash:
+            # Cash is always available to the perspective cone and its bound
+            # certificate, but never contributes a trade ticket.
+            if problem.minimum_investment is not None:
+                occupancy[i] = cp.Constant(1.0)
             continue
         if not row:
             rows.append(cp.Constant(0.0) >= 1.0)

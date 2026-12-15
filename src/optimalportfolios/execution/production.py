@@ -74,9 +74,11 @@ def _execution_constraints(base):
     if not scoped.is_long_only or (variable and not relative):
         raise ValueError(
             'Ranked requires long-only fixed investment or an invested-notional mandate')
-    for name in ('max_target_portfolio_vol_an', 'target_return', 'benchmark_beta_constraint',
-                 'sector_deviation_constraints', 'style_deviation_constraints',
-               *(() if relative else ('linear_constraints',))):
+    unsupported = ('max_target_portfolio_vol_an', 'target_return', 'benchmark_beta_constraint',
+                   'sector_deviation_constraints', 'style_deviation_constraints')
+    if not relative:
+        unsupported += ('linear_constraints',)
+    for name in unsupported:
         if getattr(scoped, name, None) is not None:
             raise ValueError(f'Unsupported extra hard rule: {name}')
     return scoped

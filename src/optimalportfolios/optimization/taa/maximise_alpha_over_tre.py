@@ -279,10 +279,12 @@ def wrapper_maximise_alpha_over_tre(pd_covar: pd.DataFrame,
         if (not np.isfinite(total) or total <= 0. or total < constraints.min_exposure - tolerance
                 or total > constraints.max_exposure + tolerance):
             raise ValueError(f'{context}: invested exposure {total} is outside the mandate')
-        if weights_0 is not None and rebalancing_indicators is not None:
+        # Mirror alignment's precedence, retaining the original unfiltered positions.
+        prior = weights_0 if weights_0 is not None else constraints.weights_0
+        if prior is not None and rebalancing_indicators is not None:
             frozen = rebalancing_indicators.index[~np.isclose(rebalancing_indicators, 1.)]
             changed = (weights.reindex(frozen, fill_value=0.) -
-                       weights_0.reindex(frozen, fill_value=0.)).abs()
+                       prior.reindex(frozen, fill_value=0.)).abs()
             if changed.gt(tolerance).any():
                 violations = changed[changed.gt(tolerance)]
                 raise ValueError(f'{context}: frozen holdings changed: {violations.to_dict()}')

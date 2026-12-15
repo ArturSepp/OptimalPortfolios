@@ -1,70 +1,61 @@
+"""How do short positions change gross and net exposure?
+
+Run python -m examples.solvers.long_short --sample on the minimal backtest's prices.
+Without --sample this downloads eight ETFs and writes a QIS factsheet.
 """
-example of backtester with long-short weights
-"""
-import pandas as pd
+
+import argparse
+
 import matplotlib.pyplot as plt
-import qis as qis
+import pandas as pd
+import qis
 
-# package
-from optimalportfolios import compute_rolling_optimal_weights, PortfolioObjective, Constraints, EwmaCovarEstimator
-from examples.data.universe import fetch_minimal_universe_data
+from optimalportfolios import (
+    Constraints, EwmaCovarEstimator, PortfolioObjective, compute_rolling_optimal_weights,
+)
 import optimalportfolios.local_path as lp
+from examples.backtests.minimal_backtest import simulate, universe
 
 
-# 1. fetch universe (8 ETFs, 6 asset-class groups; same universe as minimal_backtest)
-prices, benchmark_prices, group_data = fetch_minimal_universe_data()
-time_period = qis.TimePeriod('31Dec2007', '17Apr2025')   # period for computing weights backtest
+def main():
+    """Allow negative weights and compare the signed and absolute position totals."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sample", action="store_true", help="Use offline prices, no reports.")
+    args = parser.parse_args()
+    prices, benchmark, groups, period = universe(
+        args.sample, qis.TimePeriod('31Dec2007', '17Apr2025'),
+    )
 
-# 3.a. define optimisation setup
-# currently cannot work for MAX_DIVERSIFICATION and MAXIMUM_SHARPE_RATIO
-portfolio_objective = PortfolioObjective.MAXIMUM_SHARPE_RATIO  # define portfolio objective
-returns_freq = 'W-WED'  # use weekly returns
-rebalancing_freq = 'QE'  # weights rebalancing frequency: rebalancing is quarterly on WED
-span = 52  # span of number of returns_freq-returns for covariance estimation = 12y
+    # Each holding can be short or long. The sum can vary between -100% and +100%.
+    # A zero net exposure would require both exposure limits to be zero.
+    constraints = Constraints(
+        is_long_only=False, min_exposure=-1., max_exposure=1.,
+        min_weights=pd.Series(-.25, index=prices.columns),
+        max_weights=pd.Series(.25, index=prices.columns),
+    )
+    # Risk uses a span of 52 weekly returns. Refresh the target at quarter ends.
+    estimator = EwmaCovarEstimator(returns_freq='W-WED', span=52, rebalancing_freq='QE')
+    covars = estimator.fit_rolling_covars(prices=prices, time_period=period)
+    weights = compute_rolling_optimal_weights(
+        prices=prices, portfolio_objective=PortfolioObjective.MAXIMUM_SHARPE_RATIO,
+        constraints=constraints, covar_dict=covars, time_period=period,
+        rebalancing_freq='QE', span=52,
+    )
+    print("Net sums signed weights. Gross adds the absolute sizes of longs and shorts.")
+    portfolio = simulate(prices, weights, groups, "LongShortPortfolio")
+    if not args.sample:
+        figs = qis.generate_strategy_factsheet(
+            portfolio_data=portfolio, benchmark_prices=benchmark,
+            add_weights_turnover_sheet=True, time_period=period,
+            **qis.fetch_default_report_kwargs(time_period=period),
+        )
+        qis.save_figs_to_pdf(
+            figs=figs, file_name=f"{portfolio.nav.name}_portfolio_factsheet",
+            orientation='landscape', local_path=lp.get_output_path(),
+        )
+        plt.show()
+    return weights, portfolio
 
-# use max_exposure = min_exposure so the sum of portfolio weight = 0
-constraints = Constraints(is_long_only=False,   # negative weights are allowed
-                           max_exposure=1.0,  # defines maximum net exposure = sum(weights)
-                           min_exposure=-1.0,  # defines minimum net exposure = sum(weights)
-                           min_weights=pd.Series(-0.25, index=prices.columns), # can go negative
-                           max_weights=pd.Series(0.25, index=prices.columns)
-                           )
 
-# 3.b. compute taa portfolio weights rebalanced every quarter
-ewma_estimator = EwmaCovarEstimator(returns_freq='W-WED', span=52, rebalancing_freq='QE')
-covar_dict = ewma_estimator.fit_rolling_covars(prices=prices, time_period=time_period)
-weights = compute_rolling_optimal_weights(prices=prices,
-                                          portfolio_objective=portfolio_objective,
-                                          constraints=constraints,
-                                          covar_dict=covar_dict,
-                                          time_period=time_period,
-                                          rebalancing_freq=rebalancing_freq,
-                                          span=span)
-
-# 4. given portfolio weights, construct the performance of the portfolio
-funding_rate = None  # on positive / negative cash balances
-rebalancing_costs = 0.0010  # rebalancing costs per volume = 10bp
-weight_implementation_lag = 1  # portfolio is implemented next day after weights are computed
-portfolio_data = qis.backtest_model_portfolio(prices=prices.loc[weights.index[0]:, :],
-                                              weights=weights,
-                                              ticker='LongShortPortfolio',
-                                              funding_rate=funding_rate,
-                                              weight_implementation_lag=weight_implementation_lag,
-                                              rebalancing_costs=rebalancing_costs)
-
-# 5. using portfolio_data run the report with strategy factsheet
-# for group-based report set_group_data
-portfolio_data.set_group_data(group_data=group_data, group_order=list(group_data.unique()))
-# set time period for portfolio report
-figs = qis.generate_strategy_factsheet(portfolio_data=portfolio_data,
-                                       benchmark_prices=benchmark_prices,
-                                       add_weights_turnover_sheet=True,
-                                       time_period=time_period,
-                                       **qis.fetch_default_report_kwargs(time_period=time_period))
-# save report to pdf and png
-qis.save_figs_to_pdf(figs=figs,
-                     file_name=f"{portfolio_data.nav.name}_portfolio_factsheet",
-                     orientation='landscape',
-                     local_path=lp.get_output_path())
-
-plt.show()
+if __name__ == "__main__":
+    main()

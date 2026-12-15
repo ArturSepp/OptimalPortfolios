@@ -1,5 +1,7 @@
-"""
-backtest several optimisers
+"""Compare six objectives on the same ETF universe with quarterly decisions.
+
+Examine allocations and turnover alongside net performance. Objectives that
+estimate returns or fit a distribution need more inputs than minimum variance.
 """
 # imports
 from pathlib import Path
@@ -11,7 +13,12 @@ from enum import Enum
 import qis as qis
 
 # package
-from optimalportfolios import Constraints, backtest_rolling_optimal_portfolio, PortfolioObjective, EwmaCovarEstimator
+from optimalportfolios import (
+    Constraints,
+    backtest_rolling_optimal_portfolio,
+    PortfolioObjective,
+    EwmaCovarEstimator,
+)
 from examples.data.universe import fetch_benchmark_universe_data
 
 
@@ -27,13 +34,7 @@ def run_multi_optimisers_backtest(prices: pd.DataFrame,
                                   time_period: qis.TimePeriod,  # for weights
                                   perf_time_period: qis.TimePeriod  # for report
                                   ) -> List[plt.Figure]:
-    """
-    backtest multi optimisers
-    test maximum diversification optimiser to span parameter
-    span is number period for ewm filter
-    span = 20 for daily universe implies last 20 (trading) days contribute 50% of weight for covariance estimation
-    we test sensitivity from fast (small span) to slow (large span)
-    """
+    """Build six long-only portfolios with a common 50% limit per asset."""
     portfolio_objectives = {'EqualRisk': PortfolioObjective.EQUAL_RISK_CONTRIBUTION,
                             'MinVariance': PortfolioObjective.MIN_VARIANCE,
                             'QuadraticUtility': PortfolioObjective.QUADRATIC_UTILITY,
@@ -41,46 +42,40 @@ def run_multi_optimisers_backtest(prices: pd.DataFrame,
                             'MaxSharpe': PortfolioObjective.MAXIMUM_SHARPE_RATIO,
                             'MaxCarraMixture': PortfolioObjective.MAX_CARA_MIXTURE}
     risk_budget = pd.Series(1./len(prices.columns), index=prices.columns)
-    # set global constaints for portfolios
+    # set global constraints for portfolios
     constraints = Constraints(is_long_only=True,
                                min_weights=pd.Series(0.0, index=prices.columns),
                                max_weights=pd.Series(0.5, index=prices.columns))
 
     ewma_estimator = EwmaCovarEstimator(returns_freq='W-WED', span=52, rebalancing_freq='QE')
     covar_dict = ewma_estimator.fit_rolling_covars(prices=prices, time_period=time_period)
-    #for date, covar in covar_dict.items():
-    #    print(date)
-    #    print(covar)
-
-    # now create a list of portfolios
+    # Use the same risk estimates for each covariance-based objective.
     portfolio_datas = []
     for ticker, portfolio_objective in portfolio_objectives.items():
         print(ticker)
-        portfolio_data = backtest_rolling_optimal_portfolio(prices=prices,
-                                                            portfolio_objective=portfolio_objective,
-                                                            constraints=constraints,
-                                                            perf_time_period=perf_time_period,
-                                                            covar_dict=covar_dict,
-                                                            risk_budget=risk_budget,
-                                                            returns_freq='W-WED',  # covar matrix estimation on weekly returns
-                                                            rebalancing_freq='QE',  # portfolio rebalancing
-                                                            span=52,  # ewma span for covariance matrix estimation: span = 1y of weekly returns
-                                                            roll_window=5*52,  # linked to returns at rebalancing_freq: 5y of universe for max sharpe and mixture carra
-                                                            carra=0.5,  # carra parameter
-                                                            n_mixures=3,  # for mixture carra utility
-                                                            rebalancing_costs=0.0010,  # 10bp for rebalancin
-                                                            weight_implementation_lag=1,  # weights are implemnted next day after comuting
-                                                            ticker=f"{ticker}"  # portfolio id
-                                                            )
+        portfolio_data = backtest_rolling_optimal_portfolio(
+            prices=prices, portfolio_objective=portfolio_objective, constraints=constraints,
+            perf_time_period=perf_time_period, covar_dict=covar_dict, risk_budget=risk_budget,
+            returns_freq='W-WED', rebalancing_freq='QE', span=52,
+            roll_window=5*52,  # weekly observations for the three-component mixture
+            carra=0.5, n_mixures=3,
+            rebalancing_costs=0.0010,  # 10 bp on traded value
+            weight_implementation_lag=1,  # one price observation
+            ticker=ticker,
+        )
         portfolio_data.set_group_data(group_data=group_data)
         portfolio_datas.append(portfolio_data)
 
     # run cross portfolio report
-    multi_portfolio_data = qis.MultiPortfolioData(portfolio_datas=portfolio_datas, benchmark_prices=benchmark_prices)
-    figs = qis.generate_multi_portfolio_factsheet(multi_portfolio_data=multi_portfolio_data,
-                                                  time_period=time_period,
-                                                  add_strategy_factsheets=False,
-                                                  **qis.fetch_default_report_kwargs(time_period=time_period))
+    multi_portfolio_data = qis.MultiPortfolioData(
+        portfolio_datas=portfolio_datas, benchmark_prices=benchmark_prices
+    )
+    figs = qis.generate_multi_portfolio_factsheet(
+        multi_portfolio_data=multi_portfolio_data,
+        time_period=time_period,
+        add_strategy_factsheets=False,
+        **qis.fetch_default_report_kwargs(time_period=time_period),
+    )
     return figs
 
 
@@ -99,9 +94,16 @@ def run_local(local: Locals):
     import optimalportfolios.local_path as local_path
 
     if local == Locals.MULTI_OPTIMISERS_BACKTEST:
-        prices, benchmark_prices, ac_loadings, benchmark_weights, group_data, ac_benchmark_prices = fetch_benchmark_universe_data()
-        time_period = qis.TimePeriod(start='31Dec1999', end=prices.index[-1])  # backtest start: need 6y of universe for rolling Sharpe and max mixure portfolios
-        perf_time_period = qis.TimePeriod(start='31Dec2007', end=prices.index[-1])  # backtest report
+        (
+            prices,
+            benchmark_prices,
+            ac_loadings,
+            benchmark_weights,
+            group_data,
+            ac_benchmark_prices,
+        ) = fetch_benchmark_universe_data()
+        time_period = qis.TimePeriod(start='31Dec1999', end=prices.index[-1])
+        perf_time_period = qis.TimePeriod(start='31Dec2007', end=prices.index[-1])
         figs = run_multi_optimisers_backtest(prices=prices,
                                              benchmark_prices=benchmark_prices,
                                              group_data=group_data,

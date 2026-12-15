@@ -1,6 +1,8 @@
 """Desk-instruction dead-band target and solve regressions."""
 
-from optimalportfolios.execution.production import RankedExecutionPolicyConfig, solve_ranked_execution_portfolio
+from optimalportfolios.execution.production import (
+    RankedExecutionPolicyConfig, solve_ranked_execution_portfolio,
+)
 
 
 import numpy as np
