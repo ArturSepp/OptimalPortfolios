@@ -50,13 +50,14 @@ Do not create or use a Python environment under OneDrive.
 
 ## Choose optional integrations
 
-The checkout declares these five package extras. The `riskbudget` split is part of
-unreleased 8.0.0 development; older published versions still install quadprog as a core dependency.
+Choose from five optional extras. To run the [risk-budgeting solver](risk_budgeting.md),
+install `optimalportfolios[riskbudget]`. Its feasibility check uses `quadprog` even
+with default bounds. Other optimisers can run without this extra.
 
 | Extra | Adds | When to select it |
 |---|---|---|
 | `exact` | MOSEK Python interface | Optional prepared-execution integer solver, with a separately available solver licence. |
-| `riskbudget` | `quadprog` | Risk-budgeting projection and solver; the backend retains GPLv2+ terms. |
+| `riskbudget` | `quadprog` | Feasibility checks and projections in the risk-budgeting solver. |
 | `data` | `yfinance` | Examples or loaders that download Yahoo Finance data. |
 | `reports` | `pybloqs` | The dedicated HTML/PDF report backend. |
 | `docs` | Sphinx, Furo, MyST and the Mermaid extension | Building the documentation from a checkout. |

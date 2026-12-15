@@ -12,18 +12,19 @@ Implemented in [OptimalPortfolios](https://github.com/ArturSepp/OptimalPortfolio
 Software citation: [CITATION.cff](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 
 An allocation is complete when its target weights and solver outcome are available
-and its feasibility has been inspected. The OP 8 development API accepts supplied
-alphas, covariance and constraints; factor construction and fitting happen upstream.
+and its feasibility has been inspected. OptimalPortfolios accepts alphas, covariance
+and constraints directly. If you use a factor model, fit it before supplying these inputs.
 General stress testing, holdings simulation and reporting use
 [QIS](https://github.com/ArturSepp/QuantInvestStrats), with its
 [software citation](https://github.com/ArturSepp/QuantInvestStrats/blob/main/CITATION.cff).
-Neither step is required to inspect the allocation itself.
+You can inspect the allocation before running a backtest or generating a report.
 
 ## Inputs and runnable example
 
 The [canonical offline script](../examples/docs/completed_output.py) solves a
-three-asset quadratic-utility allocation using the base installed OP package. Obtain
-the script from the same development revision and run it from the checkout:
+three-asset quadratic-utility allocation using the base package. The example lives
+in the repository. Check out the release tag that matches your installed package
+and run the following command from the repository root.
 
 ```console
 python -m examples.docs.completed_output
