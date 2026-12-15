@@ -26,7 +26,9 @@ import optimalportfolios.execution as production
 assert op.wrapper_ranked_execution is production.wrapper_ranked_execution
 assert op.wrapper_exact_execution is production.wrapper_exact_execution
 assert not hasattr(production, 'solve_ranked_execution')
-from optimalportfolios.execution import audit_execution, wrapper_ranked_execution, wrapper_exact_execution
+from optimalportfolios.execution import (
+    audit_execution, wrapper_ranked_execution, wrapper_exact_execution,
+)
 from optimalportfolios.execution.tests.formulation_test import example
 problem = example()
 ranked = wrapper_ranked_execution(problem)

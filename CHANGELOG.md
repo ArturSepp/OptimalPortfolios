@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## [10.1.0] - 2026-12-15
 
+- Support linear limits expressed as a fraction of invested holdings and a
+  variable investment budget in the Exact and Ranked execution models.
+- Allow settlement cash to move independently of the trade count under a variable
+  budget. Check frozen holdings against the original portfolio after filtering
+  and omit unbounded policies from invested allocation audits.
 - Raise the minimum Python version to 3.11.5 so Dependabot can update QIS
   to 6.1 or later across all supported Python versions.
 

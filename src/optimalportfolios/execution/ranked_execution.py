@@ -274,8 +274,10 @@ def _support_possible(problem, states, support):
     tolerance = problem.rules.audit_tolerance
     lower = np.nextafter(lower - tolerance, -np.inf)
     upper = np.nextafter(upper + tolerance, np.inf)
+    minimum = (problem.investment if problem.minimum_investment is None
+               else problem.minimum_investment)
     if (lower.sum() > problem.investment + tolerance
-            or upper.sum() < problem.investment - tolerance):
+            or upper.sum() < minimum - tolerance):
         return False
     groups = problem.groups
     minimum = np.where(groups >= 0, groups * lower, groups * upper).sum(axis=1)

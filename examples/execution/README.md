@@ -191,14 +191,18 @@ arguments to `build_execution_target` are required.
 | `instruction_audit` | Optional DataFrame | Carry `Instruction`, `Comment` and `Source` by asset when provided. |
 | `asset_classes` | Optional Series of class labels | Required for custom class cutoffs. Omitted for a uniform floor. |
 | `group_loadings`, `group_min`, `group_max` | Optional assets-by-groups DataFrame plus two Series indexed by its columns | Supply the same memberships and bands at both steps. Noncash totals 90–95%. Resolve missing membership before solving. |
+| `variable_investment` | Boolean, default `False` | Leave it off for this funded switch. Set it to `True` when total investment can vary and settlement cash follows its own bounds. |
 
 Pass the returned `trade_table`, `base_constraints`, `covariance` and the same `config`
 to `solve_execution_portfolio`. An optional `context` string labels the decision.
-Use long-only `Constraints` with a fixed investment, instrument limits and any
-`GroupLowerUpperConstraints`. Covariance is an annual asset-by-asset DataFrame.
+This example uses long-only `Constraints` with a fixed investment, instrument limits
+and `GroupLowerUpperConstraints`. For a variable budget, supply a positive
+`min_exposure` below `max_exposure` and a `LinearConstraints` block with
+`relative_to_invested=True`. A 10% cap on an asset at 1.5 times NAV allows a
+holding of 15% of NAV. Covariance is an annual asset-by-asset DataFrame.
 Execution scopes out inherited model turnover and tracking-error controls, related
 costs and utility weights. It rejects unsupported hard rows such as target portfolio
-volatility, return, beta, style, sector deviation and general linear constraints.
+volatility, return, beta, style, sector deviation and absolute linear constraints.
 See [execution integration](../../docs/execution.md) for the full contract.
 
 ### Settings that determine the order list
@@ -286,7 +290,8 @@ has length `n` and uses the same order. OP expects prepared bounds explicitly.
 | `rules` | Optional `ExecutionRules`. The builder supplies explicit teaching settings below. |
 | `covariance` | Annual positive semidefinite `n × n` matrix. The builder squares annual volatilities 20%, 18%, 16%, 6%, 8%, 12%, 0% on the diagonal. |
 | `factor_loadings`, `factor_covariance`, `residual_variance` | Alternative complete risk inputs, `n × k` exposures, `k × k` annual factor covariance and `n` nonnegative annual residual variances. Both representations must agree if supplied together. |
-| `investment`, `annualisation` | Required portfolio sum, default 1.0, and covariance convention `"annual"`. |
+| `investment`, `minimum_investment` | With the default floor of `None`, holdings including cash must sum to `investment` (default 1.0). A positive floor below that cap allows any total in the inclusive range. |
+| `annualisation` | Covariance convention `"annual"`. |
 | `weight_score`, `trade_cost` | Optional signed benefit and nonnegative trading penalty per asset in annual variance per unit of weight. Default zero. Cash cost must be zero. |
 | `provenance`, `preparation_seconds` | Optional metadata mapping and elapsed preparation time, default empty and 0. |
 

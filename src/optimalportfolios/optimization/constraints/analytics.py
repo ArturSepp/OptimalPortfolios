@@ -650,8 +650,15 @@ def evaluate_constraint_residuals(
 
     if constraints.linear_constraints is not None:
         block = constraints.linear_constraints.update(index)
-        for name, loading, lower, upper in block.iter_bounds():
-            add('linear', name, float(loading.to_numpy() @ w), lower=lower, upper=upper)
+        if block.relative_to_invested and float(w.sum()) > 0.:
+            # Audit the original two-sided policy on normalised holdings.
+            shares = w / w.sum()
+            for name, loading, lower, upper in block.copy(relative_to_invested=False).iter_bounds():
+                add('invested_allocation', name, float(loading.to_numpy() @ shares),
+                    lower=lower, upper=upper)
+        else:
+            for name, loading, lower, upper in block.iter_bounds():
+                add('linear', name, float(loading.to_numpy() @ w), lower=lower, upper=upper)
 
     if risk_covar is not None:
         portfolio_var = max(float(w @ risk_covar @ w), 0.0)

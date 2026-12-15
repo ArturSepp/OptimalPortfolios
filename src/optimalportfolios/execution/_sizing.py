@@ -86,7 +86,7 @@ class _FixedStateSizer:
     def __call__(self, fixed_states):
         """Build one equivalent sizing model without changing its state assignment."""
         problem = self.problem
-        if self.solver != 'CLARABEL':
+        if self.solver != 'CLARABEL' or problem.minimum_investment is not None:
             self.diagnostics['fallbacks'] += 1
             return self.builder(problem, fixed_states=fixed_states)
         lower, upper = problem.lower.copy(), problem.upper.copy()

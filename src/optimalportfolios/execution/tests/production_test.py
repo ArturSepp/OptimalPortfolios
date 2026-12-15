@@ -6,8 +6,12 @@ import pandas as pd
 import pytest
 
 from optimalportfolios import Constraints, GroupLowerUpperConstraints
+from optimalportfolios.execution import schema as s
 from optimalportfolios.execution.schema import (
-    BASE_WEIGHT, CURRENT_WEIGHT, DESIRED_REWEIGHT, EFFECTIVE_MODEL_WEIGHT, MANDATORY_FUNDING, MANDATORY_TRADE, POLICY_MAX_WEIGHT, POLICY_MIN_WEIGHT, RAW_MODEL_WEIGHT, REBALANCE_CADENCE_ELIGIBLE, RULE4_TRADE, SCORE_PER_TURNOVER, SELECTED_TRADE, SETTLEMENT_CASH, TRADE_SCORE
+    BASE_WEIGHT, CURRENT_WEIGHT, DESIRED_REWEIGHT, EFFECTIVE_MODEL_WEIGHT, MANDATORY_FUNDING,
+    MANDATORY_TRADE, POLICY_MAX_WEIGHT, POLICY_MIN_WEIGHT, RAW_MODEL_WEIGHT,
+    REBALANCE_CADENCE_ELIGIBLE, RULE4_TRADE, SCORE_PER_TURNOVER, SELECTED_TRADE,
+    SETTLEMENT_CASH, TRADE_SCORE,
 )
 ASSETS = pd.Index(["A", "B", "Cash"])
 
@@ -65,8 +69,6 @@ def _trade_table(
         },
         index=ASSETS,
     )
-
-from optimalportfolios.execution import schema as s
 
 
 def inputs():

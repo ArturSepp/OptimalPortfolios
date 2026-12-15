@@ -113,6 +113,19 @@ def _set_cvx_linear_constraints(
     block = constraint_spec.linear_constraints
     if block is None:
         return []
+    if block.relative_to_invested:
+        invested = cvx.sum(w)
+        rows = []
+        for bound, lower_side in ((block.lower, True), (block.upper, False)):
+            if bound is None:
+                continue
+            selected = bound[np.isfinite(bound)]
+            if selected.empty:
+                continue
+            exposure = block.loadings[selected.index].to_numpy().T @ w
+            limit = selected.to_numpy() * invested
+            rows.append(exposure >= limit if lower_side else exposure <= limit)
+        return rows
     scale = 1.0 if exposure_scaler is None else exposure_scaler
     rows = []
     for _, loading, lower, upper in block.iter_bounds():

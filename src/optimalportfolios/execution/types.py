@@ -85,6 +85,10 @@ class ExecutionProblem:
     Optional ``weight_score`` and ``trade_cost`` are annual variance per unit of
     weight, aligned to names. Costs are nonnegative with zero cash cost; scores
     are signed. Both default to the unchanged pure tracking-variance objective.
+
+    With ``minimum_investment=None``, executed weights must sum to ``investment``
+    (default 1.0). A finite positive ``minimum_investment`` below ``investment``
+    sets an inclusive range for total holdings as a fraction of equity NAV.
     """
 
     names: tuple[str, ...]
@@ -114,6 +118,7 @@ class ExecutionProblem:
     preparation_seconds: float = 0.0
     weight_score: np.ndarray | None = None
     trade_cost: np.ndarray | None = None
+    minimum_investment: float | None = None
 
     def __post_init__(self):
         """Validate inputs without clipping weights, bounds or covariance."""
@@ -191,7 +196,12 @@ class ExecutionProblem:
         restricted[self.cash] = False
         if np.any(restricted & ((self.full_lower != self.base) | (self.full_upper != self.base))):
             raise ValueError("Frozen or ineligible optional coordinate must be pinned")
-        if abs(self.base.sum() - self.investment) > self.rules.audit_tolerance:
+        if self.minimum_investment is not None and not (
+            np.isfinite(self.minimum_investment) and 0 < self.minimum_investment < self.investment
+        ):
+            raise ValueError("Variable investment requires a finite positive floor below its cap")
+        if (self.minimum_investment is None
+                and abs(self.base.sum() - self.investment) > self.rules.audit_tolerance):
             raise ValueError("Base funding does not match declared investment")
         if self.rules.discretionary_allowance is not None:
             if self.rules.ticket_cap != self.mandatory_count + self.rules.discretionary_allowance:
@@ -221,6 +231,22 @@ class ExecutionProblem:
         elif self.factor_loadings is None:
             raise ValueError("Missing covariance")
         object.__setattr__(self, "provenance", immutable_metadata(dict(self.provenance)))
+
+    def funding_coordinates(self, lower, upper, reference):
+        """Parameterise all free holdings, eliminating settlement cash only at fixed investment."""
+        independent = np.ones(len(lower), dtype=bool)
+        if self.minimum_investment is None:
+            independent[self.cash] = False
+        indices = np.flatnonzero((lower != upper) & independent)
+        point = reference.copy()
+        fixed = (lower == upper) & independent
+        point[fixed] = lower[fixed]
+        directions = np.zeros((len(lower), len(indices)))
+        directions[indices, np.arange(len(indices))] = 1.
+        if self.minimum_investment is None:
+            point[self.cash] = self.investment - point[independent].sum()
+            directions[self.cash] = -1.
+        return indices, point, directions
 
     @property
     def mandatory_count(self):

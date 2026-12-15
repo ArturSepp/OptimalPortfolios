@@ -220,7 +220,8 @@ def test_tf_covariance_preserves_execution_selection_and_feasibility(fitted_snap
         rules=ExecutionRules(ticket_cap=2), covariance=risk.covar[snapshot.cutoff].to_numpy())
     adapted = replace(manual, covariance=prepared.loc[list(manual.names), list(manual.names)])
     config = RankedConfig(qp_solver='CLARABEL')
-    left, right = wrapper_ranked_execution(adapted, config), wrapper_ranked_execution(manual, config)
+    left, right = (wrapper_ranked_execution(adapted, config),
+                   wrapper_ranked_execution(manual, config))
     assert audit_execution(adapted, left.weights)['passed']
     assert audit_execution(manual, right.weights)['passed']
     assert left.status == right.status

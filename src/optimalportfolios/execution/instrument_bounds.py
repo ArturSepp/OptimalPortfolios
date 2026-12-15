@@ -7,6 +7,10 @@ from optimalportfolios.optimization import Constraints, OptimizationOutcome
 from optimalportfolios.execution.schema import (
     BASE_WEIGHT,
     CUTOFF_SELL_DOWN,
+    # Explicit re-exports for operational MIQP consumers.
+    CUTOFF_SELL_DOWN_DUST_ROUNDED as CUTOFF_SELL_DOWN_DUST_ROUNDED,
+    CUTOFF_SELL_DOWN_RETAINED_FRACTION as CUTOFF_SELL_DOWN_RETAINED_FRACTION,
+    CUTOFF_SELL_DOWN_RETENTION as CUTOFF_SELL_DOWN_RETENTION,
     CURRENT_WEIGHT,
     EFFECTIVE_MODEL_WEIGHT,
     MANDATORY_CATEGORY,
@@ -352,11 +356,3 @@ def _build_selected_execution_bound_series(
     min_weights.loc[cash] = hard_min.loc[cash]
     max_weights.loc[cash] = hard_max.loc[cash]
     return min_weights, max_weights
-
-
-# These report fields remain explicit re-exports for operational MIQP consumers.
-from optimalportfolios.execution.schema import (
-    CUTOFF_SELL_DOWN_DUST_ROUNDED as CUTOFF_SELL_DOWN_DUST_ROUNDED,
-    CUTOFF_SELL_DOWN_RETAINED_FRACTION as CUTOFF_SELL_DOWN_RETAINED_FRACTION,
-    CUTOFF_SELL_DOWN_RETENTION as CUTOFF_SELL_DOWN_RETENTION,
-)

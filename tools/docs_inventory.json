@@ -64,7 +64,8 @@
           "provenance",
           "preparation_seconds",
           "weight_score",
-          "trade_cost"
+          "trade_cost",
+          "minimum_investment"
         ],
         "ExecutionRules": [
           "minimum_ticket",
@@ -822,7 +823,8 @@
       "docs/constraints.md": [
         "loadings",
         "lower",
-        "upper"
+        "upper",
+        "relative_to_invested"
       ]
     },
     "Constraints": {
@@ -919,7 +921,8 @@
         "provenance",
         "preparation_seconds",
         "weight_score",
-        "trade_cost"
+        "trade_cost",
+        "minimum_investment"
       ]
     },
     "ExecutionRules": {

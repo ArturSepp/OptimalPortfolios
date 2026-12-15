@@ -540,7 +540,8 @@ def _prepare_exact_problem(
         current, model, alphas, true_lower, true_upper, holding_floor,
     ])
     if not np.isfinite(values).all():
-        raise ValueError('Legacy operational MIQP weights, bounds, floors and alphas must be finite')
+        raise ValueError(
+            'Legacy operational MIQP weights, bounds, floors and alphas must be finite')
     if not np.isclose(current.sum(), 1.0, atol=1e-6, rtol=0.0):
         raise ValueError(
             f'Legacy operational MIQP current weights must sum to one, got {current.sum():.12f}'
