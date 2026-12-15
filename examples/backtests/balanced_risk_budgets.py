@@ -1,15 +1,14 @@
-"""
-illustration of solving for risk budgets using input weights
-create a static-weight portfolio: 55/35/10 SPY/IEF/GLD by default
-(is_60_40 = True in run_local selects 60/40 SPY/IEF)
-find equivalent risk budget portfolio whose average weights match the static weights
-show weights/risk contributions for both
+"""What risk budgets reproduce 55/35/10 average capital weights?
+
+With --sample, use synthetic US equity, Treasury and gold prices. The default
+downloads SPY, IEF and GLD and saves the detailed report. Both exercises fit the
+budgets over the same dates they describe, so they are in-sample illustrations.
 """
 
+import argparse
 import pandas as pd
 import qis as qis
 import matplotlib.pyplot as plt
-import yfinance as yf
 from typing import Dict, List, Tuple
 from enum import Enum
 from optimalportfolios import estimate_rolling_ewma_covar, rolling_risk_budgeting, Constraints
@@ -98,7 +97,7 @@ def plot_static_risk_budgets_vs_weights(prices: pd.DataFrame,
     fig, ax = plt.subplots(1, 1, figsize=figsize, tight_layout=True)
     figs.append(fig)
     qis.plot_time_series(df=ex_anti_vols, var_format='{:.2%}',
-                         title='Ex-anti volatilities',
+                         title='Ex-ante volatilities',
                          ax=ax, **report_kwargs)
     return figs
 
@@ -110,62 +109,65 @@ class Locals(Enum):
 
 
 @qis.timer
-def run_local(local: Locals):
-    """Run local tests for product_development and debugging purposes.
-
-    These are integration tests that download real universe and generate reports.
-    Use for quick verification during product_development.
-    """
-
-    from optimalportfolios import local_path as lp
-
+def run_local(local: Locals, *, sample=False):
+    """Fit one set of budgets and compare the average and last allocations."""
     is_60_40 = False
+    target = [0.60, 0.40] if is_60_40 else [0.55, 0.35, 0.10]
+    if sample:
+        from examples.solvers.one_date import sample_data
 
-    if is_60_40:
-        given_static_weights = {'SPY': 0.6, 'IEF': 0.4}
+        assets = ["SEQ_US", "SBD_TSY", "SCM_GLD"][:len(target)]
+        prices = sample_data().prices[assets]
+        time_period = qis.TimePeriod('01Jan2022', '30Sep2025')
     else:
-        given_static_weights = {'SPY': 0.55, 'IEF': 0.35, 'GLD': 0.1}
-    given_static_weights = pd.Series(given_static_weights)
+        import yfinance as yf
 
-    prices = yf.download(tickers=given_static_weights.index.to_list(), start="2003-12-31",
-                         end=None, ignore_tz=True, auto_adjust=True)['Close']
-    prices = prices[given_static_weights.index].dropna()
-    print(prices)
+        assets = ["SPY", "IEF", "GLD"][:len(target)]
+        prices = yf.download(tickers=assets, start="2003-12-31", end=None,
+                             ignore_tz=True, auto_adjust=True)['Close']
+        prices = prices[assets].dropna()
+        time_period = qis.TimePeriod('31Dec2004', '27Jun2025')
 
-    time_period = qis.TimePeriod('31Dec2004', '27Jun2025')
-    rebalancing_freq = 'QE'
-
-    # compute covar matrix using 1y span
-    covar_dict = estimate_rolling_ewma_covar(prices=prices,
-                                             time_period=time_period,
-                                             rebalancing_freq=rebalancing_freq,
-                                             returns_freq='W-WED',
-                                             span=52)
-
+    given_static_weights = pd.Series(target, index=assets)
+    covar_dict = estimate_rolling_ewma_covar(
+        prices=prices, time_period=time_period, rebalancing_freq='QE',
+        returns_freq='W-WED', span=52,
+    )
+    risk_budgets = solve_for_risk_budgets_from_given_weights(
+        prices=prices, given_weights=given_static_weights, covar_dict=covar_dict,
+    )
+    print("In-sample fit across quarterly decisions. Compare capital with risk in %.")
+    comparison = pd.DataFrame({"target capital": given_static_weights, "risk budget": risk_budgets})
     if local == Locals.SOLVE_FOR_RISK_BUDGETS:
-        risk_budgets = solve_for_risk_budgets_from_given_weights(prices=prices,
-                                                                 given_weights=given_static_weights,
-                                                                 covar_dict=covar_dict)
-        print(risk_budgets)
+        print(comparison.mul(100).round(2).to_string())
+        return risk_budgets
 
-    elif local == Locals.ILLUSTRATE_WEIGHTS:
-        risk_budgets = solve_for_risk_budgets_from_given_weights(prices=prices,
-                                                                 given_weights=given_static_weights,
-                                                                 covar_dict=covar_dict)
-        risk_budgets_weights = rolling_risk_budgeting(prices=prices,
-                                                      covar_dict=covar_dict,
-                                                      risk_budget=risk_budgets,
-                                                      constraints=Constraints(is_long_only=True))
+    weights = rolling_risk_budgeting(
+        prices=prices, covar_dict=covar_dict, risk_budget=risk_budgets,
+        constraints=Constraints(is_long_only=True),
+    )
+    comparison["average capital"] = weights.mean()
+    comparison["last capital"] = weights.iloc[-1]
+    print(comparison.mul(100).round(2).to_string())
+    print("The fit targets the average. Individual quarters can have different weights.")
+    if not sample:
+        from optimalportfolios import local_path as lp
 
-        figs = plot_static_risk_budgets_vs_weights(prices=prices,
-                                                   risk_budgets_weights=risk_budgets_weights,
-                                                   given_static_weights=given_static_weights,
-                                                   covar_dict=covar_dict,
-                                                   time_period=time_period)
+        figs = plot_static_risk_budgets_vs_weights(
+            prices=prices, risk_budgets_weights=weights, given_static_weights=given_static_weights,
+            covar_dict=covar_dict, time_period=time_period,
+        )
         qis.save_figs_to_pdf(figs, file_name='risk_budget_portfolio',
                              local_path=lp.get_output_path())
+    return comparison
+
+
+def main():
+    """Print the inverse fit offline or produce the downloaded ETF report."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sample", action="store_true", help="Use offline prices, no reports.")
+    return run_local(local=Locals.ILLUSTRATE_WEIGHTS, sample=parser.parse_args().sample)
 
 
 if __name__ == '__main__':
-
-    run_local(local=Locals.ILLUSTRATE_WEIGHTS)
+    main()

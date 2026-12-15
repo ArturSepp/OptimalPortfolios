@@ -1,11 +1,9 @@
-"""
-strategic multi-asset allocation on the offline multi-asset universe.
+"""How much capital goes to each asset class under three objectives?
 
-Runs annually-rebalanced rolling optimisation across objectives on the
-committed ``multiasset_returns.csv`` fixture (19 instruments, monthly, no
-network). Group constraints are built from the fixture's own Asset Class
-metadata, so this doubles as a worked example of driving
-``GroupLowerUpperConstraints`` from ``group_data``.
+Run python -m examples.backtests.multiasset_saa with the riskbudget extra.
+The default holds the 25% individual limit and year-end covariances fixed.
+Only GROUP_CONSTRAINED_ERC imposes asset-class bands. ERC means equal risk
+contribution, which need not allocate equal amounts of capital.
 """
 # packages
 import pandas as pd
@@ -20,7 +18,7 @@ from optimalportfolios import (Constraints, GroupLowerUpperConstraints, EwmaCova
                                backtest_rolling_optimal_portfolio)
 from optimalportfolios.tests.data.multiasset import load_multiasset_data
 
-# annual SAA cadence: 3y EWMA on monthly returns, rebalanced year-end
+# annual SAA cadence: EWMA span of 36 monthly returns, rebalanced year-end
 RETURNS_FREQ = 'ME'
 EWMA_SPAN = 36
 REBALANCING_FREQ = 'YE'
@@ -56,7 +54,7 @@ class Locals(Enum):
 
 
 def run_local(local: Locals):
-    """Run one local diagnostic scenario for development and debugging."""
+    """Compare annual targets or simulate two strategies on the offline fixture."""
     data = load_multiasset_data()
     prices = data.prices
     tickers = prices.columns.to_list()
@@ -92,6 +90,7 @@ def run_local(local: Locals):
         constraints = Constraints(is_long_only=True,
                                   max_weights=pd.Series(0.25, index=tickers))
         last_date = list(covar_dict.keys())[-1]
+        final = {}
         for objective in [PortfolioObjective.MIN_VARIANCE,
                           PortfolioObjective.MAX_DIVERSIFICATION,
                           PortfolioObjective.EQUAL_RISK_CONTRIBUTION]:
@@ -100,9 +99,13 @@ def run_local(local: Locals):
                 portfolio_objective=objective,
                 risk_budget=(pd.Series(1.0 / len(tickers), index=tickers)
                              if objective == PortfolioObjective.EQUAL_RISK_CONTRIBUTION else None))
-            w_last = weights.loc[last_date]
-            print(f"\n{objective.name} weights at {last_date.date()} (top 6):")
-            print(w_last.sort_values(ascending=False).head(6).round(4).to_string())
+            final[objective.name] = weights.loc[last_date]
+        positions = pd.DataFrame(final)
+        print(f"Final capital weights (%) on {last_date.date()}, 25% maximum per asset")
+        print(positions.mul(100).round(2).to_string())
+        print("\nAsset classes (%) under the same individual limits")
+        print(positions.groupby(data.group_data).sum().mul(100).round(2).to_string())
+        print("Which objective gives fixed income the largest share of capital?")
 
 
 if __name__ == '__main__':

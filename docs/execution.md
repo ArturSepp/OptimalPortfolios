@@ -35,12 +35,12 @@ The [prepared-input reference](execution_v2.md) gives the numerical contract.
 
 ## Run the execution examples
 
-Start with the [execution examples guide](execution_examples.md) and the
-[`examples/execution/`](https://github.com/ArturSepp/OptimalPortfolios/tree/3f38f8a31b495b334d3991256250c89626340cb8/examples/execution) subpackage. It provides an
-Exact-primary/Ranked-fallback example, a coordinated sale/purchase example and a
-matched comparison of Exact, Ranked and Kernel with explicit cost and ticket settings.
-All inputs are synthetic. Core examples need no native solver licence; the full
-comparison explicitly requires MOSEK and reports native failures separately from audits.
+The [execution tutorial](https://github.com/ArturSepp/OptimalPortfolios/tree/main/examples/execution) starts with a two-asset
+switch and shows every input needed to construct a trade list. Run
+[`trade_list.py`](../examples/execution/trade_list.py) to follow labelled holdings through
+`build_execution_target` and `solve_execution_portfolio`. If you already have prepared
+bounds and a funded base, start with [`portfolio_problem.py`](../examples/execution/portfolio_problem.py).
+The [examples guide](execution_examples.md) explains how to compare the three methods.
 
 <a id="documentation-and-method-ownership"></a>
 <a id="resolved-inputs"></a>
@@ -180,8 +180,8 @@ It has no V1 callback or V1 escape. An absent audited result raises with the dat
 trade table and diagnostics. It must not become an executable display-model fallback.
 
 `wrapper_execution_policy` attempts Exact first on one immutable prepared problem.
-An independently audited native witness and consistent bound are required for
-primary acceptance. Callback failure, native unavailability, absent witnesses,
+Primary acceptance requires an audited native or boundary-refinement candidate.
+A reported bound inconsistent with the delivery disqualifies it. Callback failure, native unavailability, absent witnesses,
 invalid weights or inconsistent bounds trigger lazy Ranked fallback on that same
 domain. Invalid fallback raises. The policy does not run both engines to pick the
 better objective. Native time-limited incumbents remain eligible when all gates pass.
@@ -193,6 +193,12 @@ better objective. Native time-limited incumbents remain eligible when all gates 
 Modern audit metadata is stored at `trade_table.attrs["execution"]`.
 Engine labels are `exact_execution`, `ranked_execution` and
 `ranked_audited_fallback`. Numerical trade-table column values are preserved.
+
+To extract orders, start with an accepted, compliant result. Use every noncash row whose
+absolute `executed_trade` exceeds the problem's `zero_tolerance`. Split these orders with
+`mandatory_trade`. Filtering only on `selected_trade` omits compulsory orders. Compare
+`original_base_weight` and `base_weight` to identify the effect of preparation. Check the
+signed orders against the cash change and both ticket subtotals against the audit.
 
 <a id="opt-in-scoring-and-support-search"></a>
 <a id="guarded-proposals-and-compression"></a>

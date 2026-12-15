@@ -13,11 +13,11 @@ myst:
 Implemented in [OptimalPortfolios](https://github.com/ArturSepp/OptimalPortfolios).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 
-The [`examples/execution/`](https://github.com/ArturSepp/OptimalPortfolios/tree/3f38f8a31b495b334d3991256250c89626340cb8/examples/execution) subpackage turns supplied
-holdings and model targets into audited execution portfolios. Start with the production-policy
-example, inspect why two trades may need to be selected together, then compare the three
-search methods on exactly the same prepared inputs. All inputs are deterministic synthetic
-arrays; no private mandates, market downloads or paper result files are used.
+The [execution tutorial](https://github.com/ArturSepp/OptimalPortfolios/tree/main/examples/execution)
+starts with a sale and a purchase. It then follows a compulsory exit from the original
+holdings to the final order list. Use it for the complete input dictionary, printed results
+and runnable Python. This page connects each example to the OP API and explains how to
+interpret comparisons. All five examples run on synthetic data.
 
 These are teaching examples of the methods in
 [Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159).
@@ -27,39 +27,67 @@ establish a performance ranking.
 
 ## Setup and commands
 
-Use the repository root as the working directory with OP installed in your environment.
-`examples/` is repository-only and is not shipped in the wheel. Use a source checkout matching
-the installed package; the three-engine examples require the Kernel API introduced in OP 10.0.4.
-Follow the [installation guide](installation.md) for environment setup, including the external
-Python environment on Windows/OneDrive.
+Use the repository root as the working directory and follow the
+[installation guide](installation.md) for a matching OP environment. The example
+scripts live in the source checkout, outside the wheel. Run the five commands in order.
 
-| Example | What it shows | Default requirements |
-|---|---|---|
-| [`policy.py`](../examples/execution/policy.py) | Exact primary; lazy, independently audited Ranked fallback; actual engine and reason | Core OP; native Exact is attempted when available |
-| [`coordinated_trades.py`](../examples/execution/coordinated_trades.py) | One ticket cannot fund a switch; two tickets admit a sale and purchase together | Core OP with CLARABEL |
-| [`compare_methods.py`](../examples/execution/compare_methods.py) | Same objective and domain across Ranked, Exact and Kernel; allocations and diagnostics | Core OP for Ranked; `--native` requires MOSEK |
+| Example | Question it answers |
+|---|---|
+| [`coordinated_trades.py`](../examples/execution/coordinated_trades.py) | Why do two trades fit when either one by itself would breach the cash band? |
+| [`trade_list.py`](../examples/execution/trade_list.py) | Which orders are compulsory, eligible, blocked or selected? |
+| [`portfolio_problem.py`](../examples/execution/portfolio_problem.py) | Which final weights, group exposures and ticket sizes can the solver consider? |
+| [`policy.py`](../examples/execution/policy.py) | Did Exact pass its acceptance checks or did Ranked take over? |
+| [`compare_methods.py`](../examples/execution/compare_methods.py) | How do searches compare with the same inputs, objective and constraints? |
 
 ```console
-python -m examples.execution.policy
 python -m examples.execution.coordinated_trades
+python -m examples.execution.trade_list
+python -m examples.execution.portfolio_problem
+python -m examples.execution.policy
 python -m examples.execution.compare_methods
-python -m examples.execution.compare_methods --tickets 2 --cost 0.0005
 ```
 
-These commands print tables and write no files. The default comparison explicitly labels Exact
-and Kernel as **NOT RUN**. To run all three methods, install the `exact` extra and supply a valid
-MOSEK licence. The qualified native adapter requires CVXPY 1.9.2, pinned below; the
-[prepared-input reference](execution_v2.md) documents that backend contract.
+These commands print tables and write no files. The default comparison runs Ranked
+and labels Exact and Kernel **NOT RUN**. The matched policy can use Exact when the
+native solver is available. For the three-method comparison, install the `exact` extra
+and supply a valid MOSEK licence. The [prepared-input reference](execution_v2.md)
+describes the qualified CVXPY adapter.
 
 ```console
 python -m pip install "optimalportfolios[exact]" "cvxpy==1.9.2"
-python -m examples.execution.compare_methods --native --seconds 10
-python -m examples.execution.compare_methods --native --tickets 2 --cost 0.0005
+python -m examples.execution.compare_methods --native
+python -m examples.execution.compare_methods --native --tickets 2
+python -m examples.execution.compare_methods --native --cost 0.0005
 ```
 
-The native comparison exits with an error if a method has no audited native candidate or
-reports a native failure; it still prints the diagnostics and any valid retained portfolio.
-This is different from the policy example, where audited fallback is an intended outcome.
+The comparison requires direct evidence of an audited native candidate. It reports an
+incomplete run if a backend fails or this evidence is absent, even if the initial portfolio
+remains feasible. The matched policy also accepts evidence from audited boundary refinement
+and can fall back to Ranked.
+
+## From holdings to a complete order list
+
+Use `build_execution_target` with labelled weights, a previous model at each asset's
+last eligible rebalance, its calendar permission, product bounds and any hard instructions.
+Pass the resulting table, constraints, annual covariance and matched configuration to
+`solve_execution_portfolio`. It resolves bounds, prepares one funded problem and applies
+the policy. Check both `accepted` and `compliant` before reading orders.
+
+The example holds 4% in an asset leaving the model. Selling it takes cash from 5% to 9%.
+A fixed holding, a closed trading date and a requested 1% move below the 2% trade minimum
+leave only one discretionary purchase available.
+
+| `max_trades=1` | Sale | Purchase | Final cash | Gross noncash turnover |
+|---|---:|---:|---:|---:|
+| Total cap | 4% | 0% | 9% | 4% |
+| `add_mandatory_trades_to_max_trades=True` | 4% | 4% | 5% | 8% |
+
+Read `trade_candidate` as the lifecycle screen. `compile_states` shows whether a name has
+a legal nonzero move within the prepared bounds. Joint cash, group and ticket constraints
+can still prevent a purchase. `selected_trade` covers discretionary orders only. Extract
+all noncash movements from `executed_trade` using the problem's zero tolerance. Reconcile
+them to `mandatory_trade`, the audit counts and the cash leg. The
+[integration guide](execution.md#production-policy-and-failures) explains failure handling.
 
 ## Supplied inputs and unchanged rules
 
@@ -86,12 +114,10 @@ does not consume a ticket. The ticket cap counts trades, not portfolio holdings;
 does not count as a trade. Printing rounded weights does not round the weights used by the
 solver or audit.
 
-The examples start **after common preparation**. Real consumers must resolve eligibility,
-instructions, compulsory repairs and group membership before constructing this domain.
-Preparation can itself require a mixed-integer solver: this example's feasible starting point
-does not show that the entire production lifecycle can always run without one. Use
-[`solve_execution_portfolio`](execution.md#production-policy-and-failures) for the higher-level
-production adapter and the [execution integration guide](execution.md) for input ownership.
+The seven-name example starts with a prepared domain. Its builder now lives in
+`examples.execution.portfolio_problem`. The trade-list example starts earlier with labelled
+holdings. Both have a feasible funded base. If a real base fails the initial audit,
+common preparation may require a mixed-integer solver before the fallback policy can run.
 
 ## What the methods share and what differs
 
@@ -123,11 +149,15 @@ weights and signed trades. Risk and objective metrics come from OP's result diag
 the example does not reimplement portfolio risk analytics.
 
 `--cost` supplies the same nonnegative coefficient for every noncash asset, with zero cash
-cost. Its units are **annual variance per unit traded NAV**, not a quoted bid-ask spread in bps.
-The objective is tracking variance minus twice the weight-score contribution plus twice
-the proportional-cost contribution. Here weight scores are absent. Lower objective is better;
-lower pure tracking error alone need not be better when trading has a cost. Compare methods
-within one cost setting; different coefficients represent different objectives.
+cost. Its units are **annual variance per unit of traded NAV**. The objective is tracking
+variance minus twice the weight-score contribution plus twice the proportional-cost
+contribution. Here weight scores are absent. Compare objectives within each cost setting.
+
+For the supplied portfolio, a cap of three permits a two-ticket switch. Reducing the cap
+to two leaves it available. Return to three tickets and raise the cost coefficient to
+0.0005. In the worked run, gross turnover fell from about 12.00% to 9.23% while annual
+tracking error rose from 56.57 to 67.70 bp. Each search traded less and accepted a larger
+model gap. The cap limits how many names trade. The cost also affects how much to trade.
 
 > **Pitfall.** An audited no-trade portfolio is not evidence of a successful native solve.
 > Both native wrappers can retain the valid common starting portfolio. The comparison prints
