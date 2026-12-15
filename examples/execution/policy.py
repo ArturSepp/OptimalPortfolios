@@ -8,7 +8,8 @@ this prepared-feasible example demonstrates the audited Ranked fallback.
 from time import perf_counter
 
 from optimalportfolios.execution import MatchedExecutionPolicyConfig, wrapper_execution_policy
-from examples.execution import delivery_row, portfolio_problem, trade_table
+from examples.execution.portfolio_problem import portfolio_problem
+from examples.execution.trade_list import delivery_row, trade_table
 
 
 def main():
@@ -26,6 +27,9 @@ def main():
     print(f"Audit: {row['audited']}; tickets: {row['tickets']}; "
           f"annual TE: {row['annual_te_bp']:.3f} bp")
     print(trade_table(problem, solved).round(4).to_string())
+    print(f"Mandatory {row['mandatory']}, discretionary {row['discretionary']}, "
+          f"gross noncash turnover {row['turnover_pct']:.3f}%")
+    print("Trade and model gap are final minus current and final minus model, respectively.")
     print("Cash funds the trades and does not consume a ticket. No files written.")
 
 

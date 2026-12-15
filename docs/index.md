@@ -72,9 +72,9 @@ branch. Historical release claims below apply to their matching releases.
 
 ## Start here
 
-For the step from model weights to implementable trades, see the new
-[execution examples](execution_examples.md): audited Exact-primary policy, coordinated
-trades and matched Exact/Ranked/Kernel comparisons on synthetic inputs.
+Follow the [execution examples](execution_examples.md) from a two-trade switch to a
+complete order list. See how compulsory trades use cash and tickets, inspect the
+seven-asset problem and compare Exact, Ranked and Kernel with the same constraints.
 
 The [completed optimisation output](completed_output.md) is the OP 8 entry point:
 supplied alphas, covariance and constraints produce weights plus an inspectable solver
@@ -203,8 +203,8 @@ actual fields, units, dates, mutability and explicit persistence boundary.
 - [CARA utility under Gaussian mixtures](cara_gaussian_mixture.md): expected exponential
   utility under a fitted mixture, its reduction to mean-variance with one component, and what
   a crash component does to the allocation.
-- [Ranked execution integration](execution.md): resolved trade ranking, sizing,
-  feasibility rescue and acceptance audits.
+- [Execution integration](execution.md) covers instructions, mandatory funding, trade
+  sizing, Exact primary and audited Ranked fallback.
 - [Minimum tracking error](minimum_tracking_error.md): the allocation closest in risk to a
   supplied benchmark under the constraints.
 - [Tactical allocation: alpha over tracking error and yield targets](alpha_over_tracking_error.md): the

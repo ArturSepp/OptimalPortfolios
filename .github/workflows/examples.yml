@@ -12,13 +12,8 @@ name: Examples
 permissions:
   contents: read
 
-# `examples/` is the one part of the tree nothing else executes. It is excluded from wheels,
-# dropped by `[tool.coverage.run] omit`, and never collected by pytest, so an example can reference
-# an API that no longer exists and stay broken indefinitely. Ruff does not close the gap either:
-# the rot these scripts attract is attribute-level rather than name-level -- an enum member that
-# was renamed upstream is still a valid attribute access. That is not hypothetical. This workflow
-# was added after `LassoModelType.GROUP_LASSO_CLUSTERS` was found broken in two examples, a shipped
-# docstring and three documents.
+# Examples are excluded from wheels and the package test suite. Exercise the scripts
+# and their own tests here to catch API drift, including renamed enum members.
 #
 # Triggers are unconditional rather than filtered on `examples/**`, because an example breaks far
 # more often from a change to the package it calls than from an edit to itself.
@@ -70,19 +65,16 @@ jobs:
       # It also preserves the released-package install, runtime version, and required links.
       run: uv run --no-sync python .github/scripts/check_quickstart_notebook.py
 
-    - name: Check execution example domains and native fallback reporting
-      run: uv run --no-sync python -m pytest examples/execution/tests
+    - name: Check offline analytics, solver samples and execution examples
+      run: uv run --no-sync python -m pytest examples/getting_started/tests examples/solvers/tests examples/execution/tests
 
     - name: Run the offline examples
-      # The lane is derived, not listed. `run_examples.py` walks each example's intra-`examples`
-      # import closure and calls it network-bound if `yfinance` is reachable at all -- thirteen of
-      # them touch the network only through `examples/data/universe.py`, and an explicit path list
-      # would be wrong the first time someone adds an example. The script fails on an empty lane,
-      # so a classification bug cannot report success by running nothing.
+      # The runner follows imports, including Yahoo loaders in optional branches.
+      # The tests above also check those scripts' offline --sample modes.
       run: uv run --no-sync python .github/scripts/run_examples.py --lane offline
 
   network:
-    # The nineteen examples that download from Yahoo Finance, on a schedule, advisory only.
+    # Downloaded examples run on a schedule as an advisory check.
     #
     # These are not on the pull-request path on purpose. `examples/data/universe.py` pulls 15
     # tickers back to 2003, so gating a PR on them would mean dozens of live downloads per run and

@@ -1,5 +1,9 @@
-"""
-example of alpha maximisation under a tracking-error constraint; EWMA momentum signal vs an ETF benchmark
+"""How far can momentum move the portfolio from equal weights?
+
+Run: python -m examples.solvers.tracking_error --sample
+The one-date case uses 260 business-day momentum and a 6% annual tracking-error cap.
+The rolling case uses filtered signals, different group bands and a 5% cap.
+Omit the flag to run the Yahoo-backed rolling report.
 """
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -12,7 +16,7 @@ from optimalportfolios import (Constraints, GroupLowerUpperConstraints,
                                rolling_maximise_alpha_over_tre,
                                wrapper_maximise_alpha_over_tre)
 
-from examples.data.universe import fetch_benchmark_universe_data
+from examples.solvers import one_date
 
 
 def run_etf_tracking_portfolio(prices: pd.DataFrame,
@@ -20,27 +24,27 @@ def run_etf_tracking_portfolio(prices: pd.DataFrame,
                                ac_loadings: pd.DataFrame,
                                time_period: qis.TimePeriod
                                ) -> pd.DataFrame:
-    """
-    run the optimal portfolio
-    """
-    momentum = qis.compute_ewm_long_short_filtered_ra_returns(returns=qis.to_returns(prices, freq='W-WED'), vol_span=13,
-                                                              long_span=13, short_span=None, weight_lag=0,
-                                                              warmup_period=13)
-    # momentum = qis.map_signal_to_weight(signals=momentum, loc=0.0, slope_right=0.5, slope_left=0.5, tail_level=3.0)
+    """Use 13-week filtered momentum within 5% annual tracking error and group limits."""
+    weekly = qis.to_returns(prices, freq='W-WED', is_log_returns=False)
+    momentum = qis.compute_ewm_long_short_filtered_ra_returns(
+        returns=weekly, vol_span=13, long_span=13, short_span=None, weight_lag=0, warmup_period=13,
+    )
     alphas = qis.df_to_cross_sectional_score(df=momentum)
 
-    # add costraints that each asset class is 10% <= sum ac weights <= 30% (benchamrk is 20% each)
+    # The class bounds apply to the sum of all holdings in each class.
     group_min_allocation = pd.Series(0.1, index=ac_loadings.columns)
     group_max_allocation = pd.Series(0.4, index=ac_loadings.columns)
-    group_lower_upper_constraints = GroupLowerUpperConstraints(group_loadings=ac_loadings,
-                                                               group_min_allocation=group_min_allocation,
-                                                               group_max_allocation=group_max_allocation)
+    group_lower_upper_constraints = GroupLowerUpperConstraints(
+        group_loadings=ac_loadings,
+        group_min_allocation=group_min_allocation,
+        group_max_allocation=group_max_allocation,
+    )
 
     constraints = Constraints(is_long_only=True,
                                min_weights=0.0 * benchmark_weights,
                                max_weights=3.0 * benchmark_weights,
-                               tracking_err_vol_constraint=0.05,  # annualised vol difference
-                               turnover_constraint=1.00,  # max turover at rebalancing
+                               tracking_err_vol_constraint=0.05,
+                               turnover_constraint=1.00,  # gross turnover limit
                                weights_0=None,
                                group_lower_upper_constraints=group_lower_upper_constraints)
 
@@ -65,64 +69,58 @@ class Locals(Enum):
     ROLLING_OPTIMISATION = 3
 
 
-def run_local(local: Locals):
-    """Run local tests for product_development and debugging purposes.
-
-    These are integration tests that download real universe and generate reports.
-    Use for quick verification during product_development.
-    """
-
+def run_local(local: Locals, *, sample=False):
+    """Use fixed synthetic inputs for the sample or download the live example data."""
     import optimalportfolios.local_path as lp
 
-    prices, benchmark_prices, ac_loadings, benchmark_weights, group_data, ac_benchmark_prices = fetch_benchmark_universe_data()
+    if sample:
+        if local != Locals.ONE_STEP_OPTIMISATION:
+            raise ValueError("The sample demonstrates one decision date")
+        print("Synthetic one-date example.", (__doc__ or "Allocation").splitlines()[0])
+        prices, ac_loadings, benchmark_weights, group_data = one_date.sample_portfolio()
+    else:
+        from examples.data.universe import fetch_benchmark_universe_data
+
+        prices, benchmark_prices, ac_loadings, benchmark_weights, group_data, _ = (
+            fetch_benchmark_universe_data()
+        )
 
     if local == Locals.ONE_STEP_OPTIMISATION:
         # optimise using last available universe as inputs
         returns = qis.to_returns(prices, freq='W-WED', is_log_returns=True)
         pd_covar = pd.DataFrame(52.0 * qis.compute_masked_covar_corr(data=returns, is_covar=True),
                                 index=prices.columns, columns=prices.columns)
-        momenum_1y = prices.divide(prices.shift(260)) - 1.0
-        alphas = qis.df_to_cross_sectional_score(df=momenum_1y.iloc[-1, :])
-        print(f"pd_covar=\n{pd_covar}")
-        print(f"alphas=\n{alphas}")
+        momentum_1y = prices.divide(prices.shift(260)) - 1.0
+        alphas = qis.df_to_cross_sectional_score(df=momentum_1y.iloc[-1, :])
 
-        # add costraints that each asset class is 10% <= sum ac weights <= 30% (benchamrk is 20% each)
+        # The class bounds apply to the sum of all holdings in each class.
         group_min_allocation = pd.Series(0.1, index=ac_loadings.columns)
         group_max_allocation = pd.Series(0.3, index=ac_loadings.columns)
-        group_lower_upper_constraints = GroupLowerUpperConstraints(group_loadings=ac_loadings,
-                                                                   group_min_allocation=group_min_allocation,
-                                                                   group_max_allocation=group_max_allocation)
+        group_lower_upper_constraints = GroupLowerUpperConstraints(
+            group_loadings=ac_loadings,
+            group_min_allocation=group_min_allocation,
+            group_max_allocation=group_max_allocation,
+        )
 
         constraints = Constraints(is_long_only=True,
                                    min_weights=0.0*benchmark_weights,
                                    max_weights=2.0*benchmark_weights,
-                                   tracking_err_vol_constraint=0.06,  # annualised vol difference
-                                   turnover_constraint=0.75,  # max turover at rebalancing
+                                   tracking_err_vol_constraint=0.06,
+                                   turnover_constraint=0.75,  # gross turnover limit
                                    weights_0=benchmark_weights,
                                    group_lower_upper_constraints=group_lower_upper_constraints)
 
-        weights, _ = wrapper_maximise_alpha_over_tre(pd_covar=pd_covar,
+        weights, outcome = wrapper_maximise_alpha_over_tre(pd_covar=pd_covar,
                                                   alphas=alphas,
                                                   benchmark_weights=benchmark_weights,
                                                   constraints=constraints,
                                                   weights_0=benchmark_weights)
-
-        df_weight = pd.concat([benchmark_weights.rename('benchmark'),
-                               weights.rename('portfolio'),
-                               alphas.rename('alpha')],
-                              axis=1)
-        print(f"df_weight=\n{df_weight}")
-        qis.plot_bars(df=df_weight.iloc[:, :2])
-
-        te_vol, turnover, alpha, port_vol, benchmark_vol = compute_tre_turnover_stats(covar=pd_covar.to_numpy(),
-                                                                                      benchmark_weights=benchmark_weights,
-                                                                                      weights=weights,
-                                                                                      weights_0=benchmark_weights,
-                                                                                      alphas=alphas)
-        print(f"port_vol={port_vol:0.4f}, benchmark_vol={benchmark_vol:0.4f}, te_vol={te_vol:0.4f}, "
-              f"turnover={turnover:0.4f}, alpha={alpha:0.4f}")
-
-        plt.show()
+        one_date.check_outcome(outcome)
+        one_date.show_allocation(weights, benchmark_weights, pd_covar, group_data, alphas)
+        if not sample:
+            qis.plot_bars(df=pd.DataFrame({"benchmark": benchmark_weights, "portfolio": weights}))
+            plt.show()
+        return weights
 
     elif local == Locals.TRACKING_ERROR_GRID:
 
@@ -130,8 +128,8 @@ def run_local(local: Locals):
         returns = qis.to_returns(prices, freq='W-WED', is_log_returns=True)
         pd_covar = pd.DataFrame(52.0 * qis.compute_masked_covar_corr(data=returns, is_covar=True),
                                 index=prices.columns, columns=prices.columns)
-        momenum_1y = prices.divide(prices.shift(260)) - 1.0
-        alphas = qis.df_to_cross_sectional_score(df=momenum_1y.iloc[-1, :])
+        momentum_1y = prices.divide(prices.shift(260)) - 1.0
+        alphas = qis.df_to_cross_sectional_score(df=momentum_1y.iloc[-1, :])
         print(f"pd_covar=\n{pd_covar}")
         print(f"alphas=\n{alphas}")
 
@@ -143,13 +141,14 @@ def run_local(local: Locals):
         for tracking_err_vol_constraint in tracking_err_vol_constraints:
             port_vols_, te_vols_, turnovers_, port_alphas_ = {}, {}, {}, {}
             for turnover_constraint in turnover_constraints:
-                port_name = f"te_vol<{tracking_err_vol_constraint:0.2f}, turnover<{turnover_constraint:0.2f}"
+                port_name = (f"te_vol<{tracking_err_vol_constraint:0.2f}, "
+                             f"turnover<{turnover_constraint:0.2f}")
 
                 constraints = Constraints(is_long_only=True,
                                            min_weights=0.0 * benchmark_weights,
                                            max_weights=2.0 * benchmark_weights,
-                                           tracking_err_vol_constraint=tracking_err_vol_constraint,  # annualised vol difference
-                                           turnover_constraint=turnover_constraint,  # max turover at rebalancing
+                                           tracking_err_vol_constraint=tracking_err_vol_constraint,
+                                           turnover_constraint=turnover_constraint,
                                            weights_0=benchmark_weights)
 
                 weights, _ = wrapper_maximise_alpha_over_tre(pd_covar=pd_covar,
@@ -160,11 +159,13 @@ def run_local(local: Locals):
 
                 weights = pd.Series(weights, index=prices.columns)
                 weights_grid[port_name] = weights
-                te_vol, turnover, port_alpha, port_vol, benchmark_vol = compute_tre_turnover_stats(covar=pd_covar.to_numpy(),
-                                                                                                   benchmark_weights=benchmark_weights,
-                                                                                                   weights=weights,
-                                                                                                   weights_0=benchmark_weights,
-                                                                                                   alphas=alphas)
+                te_vol, turnover, port_alpha, port_vol, benchmark_vol = compute_tre_turnover_stats(
+                    covar=pd_covar.to_numpy(),
+                    benchmark_weights=benchmark_weights,
+                    weights=weights,
+                    weights_0=benchmark_weights,
+                    alphas=alphas,
+                )
                 port_name_ = f"turnover<{turnover_constraint:0.2f}"
                 port_vols_[port_name_] = port_vol
                 te_vols_[port_name_] = te_vol
@@ -195,7 +196,8 @@ def run_local(local: Locals):
                                              benchmark_weights=benchmark_weights,
                                              ac_loadings=ac_loadings,
                                              time_period=time_period)
-        print(weights)
+        print(f"{len(weights)} decisions. Last allocation on {weights.index[-1].date()} (%)")
+        print(weights.iloc[-1].mul(100).round(2).to_string())
 
         portfolio_data = qis.backtest_model_portfolio(prices=prices,
                                                       weights=weights,
@@ -203,7 +205,7 @@ def run_local(local: Locals):
                                                       ticker="Optimal Portfolio")
         portfolio_data.set_group_data(group_data=group_data)
         # benchmark portfolio
-        equal_weights = qis.df_to_equal_weight_allocation(weights)  # same allocatin with equal weights
+        equal_weights = qis.df_to_equal_weight_allocation(weights)
         benchmark_portfolio_data = qis.backtest_model_portfolio(prices=prices,
                                                                 weights=equal_weights,
                                                                 rebalancing_costs=rebalancing_costs,
@@ -213,17 +215,23 @@ def run_local(local: Locals):
         kwargs = qis.fetch_default_report_kwargs(time_period=time_period, add_rates_data=True)
         multi_portfolio_data = qis.MultiPortfolioData([portfolio_data, benchmark_portfolio_data],
                                                       benchmark_prices=benchmark_prices)
-        figs = qis.generate_strategy_benchmark_factsheet_plt(multi_portfolio_data=multi_portfolio_data,
-                                                             time_period=time_period,
-                                                             add_strategy_factsheet=True,
-                                                             add_grouped_exposures=False,
-                                                             add_grouped_cum_pnl=False,
-                                                             **kwargs)
+        figs = qis.generate_strategy_benchmark_factsheet_plt(
+            multi_portfolio_data=multi_portfolio_data,
+            time_period=time_period,
+            add_strategy_factsheet=True,
+            add_grouped_exposures=False,
+            add_grouped_cum_pnl=False,
+            **kwargs,
+        )
         qis.save_figs_to_pdf(figs=figs,
                              file_name="tracking error portfolio", orientation='landscape',
                              local_path=lp.get_output_path())
 
 
-if __name__ == '__main__':
+def main():
+    """Select an offline sample, live one-date solve or rolling report."""
+    return one_date.run_from_cli(run_local, Locals, __doc__)
 
-    run_local(local=Locals.ROLLING_OPTIMISATION)
+
+if __name__ == '__main__':
+    main()
