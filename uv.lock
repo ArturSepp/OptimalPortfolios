@@ -1395,17 +1395,17 @@ wheels = [
 
 [[package]]
 name = "mosek"
-version = "11.2.9"
+version = "11.2.10"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4d/19/7586cadab5e8cc76ea75fec996ba62779da06bb8fc6d03df09d1ef5fb80b/mosek-11.2.9-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:aa43e0858b88afd2ecfb4928881f790ca58233992ce59f0939e149646bc1eb28", size = 8793019, upload-time = "2026-11-20T11:08:42.254Z" },
-    { url = "https://files.pythonhosted.org/packages/9f/fc/1f73bdbe7b8611c511e4d0efeaac8fb7412989f8bf218e1a6bd74bb97c73/mosek-11.2.9-cp39-abi3-manylinux2014_x86_64.whl", hash = "sha256:1e17d0fa51ff7f5fd97ba05eba2ed82d9b03e9b02ddb9d9ff3b4a3b4ef338d7a", size = 15365388, upload-time = "2026-11-20T11:08:45.082Z" },
-    { url = "https://files.pythonhosted.org/packages/8b/d1/8719deaf17b3450941b85b62fe1e827e6ad885d3a8d2263c3d4abab04d7f/mosek-11.2.9-cp39-abi3-manylinux_2_27_aarch64.whl", hash = "sha256:65282e30216c47293bff6d39f26786478372949e76943e64079c2902750b1a59", size = 9909653, upload-time = "2026-11-20T11:08:47.92Z" },
-    { url = "https://files.pythonhosted.org/packages/01/27/b5bd5a307cc86a7fcdd4e7c9f8fe72890f23a2e3154ec9a3eab077469e32/mosek-11.2.9-cp39-abi3-win_amd64.whl", hash = "sha256:7b5cb0e4efba4aedac15c5e148ac6976430bbedd0d67d39a9dd2570002d4c1c9", size = 11205992, upload-time = "2026-11-20T11:08:50.359Z" },
+    { url = "https://files.pythonhosted.org/packages/53/cd/bbf7ed4f18dad40bba898b122e7c54f9ed6763262199532a7768f7f41daf/mosek-11.2.10-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:a8a979087859bda510e8cb2998153e8b075175f6053711cb070623eb43766520", size = 9221735, upload-time = "2026-12-11T08:58:04.628Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/62/c617257cce28780124ee10d3351b252721ad51a91b8449fe0ce78da23f94/mosek-11.2.10-cp39-abi3-manylinux2014_x86_64.whl", hash = "sha256:626d38d04318cc17f9c563a412b0ea37bca338fde645d059ee56b8bbfbf7fd62", size = 15967143, upload-time = "2026-12-11T08:58:09.003Z" },
+    { url = "https://files.pythonhosted.org/packages/09/cd/5bda37fd39f592e10212c8f65918d2eedac2e9937cf812dd8b4116f594f4/mosek-11.2.10-cp39-abi3-manylinux_2_27_aarch64.whl", hash = "sha256:57cee49a749441143be4bb492dfc9d5d3d34f855e08a199f44c602135034edf2", size = 10352041, upload-time = "2026-12-11T08:58:11.856Z" },
+    { url = "https://files.pythonhosted.org/packages/62/53/71846cff7ec8e6fa9031c914d421c1981a9b3c6660030ebc263aacf60663/mosek-11.2.10-cp39-abi3-win_amd64.whl", hash = "sha256:96faa951696cf32011fa3234cfef991747abde5fbdb93c55e5ccb0bd6a2d0874", size = 11732439, upload-time = "2026-12-11T08:58:14.545Z" },
 ]
 
 [[package]]
@@ -1763,7 +1763,7 @@ requires-dist = [
     { name = "cvxpy", specifier = ">=1.5.2" },
     { name = "furo", marker = "extra == 'docs'", specifier = ">=2024.1.29" },
     { name = "matplotlib", specifier = ">=3.8.0" },
-    { name = "mosek", marker = "extra == 'exact'", specifier = "==11.2.9" },
+    { name = "mosek", marker = "extra == 'exact'", specifier = "==11.2.10" },
     { name = "myst-parser", marker = "extra == 'docs'", specifier = ">=2.0" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "openpyxl", specifier = ">=3.1.0" },
