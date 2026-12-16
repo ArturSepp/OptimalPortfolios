@@ -151,6 +151,23 @@ a sale and purchase need two tickets, distinguish mandatory from eligible trades
 and compare Exact, Ranked and Kernel. The default examples run offline. The native
 comparison requires the `exact` extra and a valid MOSEK licence.
 
+## 6. Follow one ETF from the signal to the executed portfolio
+
+Open [run_local.py](oss_portfolio_pipeline/run_local.py) in PyCharm or run the
+module below. The [pipeline guide](oss_portfolio_pipeline/README.md) gives the
+FactorModels, FactorLasso and QIS setup. The first run uses synthetic prices and
+CLARABEL. It needs no downloads, licence or files on disk beyond the installed code.
+
+```console
+python -m examples.oss_portfolio_pipeline.run_local
+```
+
+Set `INSPECT_DATE = "2020-02-29"`. Follow EEM from its momentum score to its
+benchmark weight, pretrade holdings, target and actual weight. The calendar label
+falls on a Saturday. The decision uses Friday's close. Try a one-observation lag
+to see the fill move to Monday. The same runner can stop after inputs, fit the
+risk model, run a public baseline or generate the full set of reports.
+
 ## Find the next example
 
 | Question | Where to go |

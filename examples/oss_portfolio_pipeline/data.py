@@ -179,14 +179,18 @@ def _read_cache(manifest: Path, request: dict, key: str) -> pd.DataFrame:
 
 
 def download_prices(tickers: tuple[str, ...], start: str, end: str,
-                    cache_dir: Path | str | None = None, refresh: bool = False) -> pd.DataFrame:
+                    cache_dir: Path | str | None = None, refresh: bool = False,
+                    *, cache_only: bool = False) -> pd.DataFrame:
     """Download complete adjusted daily prices, or read their verified external cache.
 
     ``start`` is inclusive and ``end`` exclusive. Returned prices include Yahoo's split and
     dividend adjustments via ``auto_adjust=True``. Missing quotes fail explicitly. The cache
     records request options, yfinance version, UTC retrieval time and a SHA-256 checksum;
-    existing cache data are never silently repaired or refreshed.
+    existing cache data are never silently repaired or refreshed. A cache-only
+    request fails on a miss without importing the Yahoo client.
     """
+    if cache_only and refresh:
+        raise ValueError("A cache-only request cannot refresh Yahoo data")
     if isinstance(tickers, str):
         raise ValueError("tickers must be a sequence, not a single string")
     tickers = tuple(tickers)
@@ -201,6 +205,10 @@ def download_prices(tickers: tuple[str, ...], start: str, end: str,
     manifest = directory / f"{key}.json"
     if manifest.exists() and not refresh:
         return _read_cache(manifest, request, key)
+
+    if cache_only:
+        raise FileNotFoundError(f"No verified cache for {start} to {end} in {directory}. "
+                                "Select the Yahoo source explicitly to download it.")
 
     import yfinance as yf
 

@@ -1,1 +1,1 @@
-"""Public Yahoo inputs for the Sepp OSS multi-asset portfolio pipeline."""
+"""Offline sample and public ETF study. Start with run_local or use study.run_study."""
