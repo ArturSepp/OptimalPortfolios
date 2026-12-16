@@ -350,6 +350,17 @@ printed results and lists eight single-date solvers you can try with `--sample`.
 For a first exercise, follow a 10% holding down to a 3% limit and see why the
 portfolio trades more than the seven percentage points it must sell.
 
+### Trace an ETF rebalance from prices to holdings
+
+Run the [ETF pipeline](examples/oss_portfolio_pipeline/README.md) with FactorModels,
+FactorLasso and QIS installed. The [local runner](examples/oss_portfolio_pipeline/run_local.py)
+starts offline with synthetic prices, 36 investable ETFs and five monthly decisions.
+Compare a Friday target with the holdings after fees, then delay execution by one close.
+
+```console
+python -m examples.oss_portfolio_pipeline.run_local
+```
+
 ### Execution portfolios: Exact, Ranked and Kernel
 
 Start with the [execution tutorial](examples/execution/README.md). See why a sale and

@@ -1,7 +1,7 @@
 ---
 myst:
   html_meta:
-    description: Yahoo factors, FM/FL risk and an OP active ETF backtest against a fixed benchmark.
+    description: Run a synthetic ETF study offline and trace one OP rebalance from scores to trades.
 ---
 
 # From market data to portfolio: the Sepp OSS stack
@@ -11,53 +11,238 @@ myst:
 Implemented in [OptimalPortfolios](https://github.com/ArturSepp/OptimalPortfolios).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 
-This repository-only example prepares a public USD multi-asset study: 40 Yahoo price series,
-36 investable ETFs, 11 volatility-targeted excess-return factors, and a fixed monthly benchmark.
-FM owns factor construction and rolling covariance orchestration; FL estimates loadings,
-clusters and residual dependence; QIS supplies return, risk and holdings-accounting kernels.
-OP generates public momentum alpha scores and maximises active alpha under a tracking-error
-budget. QIS executes the portfolio and fixed benchmark, including traded-notional costs, and
-produces performance, allocation, turnover and tracking-error factsheets.
+**What did we optimise, what traded, and which limits mattered?** Start with a
+synthetic portfolio of 36 ETFs. Follow a single month from the price history to the
+orders and their cost. Then run the same calculations on a public market snapshot.
+
+[First run](#run) · [Worked rebalance](#explain-one-rebalance) ·
+[Change the lag](#change-one-setting) · [Presets](#choose-how-far-to-run) ·
+[Inputs](#inputs-and-code-map) · [CLI and outputs](#command-line-and-saved-runs) ·
+[Reference](#method-and-reporting-reference)
 
 ## Run
 
-Run from the OP checkout in a separate environment containing `optimalportfolios[data]>=9.1.1` and
-`factormodels>=0.3.0`, `factorlasso>=1.0.6` and `qis>=5.44.5`.
-The example is excluded from the OP wheel. Production fitting uses MOSEK and requires its
-Python package and a valid license. The public alternative explicitly selects CLARABEL,
-which is supplied with CVXPY; there is no automatic solver fallback.
-Use an explicit exclusive end date for a reproducible study cut:
+Open [run_local.py](run_local.py) in PyCharm and press **Run**, or launch the same
+file as a module from the OP checkout root.
 
 ```console
-python -m examples.oss_portfolio_pipeline --end 2026-10-24
-python -m examples.oss_portfolio_pipeline --end 2026-10-24 --solver CLARABEL
+python -m examples.oss_portfolio_pipeline.run_local
 ```
 
-On the maintainer's Windows host, use the clean external environment rather than changing the
-frozen historical OP environment. Before manual Python commands, enter the governed workspace:
+The default `Locals.SAMPLE` runs offline with CLARABEL. It needs the composed Python
+stack below. It uses no market-data account, MOSEK licence, downloaded files or report
+directory. To inspect the returned `study`, run the [Python example](#explain-one-rebalance) interactively.
+
+**Setup for a new checkout.** The examples live in the repository. In a separate
+Python environment, install OP and the factor packages used by the composed CI job.
+For live Yahoo downloads, also install OP's `data` extra.
+
+```console
+python -m pip install -e ".[riskbudget]" "factormodels==0.6.0" "qis>=5.44.5"
+```
+
+On the maintainer's Windows host use the existing external interpreter. From the
+checkout root in PowerShell, initialise the workspace before running Python.
 
 ```powershell
-. "$env:USERPROFILE\OneDrive\analytics\my_github\ArturSepp\scripts\repo_governance\Enter-AgentRepo.ps1"
-$pipelinePython = 'C:\Python\OptimalPortfoliosOssPipeline312\Scripts\python.exe'
-& $pipelinePython -m examples.oss_portfolio_pipeline --end 2026-10-24
+. "$env:USERPROFILE\OneDrive\analytics\my_github\ArturSepp\scripts\repo_governance\Enter-AgentRepo.ps1" -RepoPath (Get-Location).Path
+$pipelinePython = 'C:\Python\OptimalPortfolios312\Scripts\python.exe'
+$env:PYTHONPATH = Join-Path (Get-Location) 'src'
+& $pipelinePython -m examples.oss_portfolio_pipeline.run_local
 ```
 
-`--cache-dir`, `--output-dir` and `--refresh` control the external local data bundle. Defaults
-honour `AGENT_LOCAL_ROOT`; otherwise they use the operating system's user cache location.
-Checkout and OneDrive output paths are rejected, and Windows generated state stays on C:.
-No raw Yahoo data or generated analyses belong in this example directory.
-Use `--inputs-only` to run just the download, factor construction and benchmark stage.
-Use `--risk-only` to stop after rolling covariance estimation. The default runs all four
-stages, ending with QIS reporting and model-layer attribution. `--no-reports` saves the numerical
-tables without rendering figures; `--no-attribution` skips the standalone layer portfolios.
-`--tracking-error 0.03`, `--transaction-cost-bps 5` and `--implementation-lag 0`
-expose the principal backtest assumptions; `BacktestConfig` carries the complete public policy.
+### What to look for
 
-The download uses explicit `auto_adjust=True`, daily prices, no automatic repairs, and an
-exclusive end. Missing, nonpositive or nonfinite quotes fail with a ticker/date message;
-there is no backward filling or implicit redistribution of missing factor legs. The external
-cache records request options, retrieval time, package version and a content checksum. Reusing
-a request reuses its validated snapshot; `--refresh` deliberately obtains a new snapshot.
+```text
+40 adjusted price series  ──┬── 36 investable ETFs ── momentum scores ──┐
+                            ├── 11 financed factors ── dated risk ─────┤
+                            └── strategic benchmark ───────────────────┤
+                                               pretrade holdings ─────┘
+                                                         ↓
+                                      OP constrained monthly target
+                                                         ↓
+                               QIS units, trades, costs and net NAV
+                                     ↓                          ↓
+                          next pretrade holdings       audit and reports
+```
+
+| Sample result | Where to look |
+|---|---|
+| 1,416 synthetic weekday rows, 40 price columns | `study.inputs.source_prices` |
+| 36 eligible ETFs, 11 factor portfolios | `study.inputs.universe` and `study.inputs.factor_navs` |
+| Five monthly fits from December 2019 through April 2020 | `study.risk.schedule` |
+| Five accepted targets, including initial funding | `study.backtest.executed.targets` |
+| Final net NAV about 99.01 active and 100.82 benchmark, starting from 100 | `study.backtest.navs.tail(1)` |
+
+The seeded prices include warm-up history from December 2014 and weekdays through
+4 May 2020. Tickers are labels for simulated paths. These numbers illustrate the
+workflow and can vary slightly by numerical backend. They say nothing about historical
+ETF performance.
+
+FactorModels (FM) builds financed portfolios and orchestrates the dated fits.
+FactorLasso (FL) estimates loadings, clusters and residual dependence. OP maximises the
+active momentum score under a hard annual tracking-error (TE) cap. QIS holds units
+between trades and charges costs on traded notional. For a budget on the **number of
+orders**, see the separate [execution tutorial](../execution/README.md).
+
+### Explain one rebalance
+
+```python +SKIP
+from examples.oss_portfolio_pipeline.run_local import Locals, run_local
+
+study = run_local(Locals.SAMPLE)
+view = study.explain_rebalance("2020-02-29")
+print(view)
+print(view.positions.loc[["AAXJ", "EEM", "BIL"]])
+print(view.binding[["constraint_type", "actual", "lower", "upper", "tolerance"]])
+```
+
+The model label is Saturday 29 February. The last observed close was Friday 28 February.
+OP decides on Friday and QIS trades at that close for lag zero. Both dates select
+this decision. Without an argument, `explain_rebalance()` selects the last executed
+rebalance with a subsequent valuation. Other dates must match exactly.
+
+| ETF | Score | Benchmark | Before trade | Target | Change in percentage points | After execution |
+|---|---:|---:|---:|---:|---:|---:|
+| AAXJ | 0.137 | 0% | 18.413% | 0% | −18.413 | 0% |
+| EEM | 1.199 | 10% | 0% | 10.515% | +10.515 | 10.518% |
+
+These are two of the 36 rows. In this solution OP sells AAXJ and buys the higher-scoring
+EEM. The benchmark, covariance and other holdings also enter the optimisation. A score
+alone cannot explain the trade size. Annual TE reaches 3% and two-way turnover reaches
+50%. Cash, commodities, and credit and EM debt also sit at group limits.
+
+**Why does executed turnover show 50.01%?** OP compares targets with drifted holdings
+at the decision close. QIS reports actual traded notional relative to NAV after costs.
+The sample pays about 0.024581 NAV units. The small negative funding balance after fees
+is separate from the BIL ETF. The decision audit passes at its original tolerances.
+Initial funding is exempt from the turnover limit.
+
+`view.positions` keeps fractional weights, raw momentum, scores, changes in percentage
+points and costs in NAV units. `view.audit` contains every constraint row. `view.binding`
+uses each row's stored tolerance. `view.diagnostics` gives the solver outcome. The
+console rounds the largest five changes. A held decision shows its reason and an
+unavailable execution has no realised turnover or cost.
+
+### Change one setting
+
+Reuse the specification to delay execution by one price observation. The February
+decision now trades on Monday 2 March. Later decisions use that path's own holdings.
+
+```python +SKIP
+from dataclasses import replace
+from examples.oss_portfolio_pipeline.run_local import Locals, local_spec
+from examples.oss_portfolio_pipeline.study import run_study
+
+base = local_spec(Locals.SAMPLE)
+delayed = replace(base, settings=replace(base.settings, implementation_lag=1))
+print(delayed.plan())
+print(run_study(delayed).explain_rebalance("2020-02-29"))
+```
+
+### Choose how far to run
+
+Change `LOCAL` at the top of [run_local.py](run_local.py). The other four presets use
+`Source.CACHE`, an exclusive end of 24 October 2026 and explicit CLARABEL by default.
+A missing or invalid snapshot stops the study. Choose `Source.YAHOO` explicitly to
+allow a download. Use the same cache directory, start and exclusive end on subsequent runs.
+
+| `Locals` choice | Additional work | What to inspect |
+|---|---|---|
+| `SAMPLE` | Short synthetic backtest, in memory | `study.explain_rebalance()` |
+| `INPUTS` | Public ETF inputs, factors and fixed benchmark | `study.inputs.benchmark_targets` |
+| `RISK` | Inputs and monthly FM/FL risk estimates | `study.risk.schedule` |
+| `BASELINE` | Risk estimates, active and benchmark portfolios | `study.backtest.constraint_audit` |
+| `FULL` | Baseline, attribution, performance, native factsheets and investment diagnostics | `study.attribution`, `study.diagnostics` and `study.artifacts` |
+
+Choose `CACHE_DIR` and `OUTPUT_ROOT` in the same block if PyCharm starts with
+different environment settings from your terminal. Set each to an external `Path`
+or leave it at `None` for the defaults. The printed plan identifies the resolved paths.
+
+`SAVE_TABLES` saves intermediate public runs. `FULL` always writes reports. Set
+`FEATURES` for four strategy paths in total, or `STRESS` to stress the last accepted
+target. Both switches apply to `FULL`. Skipped results are `None`. The plan prints
+the selected work before fitting. `study.timings` records elapsed seconds by stage.
+
+### Inputs and code map
+
+| Question | File and inputs |
+|---|---|
+| Which ETFs, benchmark and dates? | [config.py](config.py) defines `PipelineConfig`, the universe and the 50/35/10/5 benchmark. Starts are inclusive, end exclusive. |
+| Where do prices come from? | [data.py](data.py) verifies cached or downloaded prices. [pipeline.py](pipeline.py) builds `PipelineInputs` and the deterministic sample. |
+| How are risks and scores formed? | [factors.py](factors.py), [covariance.py](covariance.py) and [backtest.py](backtest.py) own factor construction, rolling estimates and `BacktestConfig`. |
+| How do I run or trace a study? | [run_local.py](run_local.py) and [the CLI](__main__.py) call [run_study](study.py). [rebalance.py](rebalance.py) reads the resulting holdings and audit. |
+| Where are the results? | [study_output.py](study_output.py) writes `index.md` and `study.json` with relative links, versions, scenarios and hashes of the stage manifests. |
+
+For your own data, use `Source.SUPPLIED` and pass `prices=panel` to `run_study`. Supply
+the 40 columns from `config.all_tickers()` as positive adjusted USD prices on a sorted,
+unique, timezone-naive daily `DatetimeIndex`. Include the estimation warm-up and the
+observed backtest start. Missing quotes fail validation. The following self-contained
+example shows the input contract using the generated panel.
+
+```python +SKIP
+from dataclasses import replace
+from examples.oss_portfolio_pipeline.pipeline import sample_prices
+from examples.oss_portfolio_pipeline.run_local import Locals, local_spec
+from examples.oss_portfolio_pipeline.study import Source, Stage, run_study
+
+spec = replace(local_spec(Locals.SAMPLE), source=Source.SUPPLIED, stop_after=Stage.INPUTS)
+inputs_run = run_study(spec, prices=sample_prices())
+print(inputs_run.inputs.prices.shape)
+```
+
+### Command line and saved runs
+
+The existing CLI still defaults to a full study, today's UTC date as the exclusive
+end and MOSEK, which requires an installation and licence. It never substitutes a
+different solver. Select CLARABEL explicitly for the public alternative.
+
+```console
+python -m examples.oss_portfolio_pipeline --end 2026-10-24 --solver CLARABEL --plan
+python -m examples.oss_portfolio_pipeline --end 2026-10-24 --solver CLARABEL --inputs-only
+python -m examples.oss_portfolio_pipeline --end 2026-10-24 --solver CLARABEL --cache-only --no-reports --no-attribution
+```
+
+The first command previews work without fetching prices or saving results. The second
+can download a snapshot. The third requires that snapshot and runs only the baseline.
+`--risk-only` stops after estimation. `--no-reports` alone still computes attribution.
+`--no-attribution` alone still renders the other reports. Use `--feature-attribution`
+to add three active portfolios and `--stress-report` for the optional stress study.
+`--tracking-error 0.03` is annual and fractional. `--transaction-cost-bps 5` applies to
+each side traded. `--implementation-lag 0` counts price observations.
+
+`--cache-dir` and `--output-dir` select external locations. Defaults honour
+`AGENT_LOCAL_ROOT` or use the OS user cache. Keep generated files outside the
+checkout and OneDrive, on C: under Windows. Each saved local run gets a fresh child
+directory. The CLI keeps its existing end-date directory or exact `--output-dir`.
+Use distinct output folders to retain multiple CLI runs. Open `index.md` first,
+then inspect `study.json` for completed stages, files and any failure.
+
+Yahoo downloads use daily `auto_adjust=True` prices without automatic repairs. The
+cache records the request, retrieval time, downloader version and content checksum.
+`--refresh` explicitly requests a new snapshot. A cache-only run never refreshes.
+
+## Method and reporting reference
+
+- **Build the model** with [factors](#factor-construction), the
+  [universe and benchmark](#universe-and-benchmark) and [rolling risk](#rolling-factor-covariance).
+- **Follow the portfolio** through the [active backtest](#active-portfolio-backtest),
+  [QIS report](#qis-reporting) and [investment diagnostics](#native-factsheets-and-investment-diagnostics).
+- **Investigate results** with [attribution](#attribution-by-model-layer-and-feature),
+  [stress tests](#stress-risk-report-at-the-last-rebalance) and [verification](#outputs-and-verification).
+
+For the advanced Python snippets, prepare a saved public baseline once after populating the cache.
+
+```python +SKIP
+from dataclasses import replace
+from examples.oss_portfolio_pipeline.run_local import Locals, local_spec
+from examples.oss_portfolio_pipeline.study import default_output_root, run_study
+
+spec = replace(local_spec(Locals.BASELINE), output_dir=default_output_root())
+completed = run_study(spec)
+inputs, risk, result = completed.inputs, completed.risk, completed.backtest
+config, output_dir = completed.spec.config, completed.output_dir
+```
 
 ## Factor construction
 
@@ -371,7 +556,7 @@ from examples.oss_portfolio_pipeline.diagnostics import (
     prepare_investment_diagnostics, save_investment_reports,
 )
 
-alternatives = [run.full for run in study.scenarios.values()]  # completed feature study
+alternatives = None  # single baseline from the setup under Method and reporting reference
 factsheets = save_native_factsheets(inputs, result, output_dir, alternatives)
 diagnostics = prepare_investment_diagnostics(inputs, risk, result, alternatives)
 investment_reports = save_investment_reports(diagnostics, output_dir)
@@ -466,12 +651,12 @@ change cannot alter the unconstrained signal layer. The tests check both control
 `qis.ModelLayerNavs` is the bundle defined in `model_feature.py`. The in-memory example is:
 
 ```python +SKIP
-# inputs, risk, config and result are the completed pipeline objects above.
+# Start with the saved baseline under Method and reporting reference.
 import qis
 from examples.oss_portfolio_pipeline.attribution import run_attribution, save_attribution
 
-study = run_attribution(inputs, risk, config, result, include_features=True)
-coalitions = {enabled: run.navs for enabled, run in study.scenarios.items()}
+layers = run_attribution(inputs, risk, config, result, include_features=True)
+coalitions = {enabled: run.navs for enabled, run in layers.scenarios.items()}
 
 # Each enabled key is a frozenset of feature names; frozenset() is the baseline.
 # Each value carries benchmark, risk-layer, signal-layer, full gross and full net NAVs.
@@ -479,7 +664,7 @@ effects = qis.compute_model_feature_alpha_beta_attribution(
     scenario_layer_navs=coalitions, freq='ME', hac_lags=3, confidence_level=0.95)
 print(effects.summary.loc['Shapley'])
 print(effects.identity_errors)
-save_attribution(study, output_dir)  # existing external backtest bundle
+save_attribution(layers, output_dir)  # existing external backtest bundle
 ```
 
 QIS constructs factorial (Harsanyi) effects, including the interaction, and order-independent
@@ -558,7 +743,8 @@ for the owning APIs and reference-decomposition contract.
 ## Outputs and verification
 
 `pipeline.build_inputs(prices, config)` accepts a supplied complete adjusted-price panel for
-offline reuse. `pipeline.run_pipeline(config)` adds the Yahoo download. The result exposes
+offline reuse. `pipeline.prepare_inputs(config)` reads cached or downloaded Yahoo prices.
+`pipeline.run_pipeline(config)` remains an inputs-only wrapper. All three expose
 asset prices, factor NAVs and returns, actual factor target schedules, universe metadata,
 benchmark targets and the QIS benchmark `PortfolioData`.
 
@@ -571,7 +757,7 @@ the benchmark starts in December 2019. A saved bundle remains identifiable after
 loadings, empirical residual covariance, selected asset covariance, fit statistics, clusters
 and derived signs. The covariance manifest records the complete configuration, fit provenance,
 package versions and table checksums, and links to the input manifest by SHA-256. In memory,
-`result.model` is FM's completed `RollingFactorModel`, ready for subsequent risk analytics.
+`risk.model` is FM's completed `RollingFactorModel`, ready for subsequent risk analytics.
 
 `save_backtest` adds active and benchmark daily NAVs (net and gross), target and realised
 weights, units, raw and scored alphas, actual trade costs and turnover, pretrade holdings,
@@ -586,12 +772,14 @@ composed source CI lane with the published FM/FL packages and synthetic inputs;
 the unattended examples runner excludes pytest modules.
 
 ```console
-python -m pytest examples/oss_portfolio_pipeline/tests
+python -m pytest -m factor_integration src/optimalportfolios/tests/factor_integration_test.py examples/oss_portfolio_pipeline/tests
 python -m ruff check examples/oss_portfolio_pipeline
 ```
 
 On the governed host, run those commands with `$pipelinePython` after the helper above; pytest's
-cache must be directed to `$env:AGENT_LOCAL_ROOT\cache\pytest`. Checks cover cash financing,
+cache must be directed to `$env:AGENT_LOCAL_ROOT\cache\pytest`. Study tests run the offline
+workflow, inspect the weekend decision, compare lagged fills and check isolated exports,
+partial failures and the CLI presets. Other checks cover cash financing,
 volatility settings, future-data independence, trading calendars, holdings drift, input gaps
 and cache integrity. Covariance checks use real FM/FL fits with CLARABEL, independent weighted
 moment and covariance-assembly references, weekend ME mapping, and future-perturbation/prefix

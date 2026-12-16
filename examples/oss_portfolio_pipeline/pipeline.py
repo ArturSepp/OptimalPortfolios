@@ -70,11 +70,44 @@ def build_inputs(prices: pd.DataFrame, config: PipelineConfig) -> PipelineInputs
         benchmark_targets=targets, benchmark=benchmark, universe=universe)
 
 
+def sample_prices() -> pd.DataFrame:
+    """Reproduce the seeded synthetic panel used in the public attribution example tests.
+
+    The first block includes factor warm-up and a weekend month-end. The second
+    provides four completed return months and a valuation after April's decision.
+    No asset is a historical quote. The index uses weekdays, including holidays.
+    """
+    dates = pd.bdate_range('2014-12-01', '2020-02-28')
+    names = all_tickers()
+    rng = np.random.default_rng(914)
+    common = rng.normal(0., .003, (len(dates), 4))
+    loadings = rng.normal(0., .6, (4, len(names)))
+    returns = .0002 + common @ loadings + rng.normal(0., .003, (len(dates), len(names)))
+    prices = pd.DataFrame(100 * np.exp(returns.cumsum(axis=0)), index=dates, columns=names)
+    prices['BIL'] = 100 * np.exp(.00008 * np.arange(len(dates)))
+
+    more_dates = pd.bdate_range('2020-03-02', '2020-05-04')
+    rng = np.random.default_rng(734)
+    more = rng.normal(.0002, .004, (len(more_dates), len(names)))
+    growth = pd.DataFrame(np.exp(more.cumsum(axis=0)), index=more_dates, columns=names)
+    growth['BIL'] = np.exp(.00008 * np.arange(1, len(more_dates) + 1))
+    panel = pd.concat([prices, growth * prices.iloc[-1]])
+    panel.attrs['synthetic'] = True
+    return panel
+
+
+def prepare_inputs(config: PipelineConfig, cache_dir: Path | str | None = None,
+                   refresh: bool = False, *, cache_only: bool = False) -> PipelineInputs:
+    """Download or reuse the 40-source Yahoo panel and build the example inputs."""
+    prices = download_prices(all_tickers(), config.start, config.end, cache_dir, refresh,
+                             cache_only=cache_only)
+    return build_inputs(prices, config)
+
+
 def run_pipeline(config: PipelineConfig, cache_dir: Path | str | None = None,
                  refresh: bool = False) -> PipelineInputs:
-    """Download or reuse the 40-source Yahoo panel and build the example inputs."""
-    prices = download_prices(all_tickers(), config.start, config.end, cache_dir, refresh)
-    return build_inputs(prices, config)
+    """Keep the historical inputs-only API. Use study.run_study for the full workflow."""
+    return prepare_inputs(config, cache_dir, refresh)
 
 
 def save_inputs(inputs: PipelineInputs, config: PipelineConfig,
@@ -99,21 +132,31 @@ def save_inputs(inputs: PipelineInputs, config: PipelineConfig,
         (output / name).write_bytes(content)
         hashes[name] = hashlib.sha256(content).hexdigest()
     spec = factor_model(config)
+    download = inputs.source_prices.attrs.get('yahoo_download')
+    versions = {name: version(name) for name in
+                ('factormodels', 'factorlasso', 'qis', 'pandas', 'numpy')}
+    if download:
+        price_type = 'Yahoo dividend/split adjusted close'
+        versions['yfinance'] = download['yfinance_version']
+    elif inputs.source_prices.attrs.get('synthetic'):
+        price_type = 'Seeded synthetic weekday prices'
+    else:
+        price_type = 'Caller-supplied adjusted prices'
     manifest = {
         'built_at_utc': datetime.now(timezone.utc).isoformat(),
         'file_sha256': hashes,
-        'source_download': inputs.source_prices.attrs.get('yahoo_download'),
+        'source_download': download,
         'config': asdict(config), 'currency': 'USD',
-        'asset_price_type': 'Yahoo dividend/split adjusted close',
+        'asset_price_type': price_type,
         'factor_return_type': 'log returns of BIL-financed excess-P&L NAVs; no second cash debit',
         'construction_returns_frequency': 'W-WED',
         'rebalance_rule': 'last observed US session at completed calendar month-end',
         'factor_anchor_observation': str(inputs.factor_navs.index[0].date()),
         'factor_definitions': {f.name: f.to_text() for f in spec.baskets.values()},
         'benchmark_weights': inputs.benchmark_weights.to_dict(),
-        'costs': 'gross of trading/borrow costs; fund fees embedded in Yahoo adjusted prices',
-        'versions': {name: version(name) for name in ('factormodels', 'factorlasso', 'qis',
-                                                    'yfinance', 'pandas', 'numpy')},
+        'costs': ('gross of trading/borrow costs; fund fees embedded in Yahoo adjusted prices'
+                  if download else 'gross of trading and borrow costs'),
+        'versions': versions,
     }
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     return output

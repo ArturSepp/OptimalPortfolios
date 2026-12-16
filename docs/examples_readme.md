@@ -150,7 +150,7 @@ scenario; it does not execute every branch of a `Locals` enum.
 ### Unattended execution lanes
 
 The [classifier and runner](../.github/scripts/run_examples.py) derives lanes from Python imports.
-Its current inventory is **36 offline, 11 composed, 29 network, 76 unattended examples**. The **5 local-data workflows** ending in
+Its current inventory is **37 offline, 11 composed, 31 network, 79 unattended examples**. The **6 local-data workflows** ending in
 `*_local.py` are excluded; this manual category also includes the optional skfolio bridge
 using the packaged fixture. Each catalogue row below states the classification.
 
@@ -226,16 +226,28 @@ of local data or optional tooling.
 
 ## `oss_portfolio_pipeline/` — composed public ETF study
 
-The [pipeline guide](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/oss_portfolio_pipeline/README.md) documents the
-complete study, explicit dates, solver choice and external output paths. The
-Network label follows reachable acquisition imports; supplied-input helper calls
-do not themselves download data. Its synthetic pytest suites live under
-`examples/oss_portfolio_pipeline/tests/` and run in composed source CI, separately
-from these example entry points. They are excluded from distributions.
+Start with [run_local.py](../examples/oss_portfolio_pipeline/run_local.py) and the
+[pipeline guide](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/oss_portfolio_pipeline/README.md).
+Install the composed stack with FactorModels, FactorLasso and QIS. The sample uses
+CLARABEL and simulated prices. It makes no network requests and saves no reports.
+
+```console
+python -m examples.oss_portfolio_pipeline.run_local
+```
+
+Select `2020-02-29` in the runner to inspect Friday's decision, the turnover
+audit and the cost of execution. The returned `study.explain_rebalance()` shows
+the latest executed target with a subsequent valuation. The same study function
+supports cached or supplied prices and explicit Yahoo downloads. Use `--plan`
+on the CLI to check the solver, stages and number of strategy paths before running.
+
+Network labels reflect reachable acquisition imports. The composed source CI
+tests the complete synthetic workflow under `examples/oss_portfolio_pipeline/tests/`.
+The examples and their tests stay outside the wheel.
 
 | Source | Lane | Purpose |
 |---|---|---|
-| [__main__.py](../examples/oss_portfolio_pipeline/__main__.py) | Network | Command-line entry point; choose an explicit study end and solver. |
+| [__main__.py](../examples/oss_portfolio_pipeline/__main__.py) | Network | Command-line entry point with a preview of dates, stages and solver. |
 | [attribution.py](../examples/oss_portfolio_pipeline/attribution.py) | Network | Model-layer portfolio attribution from supplied pipeline outputs. |
 | [backtest.py](../examples/oss_portfolio_pipeline/backtest.py) | Network | Active portfolio optimisation and QIS holdings accounting. |
 | [config.py](../examples/oss_portfolio_pipeline/config.py) | Offline | Public ETF universe, fixed benchmark and study configuration. |
@@ -244,9 +256,13 @@ from these example entry points. They are excluded from distributions.
 | [diagnostics.py](../examples/oss_portfolio_pipeline/diagnostics.py) | Network | Factor, alpha and portfolio diagnostics for a completed run. |
 | [factors.py](../examples/oss_portfolio_pipeline/factors.py) | Network | Financed factor portfolios and their causal volatility targets. |
 | [factsheets.py](../examples/oss_portfolio_pipeline/factsheets.py) | Network | QIS portfolio factsheets from completed pipeline results. |
-| [pipeline.py](../examples/oss_portfolio_pipeline/pipeline.py) | Network | Input preparation and orchestration of the public study. |
+| [pipeline.py](../examples/oss_portfolio_pipeline/pipeline.py) | Network | Input preparation and seeded sample prices. |
+| [rebalance.py](../examples/oss_portfolio_pipeline/rebalance.py) | Network | Link a decision to its audit, executed holdings, turnover and cost. |
 | [reporting.py](../examples/oss_portfolio_pipeline/reporting.py) | Network | Aligned portfolio, turnover, cost and tracking-error tables. |
+| [run_local.py](../examples/oss_portfolio_pipeline/run_local.py) | Local | PyCharm entry point with an offline sample and four public ETF presets. |
 | [stress.py](../examples/oss_portfolio_pipeline/stress.py) | Network | Scenario analysis from supplied fitted risk and portfolio results. |
+| [study.py](../examples/oss_portfolio_pipeline/study.py) | Network | Shared study plan and workflow for the local runner, Python and CLI. |
+| [study_output.py](../examples/oss_portfolio_pipeline/study_output.py) | Offline | Index one run's files, effective settings and manifest hashes. |
 
 ## `execution/` — audited portfolio execution
 
