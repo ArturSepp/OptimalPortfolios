@@ -18,6 +18,7 @@ from optimalportfolios.optimization.constraints.analytics import (
 )
 from .types import ExecutionProblem, ExecutionRules, RankedConfig
 from .domain import audit_execution
+from .position_cap import _cap_production_problem
 from .preparation import prepare_common_execution
 from .ranked_execution import wrapper_ranked_execution
 
@@ -233,7 +234,9 @@ def solve_ranked_execution_portfolio(trade_table, base_constraints, covariance, 
 
     The retired V1 fallback is not part of this interface. Failure retains
     the original trade table for dated no-trade reporting, never an executable
-    model-display fallback.
+    model-display fallback. A configured position cap is applied to the prepared
+    problem; an unreachable cap fails before the solve. Ranked Execution does not
+    search for exits, and the common audit rejects a delivery above the cap.
     """
     diagnostics = {}
     try:
@@ -244,6 +247,7 @@ def solve_ranked_execution_portfolio(trade_table, base_constraints, covariance, 
         diagnostics['preparation'] = preparation
         if problem is None:
             raise RuntimeError('Ranked common preparation failed')
+        problem = _cap_production_problem(problem, config, diagnostics)
         solved = wrapper_ranked_execution(problem, config.ranked_config)
         diagnostics.update(solved.diagnostics)
         diagnostics['ranked_status'] = solved.status

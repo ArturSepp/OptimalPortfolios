@@ -9,6 +9,7 @@ from optimalportfolios.execution.kernel_execution import KernelConfig, wrapper_k
 from optimalportfolios.execution.bounds import compute_perspective_lower_bound
 from optimalportfolios.execution.adapter import from_resolved_problem
 from optimalportfolios.execution.preparation import prepare_common_execution
+from optimalportfolios.execution.position_cap import apply_position_cap
 from optimalportfolios.execution.production import (
     RankedExecutionPolicyConfig, resolve_production_problem, solve_ranked_execution_portfolio,
 )

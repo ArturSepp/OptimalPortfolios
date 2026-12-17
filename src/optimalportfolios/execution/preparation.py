@@ -425,6 +425,8 @@ def prepare_common_execution(problem, *, time_limit_s=30., solver='MOSEK'):
     an explicitly declared discretionary allowance remains additional to the new
     mandatory reservation. Genuine hard breaches are retained as failures.
     """
+    if problem.rules.position_cap is not None:
+        raise ValueError('Prepare without a position cap, then apply it with apply_position_cap')
     if not np.isfinite(time_limit_s) or time_limit_s <= 0:
         raise ValueError('Preparation budget must be finite and positive')
     started = perf_counter()

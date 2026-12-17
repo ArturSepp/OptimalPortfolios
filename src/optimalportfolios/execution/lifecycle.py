@@ -31,6 +31,7 @@ import qis as qis
 
 from optimalportfolios.utils.weights_drift import apply_drift_to_weights_0
 from optimalportfolios.execution.feasibility import compute_group_bound_bridges
+from optimalportfolios.execution.types import checked_position_cap
 from optimalportfolios.execution.diagnostics import (
     resolve_effective_max_trades as resolve_effective_max_trades,
 )
@@ -316,6 +317,11 @@ class ExecutionPolicyConfig:
             larger than this value is retained at the current weight. Product
             bounds and lifecycle trades remain exact. Zero preserves the
             pre-dead-band behaviour.
+        position_cap: Optional cap on the number of noncash holdings after the
+            trade. ``None`` (the default) imposes none. With a cap, a new model
+            entry is an ordinary optional candidate rather than a compulsory
+            trade, and the production functions apply ``apply_position_cap``
+            to the prepared problem. Excess holdings are never compulsory exits.
     """
     small_trade_cutoff: float = DEFAULT_SMALL_TRADE_CUTOFF
     small_trade_cutoff_by_asset_class: Optional[Dict[str, float]] = field(
@@ -337,6 +343,7 @@ class ExecutionPolicyConfig:
     output_by_ticker: bool = False
     instruction_correction_tolerance: float = 0.0
     add_mandatory_trades_to_max_trades: bool = False
+    position_cap: Optional[int] = None
 
     @property
     def execution_method(self) -> str:
@@ -390,6 +397,7 @@ class ExecutionPolicyConfig:
             )
         if self.max_trades is not None and self.max_trades <= 0:
             raise ValueError("max_trades must be positive or None")
+        checked_position_cap(self.position_cap)
         if not isinstance(
                 self.add_mandatory_trades_to_max_trades, (bool, np.bool_)):
             raise ValueError(
@@ -467,6 +475,8 @@ class RiskBudgetExecutionLifecycleConfig(ExecutionPolicyConfig):
             raise ValueError(
                 'risk-budget-ranked execution does not use Sell Down Dust Threshold'
             )
+        if self.position_cap is not None:
+            raise ValueError('risk-budget-ranked execution does not support a position cap')
         if (not np.isfinite(self.execution_tre_budget)
                 or self.execution_tre_budget <= 0.0):
             raise ValueError('execution_tre_budget must be finite and positive')
@@ -1090,7 +1100,10 @@ def build_execution_target(
                pd.Series(0.0, index=index), 'small_cutoff')
     apply_base(model_exit & policy_min.le(WEIGHT_ZERO_TOLERANCE),
                pd.Series(0.0, index=index), 'model_exit')
-    apply_base(model_entry, effective, 'model_entry')
+    # Under a position cap a new model entry is an ordinary optional candidate.
+    # Consumer configuration classes without the field keep compulsory entries.
+    if getattr(config, 'position_cap', None) is None:
+        apply_base(model_entry, effective, 'model_entry')
     apply_base(instruction_min_buy, policy_min, 'instruction_min_buy')
     instruction_max_target = policy_max.copy()
     desk_current_max_sell = (

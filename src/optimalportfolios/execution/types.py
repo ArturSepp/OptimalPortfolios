@@ -33,6 +33,15 @@ def checked_cap(value):
     return None if value is None else int(value)
 
 
+def checked_position_cap(value):
+    """Validate a cap on noncash holdings, with None denoting no cap."""
+    if value is not None and (
+        isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value < 1
+    ):
+        raise ValueError("Position cap must be a positive integer or None")
+    return None if value is None else int(value)
+
+
 def immutable_metadata(value):
     """Deep-freeze JSON-compatible provenance, rejecting nonfinite numbers."""
     if isinstance(value, Mapping):
@@ -48,6 +57,9 @@ class ExecutionRules:
 
     ``discretionary_allowance`` is additional to the frozen mandatory reservation.
     Exemptions remove only minimum ticket size, never counting or holding floors.
+    ``position_cap`` bounds the number of noncash names whose delivered weight
+    exceeds ``zero_tolerance``. ``None`` imposes no such bound. Set it with
+    ``apply_position_cap`` on a prepared problem, never before preparation.
     """
 
     minimum_ticket: float = 0.0025
@@ -58,11 +70,13 @@ class ExecutionRules:
     discretionary_allowance: int | None = None
     zero_tolerance: float = 1e-8
     audit_tolerance: float = 1e-7
+    position_cap: int | None = None
 
     def __post_init__(self):
         """Validate scalar conventions without inferring any exemptions."""
         checked_cap(self.ticket_cap)
         checked_cap(self.discretionary_allowance)
+        object.__setattr__(self, "position_cap", checked_position_cap(self.position_cap))
         if self.mandatory_count_in_cap is not True:
             raise ValueError("All mandatory tickets must count in the total cap")
         values = [self.minimum_ticket, self.zero_tolerance, self.audit_tolerance]

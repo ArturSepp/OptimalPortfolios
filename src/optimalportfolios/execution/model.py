@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 import cvxpy as cp
 import numpy as np
 
-from .domain import compile_states, domain_bounds, state_side
+from .domain import compile_states, domain_bounds, held_state, state_side
 from .types import check_psd
 from ._deadline import checkpoint
 
@@ -128,7 +128,12 @@ def build_model(
     Fixed-state QPs omit satisfied constant bound/group rows; contradictory rows
     remain. Integer hulls balance only the quadratic cone's coordinates; their
     linear rows, fixed-state sizing and continuous relaxation graphs stay unchanged.
+    A declared position cap adds one row to every graph: the held labels of the
+    selected states sum to at most the cap. It is qualified for CORRIDOR only.
     """
+    position_cap = problem.rules.position_cap
+    if position_cap is not None and formulation != "CORRIDOR":
+        raise ValueError("A position cap is qualified for the CORRIDOR domain only")
     states = compile_states(problem, formulation)
     lower, upper = domain_bounds(problem, formulation)
     lo, hi = lower.copy(), upper.copy()
@@ -162,7 +167,7 @@ def build_model(
                           for row in group_rows]
         rows.extend(group_rows)
     selectors, contributions, occupancy = {}, {}, {}
-    tickets, optional = [], []
+    tickets, optional, held = [], [], []
     for i, row in enumerate(states):
         if i == problem.cash:
             # Cash is always available to the perspective cone and its bound
@@ -177,6 +182,8 @@ def build_model(
             state = row[fixed_states[i]] if fixed_states is not None else row[0]
             # Already represented exactly in the vector bound rows above.
             z = cp.Constant(float(state.ticket))
+            if position_cap is not None:
+                held.append(cp.Constant(float(held_state(state, problem.rules.zero_tolerance))))
         else:
             selector = cp.Variable(len(row), boolean=not continuous, name=f"states_{i}")
             contribution = cp.Variable(len(row), name=f"endpoints_{i}")
@@ -190,6 +197,9 @@ def build_model(
                 contribution <= cp.multiply(SCALE * np.array([s.upper for s in row]), selector),
             ]
             z = np.array([float(s.ticket) for s in row]) @ selector
+            if position_cap is not None:
+                labels = [float(held_state(s, problem.rules.zero_tolerance)) for s in row]
+                held.append(np.array(labels) @ selector)
         occupancy[i] = z
         tickets.append(z)
         if not problem.mandatory[i]:
@@ -201,6 +211,8 @@ def build_model(
             cp.sum(cp.hstack(optional or [cp.Constant(0.0)]))
             <= problem.rules.discretionary_allowance
         )
+    if position_cap is not None:
+        rows.append(cp.sum(cp.hstack(held or [cp.Constant(0.0)])) <= position_cap)
     linear = list(rows)
     # QIS RiskModel has no CVXPY funded-coordinate objective compiler.
     active = r - problem.target

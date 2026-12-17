@@ -17,6 +17,16 @@ class TradeState:
     ticket: bool
 
 
+def held_state(state, zero_tolerance):
+    """Label a state held when its upper endpoint exceeds the zero convention.
+
+    The label is exact for the point zero. An interval containing zero and
+    positive weights is labelled held, so a count of labels never falls below
+    the audited count of holdings.
+    """
+    return state.upper > zero_tolerance
+
+
 def domain_bounds(problem, formulation="CORRIDOR"):
     """Select an explicitly supplied domain, without deriving or widening corridors."""
     if formulation == "CORRIDOR":
@@ -101,6 +111,7 @@ def audit_execution(
     delta = np.abs(w - problem.current)
     traded = noncash & (delta > rules.zero_tolerance)
     optional = traded & ~problem.mandatory
+    held = noncash & (w > rules.zero_tolerance)
     residuals = dict(
         bounds=max(0.0, float(np.max(lo - w)), float(np.max(w - hi))),
         groups=max(
@@ -124,10 +135,13 @@ def audit_execution(
         and np.sum(optional) > rules.discretionary_allowance
     ):
         violations.append("discretionary_allowance")
+    if rules.position_cap is not None and np.sum(held) > rules.position_cap:
+        violations.append("position_cap")
     return dict(
         passed=not violations,
         violations=violations,
         residuals=residuals,
+        holdings=int(held.sum()),
         tickets=int(traded.sum()),
         mandatory_tickets=int((traded & problem.mandatory).sum()),
         discretionary_tickets=int(optional.sum()),
@@ -201,6 +215,7 @@ def result(problem, weights, status, diagnostics, formulation="CORRIDOR"):
         M=problem.mandatory_count,
         K=problem.rules.ticket_cap,
         b=problem.rules.discretionary_allowance,
+        P=problem.rules.position_cap,
         candidate_instruments=candidates,
         group_feasibility=dict(
             native_policy="original_limits_plus_audit_tolerance",

@@ -8,6 +8,7 @@ import numpy as np
 
 from .domain import audit_execution, result
 from .exact_execution import wrapper_exact_execution
+from .position_cap import _cap_production_problem
 from .preparation import prepare_common_execution
 from .production import RankedExecutionPolicyConfig, _production_result, resolve_production_problem
 from .ranked_execution import wrapper_ranked_execution
@@ -104,7 +105,11 @@ def wrapper_execution_policy(problem, config):
 
 def solve_execution_portfolio(trade_table, base_constraints, covariance, config, *,
                                       context=''):
-    """Resolve and prepare once, then apply matched primary and audited Ranked fallback."""
+    """Resolve and prepare once, then apply matched primary and audited Ranked fallback.
+
+    A configured position cap is applied to the prepared problem, and an
+    unreachable cap fails before any solve, with its numbers in the diagnostics.
+    """
     diagnostics = {}
     try:
         raw, constraints = resolve_production_problem(
@@ -114,6 +119,7 @@ def solve_execution_portfolio(trade_table, base_constraints, covariance, config,
         diagnostics['preparation'] = preparation
         if problem is None:
             raise RuntimeError('Exact Execution common preparation failed')
+        problem = _cap_production_problem(problem, config, diagnostics)
         solved = wrapper_execution_policy(problem, config)
         diagnostics.update(solved.diagnostics)
         return _production_result(
