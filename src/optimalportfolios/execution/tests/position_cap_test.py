@@ -152,7 +152,8 @@ def test_zero_split_enumeration_numbers():
     np.testing.assert_allclose(weights, [.22, .22, 0., .15, 0., .41], atol=1e-6)
     labelled, labelled_weights = enumerated['labelled']
     assert labelled == pytest.approx(2.6970e-3, abs=5e-8)
-    assert labelled_weights[0] == pytest.approx(0., abs=1e-8)
+    # a and b are interchangeable, so either one exits; c stays at 0.05.
+    assert sorted(labelled_weights[:2]) == pytest.approx([0., .22], abs=1e-6)
     assert labelled_weights[2] == pytest.approx(.05, abs=1e-6)
 
 
