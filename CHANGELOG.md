@@ -7,7 +7,17 @@
   `ExactExecutionConfig`, and the `exact_execution` field of
   `ExecutionPolicyConfig` and its subclasses. Passing `exact_execution=` now
   raises `TypeError`; there is no alias. Release 10.1.0 is the last that ships
-  them. Exact, Ranked and Kernel Execution are unchanged.
+  them. Exact, Ranked and Kernel Execution are unchanged by the removal.
+- Add an optional cap on the number of noncash holdings to Exact and Kernel
+  Execution: `ExecutionRules.position_cap` and `ExecutionPolicyConfig.position_cap`,
+  default `None`, which leaves every graph, audit verdict and delivery unchanged.
+  `apply_position_cap` applies a cap to a prepared problem: optional held names may
+  also be sold to zero, and with a cap `build_execution_target` leaves a new model
+  entry as an optional candidate. Preparation rejects a capped problem. The production
+  functions raise before any solve when the holdings `n`, cap `P`, optional tickets
+  `B` and held names with a zero state `X` satisfy `n - P > min(B, X)`. The Ranked
+  search is not extended; the common audit rejects a delivery above the cap and now
+  reports the count as `holdings`. The cap is qualified for the `CORRIDOR` domain only.
 
 ## [10.1.0] - 2026-12-15
 

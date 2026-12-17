@@ -162,6 +162,54 @@ their [general scheme (2014)](https://doi.org/10.1016/j.ejor.2014.04.007).
 It uses fractional ticket occupancy rather than LP reduced costs and does not
 claim to implement their published index-tracking MILP.
 
+### Optional position cap
+
+`ExecutionRules.position_cap` limits the number of noncash names whose delivered
+weight exceeds `zero_tolerance`. The default `None` imposes no limit and leaves
+every graph, audit verdict and delivery unchanged. `audit_execution` always
+reports the count as `holdings`; with a cap it adds the violation `position_cap`.
+A holding floor is not required.
+
+Production sets the cap through `ExecutionPolicyConfig.position_cap`. Preparation
+never sees it: `prepare_common_execution` rejects a problem that carries a cap.
+`solve_execution_portfolio` and `solve_ranked_execution_portfolio` prepare the
+uncapped problem, then call `apply_position_cap(prepared, cap)`. A prepared base
+above the cap is admissible input.
+
+A declared cap changes the domain even when it does not bind, because entries
+become optional and exits become admissible. `build_execution_target` leaves a new
+model entry out of the base and gives it no compulsory category, so it remains an
+ordinary candidate. Model exits, cutoff exits, product repairs and instructions are
+unchanged. `apply_position_cap` opens the point zero for each optional, eligible,
+unfrozen name that the prepared base holds and whose hard lower bound is zero.
+Its admissible set becomes its corridor and zero. Sales strictly between zero and
+the lower end of the corridor stay excluded. The encoding sets the corridor lower
+bound to zero and raises the name's holding floor to the lower end of its corridor.
+`provenance["position_cap"]` records the encoding and the opened names. Mandatory,
+frozen and ineligible names keep their intervals.
+
+The model adds one row: the held labels of the selected states sum to at most the
+cap. A state is held when its upper endpoint exceeds `zero_tolerance`, and a name
+with one state contributes a constant. The row enters the integer model, the
+continuous relaxation and the fixed-state QP. The count is exact when zero is a
+separate state. For an interval that contains zero and positive weights, which
+occurs only where the holding floor is zero, the count is conservative: the name
+counts as held. The model therefore never counts fewer holdings than the audit.
+
+Let `n` be the holdings of the prepared base, `P` the cap, `B` the optional tickets
+available (`None` when unlimited) and `X` the number of held names with a state at
+zero. When `n - P > min(B, X)`, both production functions raise before any solve,
+and `diagnostics["position_cap"]` carries the four numbers. Excess holdings are
+never compulsory repairs. Otherwise Exact Execution runs first, then Ranked
+Execution, then the common audit; a call without an audited delivery fails as
+before, with the same record.
+
+Exact and Kernel Execution carry the cap through the shared model. Ranked
+Execution is not extended: its search does not look for exits, although its
+existing rescue search can find some. Its sizing graph contains the row, and the
+common audit rejects any delivery above the cap. The cap is qualified for the
+`CORRIDOR` domain only; `FULL` with a cap is rejected.
+
 ### Optional execution scores and search deadline
 
 The prepared problem accepts `weight_score` and `trade_cost`, both aligned to
@@ -270,7 +318,7 @@ controls that would change its full-covariance objective or state search.
 
 `ExecutionProblem`: `names`, `cash`, `current`, `base`, `target`, `lower`, `upper`, `full_lower`, `full_upper`, `groups`, `group_lower`, `group_upper`, `mandatory`, `categories`, `eligible`, `frozen`, `rules`, `covariance`, `factor_loadings`, `factor_covariance`, `residual_variance`, `investment`, `annualisation`, `provenance`, `preparation_seconds`, `weight_score`, `trade_cost`, `minimum_investment`.
 
-`ExecutionRules`: `minimum_ticket`, `holding_floor`, `ticket_cap`, `mandatory_count_in_cap`, `exemption_mask`, `discretionary_allowance`, `zero_tolerance`, `audit_tolerance`.
+`ExecutionRules`: `minimum_ticket`, `holding_floor`, `ticket_cap`, `mandatory_count_in_cap`, `exemption_mask`, `discretionary_allowance`, `zero_tolerance`, `audit_tolerance`, `position_cap`.
 
 `RankedConfig`: `drop`, `exchange`, `compute_bound`, `rescue_trials`, `mandatory_state_trials`, `objective_tolerance`, `qp_solver`, `improvement_passes`, `time_limit_s`.
 
@@ -282,13 +330,13 @@ controls that would change its full-covariance objective or state search.
 
 `ExecutionOptimizationResult`: `weights`, `trade_table`, `outcome`.
 
-`ExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`.
+`ExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `position_cap`.
 
-`ExecutionLifecycleConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `constraint_set`.
+`ExecutionLifecycleConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `position_cap`, `constraint_set`.
 
-`RankedExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `constraint_set`, `ranked_config`, `preparation_time_limit_s`, `preparation_solver`.
+`RankedExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `position_cap`, `constraint_set`, `ranked_config`, `preparation_time_limit_s`, `preparation_solver`.
 
-`MatchedExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `constraint_set`, `ranked_config`, `preparation_time_limit_s`, `preparation_solver`, `primary_time_limit_s`, `primary_threads`, `primary_gap_rel`.
+`MatchedExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `position_cap`, `constraint_set`, `ranked_config`, `preparation_time_limit_s`, `preparation_solver`, `primary_time_limit_s`, `primary_threads`, `primary_gap_rel`.
 
 `MandatoryTrades`: `hard_sell`, `hard_buy_min`, `hard_max`, `hard_target`.
 
@@ -304,8 +352,9 @@ Release 10.1.0 is the last release that ships them. Passing `exact_execution=`
 now raises `TypeError`; there is no alias.
 
 Exact, Ranked and Kernel Execution do not reproduce that model. They have no
-holdings-count cap, alpha term, repair-on-touch rule or soft sub-asset-class
-penalty. A caller that needs those semantics stays on release 10.1.0 or earlier.
+alpha term, repair-on-touch rule or soft sub-asset-class penalty, and their
+[optional position cap](#optional-position-cap) is not a port of its
+`max_positions`. A caller that needs those semantics stays on release 10.1.0 or earlier.
 
 <a id="see-also"></a>
 
