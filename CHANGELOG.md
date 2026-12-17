@@ -8,6 +8,15 @@
   `ExecutionPolicyConfig` and its subclasses. Passing `exact_execution=` now
   raises `TypeError`; there is no alias. Release 10.1.0 is the last that ships
   them. Exact, Ranked and Kernel Execution are unchanged by the removal.
+- Qualify the native Exact adapter for CVXPY 1.9.4, the release in `uv.lock`.
+  The adapter accepted only CVXPY 1.9.2, but the lock has pinned 1.9.3 or 1.9.4
+  since 2026-11-06. In a locked environment with MOSEK, every native Exact and
+  Kernel solve therefore failed and the policy fell back to Ranked. CI has no
+  MOSEK, so those tests skipped. CVXPY 1.9.4 builds native MOSEK tasks and
+  inverse maps identical to those of 1.9.2 on the execution tests and the E6 ETF
+  path. The qualified releases are `QUALIFIED_CVXPY` and `QUALIFIED_MOSEK_API` in
+  `execution/exact_execution.py`, and the Static workflow now fails a pull
+  request whose lock pins any other. Numerics and tolerances are unchanged.
 - Add an optional cap on the number of noncash holdings to Exact and Kernel
   Execution: `ExecutionRules.position_cap` and `ExecutionPolicyConfig.position_cap`,
   default `None`, which leaves every graph, audit verdict and delivery unchanged.

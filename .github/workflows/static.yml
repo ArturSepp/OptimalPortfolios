@@ -78,6 +78,14 @@ jobs:
         python .github/scripts/check_paper_policy.py
         python .github/scripts/paper_policy_test.py
 
+    # CI has no MOSEK licence, so the native Exact tests skip. This step keeps a lock update
+    # from silently pinning a CVXPY or MOSEK release that the native adapter refuses.
+    - name: Check the locked solvers against the native Exact adapter
+      if: ${{ !cancelled() }}
+      run: |
+        python .github/scripts/check_native_solver_lock.py
+        python -m unittest discover -s .github/scripts -p check_native_solver_lock_test.py
+
     - name: Check stack invariants and the F family
       # The three stack invariants configured in pyproject.toml -- TID251 (subject packages never
       # import each other), TID253 (an optional extra is never imported at module level) and ICN
