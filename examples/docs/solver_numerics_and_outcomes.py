@@ -516,22 +516,23 @@ def main() -> None:
     for r in cap_rows:
         assert r.upper == 0.5 and r.tolerance == 1e-6
         assert r.violation == max(0.0, weights[r.name] - 0.5)
-    # In the utility form the volatility, turnover and tracking-error rows are soft: they report
-    # their violation and always pass; the group rows stay hard.
+    # In utility mode a volatility breach fails the audit. Turnover and tracking
+    # error report violations but remain soft.
     equal_weights = pd.Series(1.0 / len(TICKERS), index=TICKERS)
     utility = op.Constraints(
         is_long_only=True, max_target_portfolio_vol_an=0.01, weights_0=equal_weights,
         turnover_constraint=0.01, benchmark_weights=equal_weights,
         tracking_err_vol_constraint=0.001,
         constraint_enforcement_type=op.ConstraintEnforcementType.UTILITY_CONSTRAINTS)
-    soft = {r.constraint_type: r for r in op.evaluate_constraint_residuals(
+    rows = {r.constraint_type: r for r in op.evaluate_constraint_residuals(
         weights.to_numpy(), utility, covar=covar.to_numpy())}
-    for kind in ('portfolio_volatility', 'turnover', 'tracking_error'):
-        assert not soft[kind].hard and soft[kind].passed and soft[kind].violation > 0.0
-    assert soft['exposure'].hard and soft['exposure'].tolerance == 1e-4
-    np.testing.assert_allclose(soft['portfolio_volatility'].actual,
-                               np.sqrt(weights @ raw @ weights), rtol=1e-12)
-    np.testing.assert_allclose(soft['turnover'].actual,
+    vol = rows['portfolio_volatility']
+    assert vol.hard and not vol.passed and vol.violation > 0.0
+    for kind in ('turnover', 'tracking_error'):
+        assert not rows[kind].hard and rows[kind].passed and rows[kind].violation > 0.0
+    assert rows['exposure'].hard and rows['exposure'].tolerance == 1e-4
+    np.testing.assert_allclose(vol.actual, np.sqrt(weights @ raw @ weights), rtol=1e-12)
+    np.testing.assert_allclose(rows['turnover'].actual,
                                np.abs(weights - equal_weights).sum(), rtol=1e-12)
 
     from optimalportfolios.optimization.solver_diagnostics import validate_solution

@@ -451,11 +451,11 @@ def main() -> None:
     # A factorization takes precedence over a conflicting covariance, in the compiled row and
     # in the residual analytics.
     assert factorization_takes_precedence(vol_cap, diagonal, cap=0.12)
-    # The cap is compiled whatever the enum says; the generic utility builder omits it.
+    # Both compilers retain the explicit volatility ceiling.
     utility_cap = vol_cap.copy(constraint_enforcement_type=utility_type)
     assert len(compiled_rows(utility_cap, 2, covar=diagonal)) == 3
     assert len(compiled_rows(vol_cap, 2, covar=diagonal)) == 3
-    assert len(compiled_rows(utility_cap, 2, covar=diagonal, utility=True)) == 2
+    assert len(compiled_rows(utility_cap, 2, covar=diagonal, utility=True)) == 3
 
     from optimalportfolios.optimization.constraints import LinearConstraints
 

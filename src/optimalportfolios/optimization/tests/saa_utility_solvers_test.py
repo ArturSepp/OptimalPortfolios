@@ -161,6 +161,7 @@ def _expected_composition_rows(
         rows.append((0.055, float(ALPHAS @ probe)))
     risky_weight = float(probe[0] + probe[1])
     rows.extend([(0.30, risky_weight), (risky_weight, 0.80)])
+    rows.append((realised_vol(probe) ** 2, 0.01 ** 2))
     return rows
 
 

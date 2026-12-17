@@ -286,7 +286,7 @@ def main() -> None:
     total_vols = [explicit_tracking_error(p, np.zeros(len(TICKERS)), covar)
                   for p in (benchmark, benchmark + reference)]
     assert np.round(100 * np.array(total_vols), 2).tolist() == [8.20, 8.64]
-    # A hard volatility cap binds in the forced problem; the utility form has no such row.
+    # The explicit cap binds in the forced problem and in the utility solve below.
     vol_capped, _ = op.wrapper_maximise_alpha_over_tre(
         pd_covar=covar, alphas=alphas, benchmark_weights=benchmark,
         constraints=constraints.copy(max_target_portfolio_vol_an=0.083))
@@ -336,12 +336,16 @@ def main() -> None:
         pd_covar=covar, alphas=100.0 * alphas, benchmark_weights=benchmark,
         constraints=utility.copy(tre_utility_weight=100.0 * ir / (2.0 * TE_BUDGET)))
     assert np.abs(in_percent - weights).max() < WEIGHT_TOL
-    # The utility form keeps no tracking-error limit and no volatility cap as rows.
-    for unenforced in (utility.copy(tracking_err_vol_constraint=0.001),
-                       utility.copy(max_target_portfolio_vol_an=0.083)):
-        unchanged, _ = op.wrapper_maximise_alpha_over_tre(
-            pd_covar=covar, alphas=alphas, benchmark_weights=benchmark, constraints=unenforced)
-        assert np.abs(unchanged - weights).max() < WEIGHT_TOL
+    # Tracking error is priced, but an explicit total volatility ceiling stays hard.
+    unchanged, _ = op.wrapper_maximise_alpha_over_tre(
+        pd_covar=covar, alphas=alphas, benchmark_weights=benchmark,
+        constraints=utility.copy(tracking_err_vol_constraint=0.001))
+    assert np.abs(unchanged - weights).max() < WEIGHT_TOL
+    capped, capped_outcome = op.wrapper_maximise_alpha_over_tre(
+        pd_covar=covar, alphas=alphas, benchmark_weights=benchmark,
+        constraints=utility.copy(max_target_portfolio_vol_an=0.083))
+    assert capped_outcome.accepted and capped_outcome.compliant
+    assert abs(explicit_tracking_error(capped, np.zeros(len(TICKERS)), covar) - 0.083) < TE_TOL
     # Without the tracking-error term the utility solve is the linear program's vertex.
     no_penalty, _ = op.wrapper_maximise_alpha_over_tre(
         pd_covar=covar, alphas=alphas, benchmark_weights=benchmark,

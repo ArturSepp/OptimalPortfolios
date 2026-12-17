@@ -163,8 +163,8 @@ $$
 $$
 
 over the rows that stay hard in utility mode: long-only and box bounds, net exposure, a return
-floor, group allocations, sector and style deviations and benchmark beta. The tracking-error
-and turnover limits and the volatility cap are not rows of this problem. The first term is dropped
+floor, group allocations, sector and style deviations, benchmark beta and any explicit total
+volatility cap. Tracking error and turnover are penalised, not capped. The first term is dropped
 when `alphas=None`, which makes the solve pure tracking; the second when `tre_utility_weight` is
 None; the third when `turnover_utility_weight` is None or `weights_0` is absent. The defaults are
 $\lambda_{\mathrm{TE}} = 1.0$ and $\lambda_{\mathrm{TO}} = 0.40$. A
@@ -394,9 +394,10 @@ utility_weights, utility_outcome = op.wrapper_maximise_alpha_over_tre(
 assert np.abs(utility_weights - weights).max() < WEIGHT_TOL
 ```
 
-The script also checks that twice the weight halves the tracking error, that alphas in percent
-need 100 times the weight for the same solve, that a tracking-error limit or a volatility cap on
-the utility constraints changes nothing, and that `alphas=None` holds the benchmark. In the forced
+The script also checks that twice the weight halves the tracking error and that alphas in percent
+need 100 times the weight for the same solve. In utility mode a tracking-error limit leaves the
+solution unchanged, but a total volatility cap of 8.30% binds. With no cap and `alphas=None`,
+the utility solve holds the benchmark. In the forced
 form `alphas=None` raises `AttributeError`. A group object that puts every asset in one group with
 the same weight gives the same solve whatever `tre_utility_weight` says. And a hard cap of 1% on
 the tracking error of the three equity markets binds together with the 2% total budget and lowers
@@ -521,8 +522,8 @@ wrappers:
 - Roll (1992) shows that portfolios chosen for expected active return and tracking error are not,
   in general, efficient in total return and can carry more total risk than their benchmark. The
   budget does not control total volatility: the example's tactical allocation has 8.64% against
-  the benchmark's 8.20%. `max_target_portfolio_vol_an` adds a hard volatility cap in the forced
-  problem; the utility form has none.
+  the benchmark's 8.20%. `max_target_portfolio_vol_an` adds a hard volatility cap in both
+  forced and utility modes.
 - In `rolling_maximise_alpha_over_tre`, a dated benchmark that starts after the first key of
   `covar_dict` is all zeros at the earlier dates. The tracking-error row then caps total
   volatility, which no fully invested portfolio of the example can bring to 2%, and the fallback

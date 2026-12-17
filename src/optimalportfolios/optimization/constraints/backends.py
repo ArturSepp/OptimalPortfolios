@@ -263,6 +263,9 @@ def _set_cvx_utility_hard_constraints(
         constraint_spec: Constraints,
         w: cvx.Variable,
         exposure_scaler: cvx.Variable = None,
+        *,
+        covar: Union[np.ndarray, psd_wrap] = None,
+        covar_factorization: Optional[CovarianceFactorization] = None,
 ) -> List:
     """Compile mandate rows that remain hard under utility enforcement."""
     constraints = constraint_spec.set_cvx_exposure_constraints(
@@ -282,6 +285,9 @@ def _set_cvx_utility_hard_constraints(
         constraint_spec.benchmark_weights,
     )
     constraints += _set_cvx_beta_constraints(constraint_spec, w)
+    # Absolute portfolio risk is a mandate limit, not the active-risk penalty.
+    constraints += _set_cvx_portfolio_volatility_constraints(
+        constraint_spec, w, covar, covar_factorization)
     return constraints
 
 
@@ -496,6 +502,8 @@ def set_cvx_utility_objective_constraints(
         constraint_spec,
         w,
         exposure_scaler=exposure_scaler,
+        covar=covar,
+        covar_factorization=covar_factorization,
     )
     return objective_fun, constraints
 

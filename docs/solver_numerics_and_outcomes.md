@@ -248,9 +248,9 @@ $$
 The tolerance is $10^{-6}$ for the long-only and per-asset rows and `tolerance` for the
 exposure, return, volatility, turnover, tracking-error, group, deviation and beta rows. Risk rows
 need a covariance or a factorisation, and the factorisation takes precedence. In the utility form
-of a solver, the volatility, turnover and tracking-error rows are soft, `hard=False`: they report
-their violation and always pass. The [constraints page](constraints.md#after-solving) defines each
-row.
+of a solver, turnover and tracking-error rows are soft, `hard=False`: they report violations
+and always pass. An explicit total volatility cap remains hard: exceeding it beyond tolerance
+fails the audit. The [constraints page](constraints.md#after-solving) defines each row.
 
 ### Diagnostics around the solve
 

@@ -197,6 +197,7 @@ def _assert_row_arguments(
 
 def _expected_utility_hard_rows(
         weights: np.ndarray,
+        factorized: bool = False,
 ) -> list[tuple[str, object, object]]:
     """Select the established hard-row subset and ordering used by utility compilation."""
     utility_labels = {
@@ -216,7 +217,14 @@ def _expected_utility_hard_rows(
         "minimum_beta",
         "maximum_beta",
     }
-    return [row for row in _expected_hard_rows(weights) if row[0] in utility_labels]
+    rows = [row for row in _expected_hard_rows(weights) if row[0] in utility_labels]
+    _, variance, cap_squared = next(
+        row for row in _expected_hard_rows(weights) if row[0] == "maximum_volatility")
+    if factorized:
+        rows.append(("maximum_volatility", np.sqrt(variance), np.sqrt(cap_squared)))
+    else:
+        rows.append(("maximum_volatility", variance, cap_squared))
+    return rows
 
 
 def test_hard_compiler_preserves_complete_row_order_and_values() -> None:
@@ -273,7 +281,7 @@ def test_total_utility_objective_and_risk_match_direct_numpy(
         alpha_reward - turnover_penalty - float(objective.value)
     ) / 3.5
     assert compiled_risk == pytest.approx(direct_risk, abs=1e-12)
-    _assert_row_arguments(rows, _expected_utility_hard_rows(PROBE_WEIGHTS))
+    _assert_row_arguments(rows, _expected_utility_hard_rows(PROBE_WEIGHTS, factorize_covar))
 
 
 def test_group_utility_terms_keep_precedence_and_match_direct_numpy() -> None:
@@ -321,3 +329,35 @@ def test_group_utility_terms_keep_precedence_and_match_direct_numpy() -> None:
 
     assert float(objective.value) == pytest.approx(expected_objective, abs=1e-12)
     _assert_row_arguments(rows, _expected_utility_hard_rows(PROBE_WEIGHTS))
+
+
+@pytest.mark.parametrize("factorize", [False, True])
+def test_utility_risk_limits_bind_and_reject_breaches(factorize: bool) -> None:
+    """Optimise with both caps and check that validation treats both as mandatory."""
+    from optimalportfolios.optimization.constraints import ConstraintEnforcementType
+    from optimalportfolios.optimization.constraints.analytics import evaluate_constraint_residuals
+    from optimalportfolios.optimization.taa.maximise_alpha_over_tre import cvx_maximise_tre_utility
+
+    names = ["equity", "independent", "cash"]
+    covar = np.diag([.01, .01, .0001])
+    spec = Constraints(
+        benchmark_weights=pd.Series([.1, .1, .8], index=names),
+        constraint_enforcement_type=ConstraintEnforcementType.UTILITY_CONSTRAINTS,
+        tre_utility_weight=1.,
+        max_target_portfolio_vol_an=.06,
+        benchmark_beta_constraint=BenchmarkBetaConstraint(
+            beta_max=.30, beta_loadings=pd.Series([1., 0., 0.], index=names)),
+    )
+    answer = cvx_maximise_tre_utility(
+        covar=covar, constraints=spec, alphas=np.array([2., 1., 0.]),
+        factorize_covar=factorize)
+    assert answer.accepted
+    assert answer.weights[0] == pytest.approx(.30, abs=1e-6)
+    residuals = evaluate_constraint_residuals(
+        weights=answer.weights, constraints=spec, covar=covar)
+    vol = next(row for row in residuals if row.constraint_type == "portfolio_volatility")
+    assert vol.hard and vol.actual == pytest.approx(.06, abs=1e-6)
+    bad = evaluate_constraint_residuals(
+        weights=np.array([.4, .6, 0.]), constraints=spec, covar=covar)
+    assert {r.constraint_type for r in bad if r.hard and not r.passed} == {
+        "portfolio_volatility", "benchmark_beta"}

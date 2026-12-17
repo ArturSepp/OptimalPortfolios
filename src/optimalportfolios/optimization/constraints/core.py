@@ -69,9 +69,9 @@ class ConstraintEnforcementType(Enum):
 
     Attributes:
         FORCED_CONSTRAINTS: Enforce configured limits as hard solver rows where supported.
-        UTILITY_CONSTRAINTS: Treat turnover, tracking-error and maximum-volatility
-            diagnostics as soft. Generic utility compilation adds risk/trading
-            penalties but no maximum-volatility cap; solver objectives may differ.
+        UTILITY_CONSTRAINTS: Treat turnover and tracking-error diagnostics as soft.
+            Generic utility compilation retains the explicit portfolio volatility
+            cap and benchmark beta as hard limits; solver objectives may differ.
     """
     FORCED_CONSTRAINTS = 1  # constraints are enforced for qp solver
     UTILITY_CONSTRAINTS = 2  # constraints are added as utility to the objective
@@ -126,6 +126,9 @@ class Constraints:
         benchmark_beta_constraint: Benchmark-beta range with supplied beta loadings.
         linear_constraints: Named signed loading rows with lower and upper bounds.
     """
+    # Feature detection for consumers with older wheels that accepted the
+    # cap but did not compile it in utility mode. Not a constructor field.
+    supports_utility_volatility_cap = True
     is_long_only: bool = True
     min_weights: pd.Series = None
     max_weights: pd.Series = None
@@ -408,8 +411,8 @@ class Constraints:
 
         Configured group risk/trading penalties take precedence over their total
         counterparts. Exposure, boxes, target return, group allocation, benchmark
-        deviations and beta remain hard where configured. This generic method adds
-        no maximum-volatility cap. It neither solves nor dispatches on the enum.
+        deviations, beta and absolute volatility remain hard where configured.
+        This method neither solves nor dispatches on the enum.
 
         Args:
             w: Portfolio variable in aligned constraint order.

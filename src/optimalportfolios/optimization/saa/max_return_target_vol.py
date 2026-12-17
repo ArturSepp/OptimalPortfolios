@@ -220,11 +220,10 @@ def wrapper_max_return_target_vol(pd_covar: pd.DataFrame,
             total_to_good_ratio=total_to_good_ratio,
             weights_0=weights_0,
             rebalancing_indicators=rebalancing_indicators)
-        # absolute vol constraint
-        constraints1 = replace(
-            constraints1,
-            max_target_portfolio_vol_an=target_vol,
-        )
+        # The wrapper target is a forced-mode input only. In utility mode
+        # preserve the caller's explicit absolute cap, including None.
+        if constraints.constraint_enforcement_type != ConstraintEnforcementType.UTILITY_CONSTRAINTS:
+            constraints1 = replace(constraints1, max_target_portfolio_vol_an=target_vol)
 
     alphas_np = er_clean.to_numpy()
 
@@ -386,7 +385,8 @@ def cvx_max_return_target_vol_utility(covar: np.ndarray,
             turnover_term = _make_cvx_total_turnover_penalty(constraints, w)
             objective_fun = objective_fun + turnover_term
 
-        constraints_ = _set_cvx_utility_hard_constraints(constraints, w)
+        constraints_ = _set_cvx_utility_hard_constraints(
+            constraints, w, covar=covar_psd, covar_factorization=covar_factorization)
 
     objective = cvx.Maximize(objective_fun)
 

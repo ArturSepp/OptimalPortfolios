@@ -395,7 +395,8 @@ def cvx_min_variance_target_return_utility(covar: np.ndarray,
 
     objective = cvx.Minimize(objective_fun)
 
-    constraints_ = _set_cvx_utility_hard_constraints(constraints, w)
+    constraints_ = _set_cvx_utility_hard_constraints(
+        constraints, w, covar=covar_psd, covar_factorization=covar_factorization)
 
     problem = cvx.Problem(objective, constraints_)
     try:

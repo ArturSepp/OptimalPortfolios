@@ -222,14 +222,13 @@ factorized solver enforced.
 
 Under `UTILITY_CONSTRAINTS`, the evaluator marks these limit families soft:
 
-- maximum portfolio volatility;
 - total and group tracking error;
 - total and group turnover.
 
-Exposure, long-only, boxes, target return, group allocation, sector/style deviations, and beta
+Exposure, long-only, boxes, target return, group allocation, deviations, volatility and beta
 remain hard. The evaluator reports hard/soft policy; it does not reconstruct the solver objective
-or claim that an unsupported backend enforced a field. In particular, generic utility compilation
-does not add a maximum-volatility cap, and group risk/trading penalties take precedence over
+or claim that an unsupported backend enforced a field. In generic utility compilation
+the explicit volatility cap is hard, and group risk/trading penalties take precedence over
 their total counterparts. The diagnostic can still report both configured limits. Read the
 [utility contract](../../../../docs/constraints.md#utility-constraints) alongside the
 [backend capability matrix](../../../../docs/constraints.md#backend-capability-matrix).

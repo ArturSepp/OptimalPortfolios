@@ -239,7 +239,7 @@ also true in the residual analytics, so the audit measures the exact stabilized 
 the solver.
 
 `set_cvx_all_constraints()` always emits a configured volatility cap, regardless of the enum
-stored on the object. The generic utility compiler omits the cap. Utility SAA solvers use their
+stored on the object. The generic utility compiler also retains the cap. Utility SAA solvers use their
 own variance objective or penalty; they do not convert `max_target_portfolio_vol_an` into a
 penalty coefficient.
 
@@ -600,9 +600,9 @@ The hard rows retained by the generic utility builder are:
 - target return;
 - group allocation;
 - sector and style deviations;
-- benchmark beta.
+- benchmark beta and an explicitly configured portfolio volatility ceiling.
 
-The generic builder does not retain a configured maximum-volatility cap. Individual utility
+The generic builder enforces this ceiling independently of any risk penalty. Individual utility
 solvers may add absolute or active variance in their own objective; consult the selected solver's
 docstring rather than interpreting a target-volatility field as a lambda.
 
@@ -960,7 +960,7 @@ cross-platform bitwise guarantees.
 | Min/max net exposure | Hard | Hard | Two callbacks | Full investment is solver policy; arbitrary bands are not compiled |
 | Target return | Hard | Hard | Callback | Unsupported |
 | Named signed linear rows | Hard | Hard | Callbacks | Explicit error |
-| Portfolio volatility | Hard cap | No generic cap; solver-specific risk objective | Unsupported | Unsupported |
+| Portfolio volatility | Hard cap | Hard cap if explicitly configured | Unsupported | Unsupported |
 | Total and group TE | Both hard | Soft; group object takes precedence | Unsupported | Unsupported |
 | Total and group turnover | Both hard | Soft; group object takes precedence | Unsupported | Unsupported |
 | Group allocation | Hard | Hard | Callbacks | Matrix rows |
