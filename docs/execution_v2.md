@@ -371,10 +371,15 @@ raw native bound and status; it never clips a bound to an incumbent or promotes
 a consistent diagnostic to an optimality certificate. Cross-arm comparisons
 also check native bounds against every independently audited delivered witness.
 Missing optional solvers are reported while retaining the audited common incumbent.
-The qualified native start adapter is specific to CVXPY 1.9.2. It fixes original
-weights and selectors in a continuous conic lift, supplies every native variable,
-then queries actual solver receipt. CVXPY warm-start flags alone do not establish
-receipt. Canonicalisation and lift costs consume the declared solve budget.
+The native start adapter is qualified for CVXPY 1.9.2 and 1.9.4 and the MOSEK 11.2
+API, and refuses other releases; Exact then reports `solver_error` and the policy
+falls back to Ranked. A CVXPY release qualifies when it builds native MOSEK tasks
+and inverse maps identical to those of 1.9.2 and the native execution tests pass
+with MOSEK. A pull request whose `uv.lock` pins another release fails the Static
+workflow. The adapter fixes original weights and selectors in a continuous conic
+lift, supplies every native variable, then queries actual solver receipt. CVXPY
+warm-start flags alone do not establish receipt. Canonicalisation and lift costs
+consume the declared solve budget.
 
 After native execution, Exact may make one fixed-state convex refinement of the
 best raw candidate rejected **only** by the group audit. It proceeds only when

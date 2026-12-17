@@ -280,6 +280,21 @@ def test_native_version_and_charged_deadline_guards_without_licence(native, monk
     assert np.array_equal(result.weights, native.problem.base)
 
 
+@pytest.mark.parametrize("version", [*exact.QUALIFIED_CVXPY, "1.9.1", "1.10.0"])
+def test_native_guard_accepts_only_qualified_cvxpy_releases(native, monkeypatch, version):
+    """Each qualified CVXPY release reaches the native solve; others are named and refused."""
+    monkeypatch.setattr(exact, "build_model", lambda *args: native.model)
+    monkeypatch.setattr(cp, "__version__", version)
+    result = wrapper_exact_execution(native.problem, "CORRIDOR")
+    if version in exact.QUALIFIED_CVXPY:
+        assert result.diagnostics["native_status"] == "integer_optimal"
+        assert native.tasks
+    else:
+        assert result.diagnostics["native_status"] == "solver_error"
+        assert f"found {version}" in result.diagnostics["error"]
+        assert not native.tasks
+
+
 @pytest.mark.parametrize("formulation", ["FULL", "CORRIDOR"])
 def test_real_initial_state_assignment_preserves_linear_rows_and_objective(formulation):
     """The real canonical start assignments satisfy the original model before a lift."""
