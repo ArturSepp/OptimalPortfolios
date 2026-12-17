@@ -31,7 +31,6 @@ import qis as qis
 
 from optimalportfolios.utils.weights_drift import apply_drift_to_weights_0
 from optimalportfolios.execution.feasibility import compute_group_bound_bridges
-from optimalportfolios.execution._common.config import ExactExecutionConfig
 from optimalportfolios.execution.diagnostics import (
     resolve_effective_max_trades as resolve_effective_max_trades,
 )
@@ -317,8 +316,6 @@ class ExecutionPolicyConfig:
             larger than this value is retained at the current weight. Product
             bounds and lifecycle trades remain exact. Zero preserves the
             pre-dead-band behaviour.
-        exact_execution: Optional Exact Execution solver configuration. None
-            retains the ranked-selection and continuous-projection policy.
     """
     small_trade_cutoff: float = DEFAULT_SMALL_TRADE_CUTOFF
     small_trade_cutoff_by_asset_class: Optional[Dict[str, float]] = field(
@@ -339,17 +336,12 @@ class ExecutionPolicyConfig:
     mandatory_trades: MandatoryTrades = field(default_factory=MandatoryTrades)
     output_by_ticker: bool = False
     instruction_correction_tolerance: float = 0.0
-    exact_execution: Optional[ExactExecutionConfig] = None
     add_mandatory_trades_to_max_trades: bool = False
 
     @property
     def execution_method(self) -> str:
-        """Return the desk-facing ranked, exact, or exact-soft method name."""
-        if self.exact_execution is None:
-            return 'ranked'
-        if self.exact_execution.sub_asset_class_penalty is not None:
-            return 'exact_soft'
-        return 'exact'
+        """Return the desk-facing ranked method name."""
+        return 'ranked'
 
     def __post_init__(self) -> None:
         """Validate the supplied policy fields."""
@@ -403,24 +395,6 @@ class ExecutionPolicyConfig:
             raise ValueError(
                 'add_mandatory_trades_to_max_trades must be boolean'
             )
-        if self.exact_execution is not None:
-            if self.max_trades is None:
-                raise ValueError('Exact Execution requires a finite max_trades')
-            if (isinstance(self.max_trades, (bool, np.bool_))
-                    or not isinstance(self.max_trades, (int, np.integer))):
-                raise ValueError('Exact Execution max_trades must be an integer')
-            if self.expand_for_feasibility:
-                raise ValueError(
-                    'Exact Execution does not use expand_for_feasibility'
-                )
-            if self.minimum_trade_score is not None:
-                raise ValueError('Exact Execution does not use minimum_trade_score')
-            if self.sequential_greedy_selection:
-                raise ValueError('Exact Execution does not use sequential selection')
-            if self.sign_directed_rescue:
-                raise ValueError('Exact Execution does not use sign-directed rescue')
-            if self.allow_corridor_relaxation:
-                raise ValueError('Exact Execution does not use corridor relaxation')
         if (self.minimum_trade_score is not None
                 and not np.isfinite(self.minimum_trade_score)):
             raise ValueError('minimum_trade_score must be finite or None')
@@ -457,8 +431,8 @@ class ExecutionLifecycleConfig(ExecutionPolicyConfig):
 class RiskBudgetExecutionLifecycleConfig(ExecutionPolicyConfig):
     """Current/model target-band policy with risk-derived class ticket counts.
 
-    This is a distinct policy type so legacy ranked and Exact configurations
-    retain their published constructor and numerical behaviour.
+    This is a distinct policy type so the legacy ranked configuration retains
+    its published constructor and numerical behaviour.
 
     Attributes:
         execution_tre_budget: Total annualized implementation-TRE selection
@@ -492,10 +466,6 @@ class RiskBudgetExecutionLifecycleConfig(ExecutionPolicyConfig):
         if self.sell_down_dust_threshold != 0.0:
             raise ValueError(
                 'risk-budget-ranked execution does not use Sell Down Dust Threshold'
-            )
-        if self.exact_execution is not None:
-            raise ValueError(
-                'risk-budget-ranked execution cannot also configure Exact Execution'
             )
         if (not np.isfinite(self.execution_tre_budget)
                 or self.execution_tre_budget <= 0.0):

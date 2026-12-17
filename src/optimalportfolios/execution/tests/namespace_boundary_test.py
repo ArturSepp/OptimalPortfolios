@@ -1,7 +1,12 @@
-"""Check opt-in execution and optional solver absence in a fresh process."""
+"""Check opt-in execution, optional solver absence and removed execution names."""
 
+import importlib
 import subprocess
 import sys
+
+import pytest
+
+from optimalportfolios.execution.lifecycle import ExecutionPolicyConfig
 
 
 def test_v2_is_opt_in_and_runs_without_external_solver_or_factor_packages(tmp_path):
@@ -45,3 +50,15 @@ print('public namespace and base-install delivery verified')
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "base-install delivery verified" in result.stdout
+
+
+def test_legacy_miqp_namespace_is_removed():
+    """The retired operational MIQP has no module, alias or namespace remnant."""
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("optimalportfolios.execution.legacy_miqp")
+
+
+def test_policy_rejects_removed_exact_execution_field():
+    """A caller passing the removed field fails instead of being silently ignored."""
+    with pytest.raises(TypeError, match="exact_execution"):
+        ExecutionPolicyConfig(tre_weight_by_asset_class={"Risk": 1.0}, exact_execution=None)

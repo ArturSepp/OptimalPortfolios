@@ -28,7 +28,7 @@ class MatchedExecutionPolicyConfig(RankedExecutionPolicyConfig):
 
     @property
     def execution_method(self):
-        """Keep Exact Execution distinct from the operational Exact implementation."""
+        """Name the Exact-primary policy distinctly from standalone Exact and Ranked."""
         return 'exact_primary_ranked_fallback'
 
     def __post_init__(self):

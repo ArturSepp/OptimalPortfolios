@@ -9,7 +9,6 @@ import pytest
 from optimalportfolios.execution import lifecycle as p
 from optimalportfolios.execution import orchestration as o
 from optimalportfolios.execution.instrument_bounds import ExecutionOptimizationResult
-from optimalportfolios.execution._common.config import ExactExecutionConfig
 
 
 def config(**kwargs):
@@ -41,57 +40,11 @@ def test_invalid_ranked_controls_are_rejected(kwargs):
         config(**kwargs)
 
 
-@pytest.mark.parametrize(
-    "kwargs",
-    [
-        {"solver": None},
-        {"solver": "CLARABEL"},
-        {"max_positions": 0},
-        {"alpha_tradeoff": np.nan},
-        {"relative_gap_tolerance": -1},
-        {"absolute_gap_tolerance": -1},
-        {"max_branches": False},
-        {"max_solve_seconds": 0},
-        {"accept_audited_incumbent": 1},
-        {"seed": -1},
-        {"sub_asset_class_penalty": 0},
-        {"constraint_set": "unknown"},
-    ],
-)
-def test_invalid_exact_controls_are_rejected(kwargs):
-    """Reject invalid native solver controls before constructing an MIQP."""
-    with pytest.raises(ValueError):
-        ExactExecutionConfig(**kwargs)
-
-
-@pytest.mark.parametrize(
-    "kwargs",
-    [
-        {"max_trades": None},
-        {"max_trades": 1.5},
-        {"expand_for_feasibility": True},
-        {"minimum_trade_score": 0.1},
-        {"sequential_greedy_selection": True},
-        {"sign_directed_rescue": True},
-        {"allow_corridor_relaxation": True},
-    ],
-)
-def test_exact_rejects_incompatible_ranked_options(kwargs):
-    """An exact policy cannot silently accept ranked-only controls."""
-    with pytest.raises(ValueError):
-        config(exact_execution=ExactExecutionConfig(), **kwargs)
-
-
 def test_method_labels_and_explicit_class_defaults():
     """Public variants identify their distinct execution contracts."""
     with pytest.raises(ValueError, match="at least one class"):
         p.ExecutionPolicyConfig()
     assert config().execution_method == "ranked"
-    assert config(exact_execution=ExactExecutionConfig()).execution_method == "exact"
-    assert (
-        config(exact_execution=ExactExecutionConfig(sub_asset_class_penalty=1)).execution_method
-        == "exact_soft"
-    )
     assert (
         p.ExecutionLifecycleConfig(tre_weight_by_asset_class={"Risk": 1}).execution_method
         == "ranked"
@@ -117,7 +70,6 @@ def risk_config(**kwargs):
     [
         {"instruction_correction_tolerance": 0.01},
         {"sell_down_dust_threshold": 0.01},
-        {"exact_execution": ExactExecutionConfig()},
         {"execution_tre_budget": 0},
         {"target_band_tight_by_asset_class": {}},
         {"target_band_wide_by_asset_class": {"Risk": np.nan}},

@@ -39,14 +39,12 @@ class RankedExecutionPolicyConfig(ExecutionLifecycleConfig):
 
     @property
     def execution_method(self):
-        """Distinguish the Ranked policy from legacy ranking and operational MIQP."""
+        """Distinguish the Ranked policy from the legacy ranked selection."""
         return 'ranked_execution'
 
     def __post_init__(self):
         """Reject ambiguous mixtures of V1 score controls and Ranked state search."""
         super().__post_init__()
-        if self.exact_execution is not None:
-            raise ValueError('Ranked policy cannot also select operational MIQP')
         if (self.minimum_trade_score is not None or self.sequential_greedy_selection
                 or self.sign_directed_rescue or self.allow_corridor_relaxation
                 or any(x != 1. for x in self.tre_weight_by_asset_class.values())):
