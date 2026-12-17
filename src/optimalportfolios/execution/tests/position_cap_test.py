@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from optimalportfolios import Constraints
+from optimalportfolios import Constraints, GroupLowerUpperConstraints
 from optimalportfolios.execution import (
     ExecutionPolicyConfig, ExecutionProblem, ExecutionRules, KernelConfig,
     MatchedExecutionPolicyConfig, RankedExecutionPolicyConfig, apply_position_cap,
@@ -24,7 +24,7 @@ from optimalportfolios.execution import (
 from optimalportfolios.execution import policy as primary
 from optimalportfolios.execution import production
 from optimalportfolios.execution import schema as s
-from optimalportfolios.execution.domain import held_state, variance
+from optimalportfolios.execution.domain import TradeState, held_state, variance
 from optimalportfolios.execution.lifecycle import RiskBudgetExecutionLifecycleConfig
 from optimalportfolios.execution.model import build_model, solve_qp
 
@@ -62,32 +62,56 @@ def above_cap():
     return book([.20, .20, .10, .05, .05, .40], [.24, .24, .12, .08, .08, .24])
 
 
-CASES = {'at_cap_with_entry': at_cap_with_entry, 'above_cap': above_cap}
+def zero_split():
+    """Three holdings at the cap and no floor: c can be sold to zero inside its sale interval."""
+    return book([.20, .20, .05, 0., 0., .55], [.22, .22, 0., .15, .10, .31], floor=0.)
+
+
+CASES = {'at_cap_with_entry': at_cap_with_entry, 'above_cap': above_cap,
+         'zero_split': zero_split}
 
 
 def enumerate_capped(capped):
-    """Return the best audited variance with and without the cap over all state combinations."""
+    """Return the best variance over all state combinations, by three verdicts.
+
+    The cases are the compiled states of the domain with the cap field removed.
+    Each interval that contains zero and positive weights adds one case that
+    fixes the name at zero; the case is written here, not taken from the
+    compiler. ``capped`` and ``open`` filter by the audit with and without the
+    cap. ``labelled`` counts each case held when it reaches above zero and omits
+    the added cases: the count before zero was a state of its own.
+    """
     open_domain = replace(capped, rules=replace(capped.rules, position_cap=None))
     states = compile_states(open_domain)
     noncash = [i for i in range(len(NAMES)) if i != capped.cash]
-    best = {True: (np.inf, None), False: (np.inf, None)}
-    for combination in product(*(range(len(states[i])) for i in noncash)):
+    cases = {i: [(state.lower, state.upper, False) for state in states[i]]
+             + [(0., 0., True) for state in states[i] if state.lower <= 0. < state.upper]
+             for i in noncash}
+    best = {key: (np.inf, None) for key in ('capped', 'open', 'labelled')}
+    for combination in product(*(cases[i] for i in noncash)):
         x = cp.Variable(len(NAMES))
         rows = [cp.sum(x) == capped.investment,
                 x[capped.cash] >= capped.lower[capped.cash],
                 x[capped.cash] <= capped.upper[capped.cash]]
-        for i, j in zip(noncash, combination):
-            rows += [x[i] >= states[i][j].lower, x[i] <= states[i][j].upper]
+        for i, (lower, upper, _) in zip(noncash, combination):
+            rows += [x[i] >= lower, x[i] <= upper]
         graph = cp.Problem(cp.Minimize(1e4 * cp.quad_form(x - capped.target, COV)), rows)
         graph.solve(solver='CLARABEL', tol_feas=1e-10, tol_gap_abs=1e-10, tol_gap_rel=1e-10)
         if x.value is None:
             continue
         weights = x.value.copy()
-        for capped_audit, domain in ((True, capped), (False, open_domain)):
-            if (audit_execution(domain, weights)['passed']
-                    and variance(capped, weights) < best[capped_audit][0]):
-                best[capped_audit] = (variance(capped, weights), weights)
-    return best[True], best[False]
+        value = variance(capped, weights)
+        labels = sum(upper > 1e-8 for _, upper, _ in combination)
+        verdicts = dict(
+            capped=audit_execution(capped, weights)['passed'],
+            open=audit_execution(open_domain, weights)['passed'],
+            labelled=(audit_execution(capped, weights)['passed']
+                      and labels <= capped.rules.position_cap
+                      and not any(added for _, _, added in combination)))
+        for key, passed in verdicts.items():
+            if passed and value < best[key][0]:
+                best[key] = (value, weights)
+    return best
 
 
 @NATIVE
@@ -95,7 +119,8 @@ def enumerate_capped(capped):
 def test_exact_matches_enumeration_under_binding_cap(case):
     """Exact Execution delivers the enumerated optimum of the capped domain."""
     capped = apply_position_cap(CASES[case](), CAP)
-    (best, reference), (open_best, open_weights) = enumerate_capped(capped)
+    enumerated = enumerate_capped(capped)
+    (best, reference), (open_best, open_weights) = enumerated['capped'], enumerated['open']
     base_audit = audit_execution(capped, capped.base)
     if case == 'above_cap':
         assert base_audit['violations'] == ['position_cap'] and base_audit['holdings'] == 5
@@ -112,6 +137,23 @@ def test_exact_matches_enumeration_under_binding_cap(case):
         # The entry displaces an existing holding instead of being refused.
         assert solved.weights[3] > .1 and reference[3] > .1
         assert solved.weights[2] == pytest.approx(0., abs=1e-8)
+    if case == 'zero_split':
+        # c is sold to zero inside its interval, which frees the slot for d.
+        assert solved.weights[2] == pytest.approx(0., abs=1e-8)
+        assert solved.weights[3] == pytest.approx(.15, abs=1e-6)
+        assert solved.weights[0] == pytest.approx(.22, abs=1e-6)
+
+
+def test_zero_split_enumeration_numbers():
+    """The enumeration gives 4.0000e-4 with zero as a state, 2.6970e-3 by interval labels."""
+    enumerated = enumerate_capped(apply_position_cap(zero_split(), CAP))
+    best, weights = enumerated['capped']
+    assert best == pytest.approx(4.0000e-4, rel=1e-6)
+    np.testing.assert_allclose(weights, [.22, .22, 0., .15, 0., .41], atol=1e-6)
+    labelled, labelled_weights = enumerated['labelled']
+    assert labelled == pytest.approx(2.6970e-3, abs=5e-8)
+    assert labelled_weights[0] == pytest.approx(0., abs=1e-8)
+    assert labelled_weights[2] == pytest.approx(.05, abs=1e-6)
 
 
 @NATIVE
@@ -187,17 +229,26 @@ def test_model_row_enters_integer_relaxed_and_fixed_state_graphs():
     assert audit_execution(capped, weights)['holdings'] == CAP
 
 
-def test_interval_containing_zero_is_counted_conservatively():
-    """With no floor a sale interval to a zero target reaches zero but is labelled held."""
+def test_cap_splits_zero_from_intervals_containing_it():
+    """With a cap the point zero is a state of its own; with None the states are unchanged."""
     capped = apply_position_cap(above_cap(), CAP)
-    unfloored = apply_position_cap(
-        book(above_cap().current, [.24, .24, .12, 0., 0., .40], floor=0.), CAP)
+    problem = book(above_cap().current, [.24, .24, .12, 0., 0., .40], floor=0.)
+    unfloored = apply_position_cap(problem, CAP)
     assert capped.provenance['position_cap']['zero_containing_intervals'] == 0
     record = unfloored.provenance['position_cap']
     assert record['opened'] == ('a', 'b', 'c')
-    assert record['zero_containing_intervals'] == 2 and record['zero_states'] == 3
-    interval = next(state for state in compile_states(unfloored)[3] if state.lower == 0.)
-    assert interval.upper > 0. and held_state(interval, 1e-8)
+    assert record['zero_containing_intervals'] == 2 and record['zero_states'] == 5
+    uncapped = compile_states(replace(unfloored, rules=replace(unfloored.rules,
+                                                               position_cap=None)))
+    split = compile_states(unfloored)
+    assert compile_states(problem)[3] == uncapped[3]
+    for i in (3, 4):
+        interval = next(state for state in uncapped[i] if state.lower == 0. < state.upper)
+        assert held_state(interval, 1e-8) and interval.ticket
+        zero = TradeState(0., 0., interval.ticket)
+        assert zero not in uncapped[i] and not held_state(zero, 1e-8)
+        assert set(split[i]) == set(uncapped[i]) | {zero}
+    assert all(split[i] == uncapped[i] for i in (0, 1, 2, 5))
 
 
 @pytest.mark.parametrize('ticket_cap,expected', [(None, None), (2, 2)])
@@ -246,29 +297,79 @@ def solver_called(*args, **kwargs):
     raise Called
 
 
-@pytest.mark.parametrize('solve', [solve_execution_portfolio, solve_ranked_execution_portfolio])
-@pytest.mark.parametrize('options,allowed,numbers', [
-    (dict(max_trades=1, add_mandatory_trades_to_max_trades=True), None, (5, 3, 1, 5)),
-    ({}, [False, False, False, True, True, True], (5, 2, None, 2)),
-])
-def test_unreachable_cap_raises_before_any_solve(monkeypatch, solve, options, allowed, numbers):
-    """n - P > min(B, X) fails closed before Exact or Ranked and reports all four numbers."""
+def no_solver(monkeypatch):
+    """Make every engine call of both production functions raise ``Called``."""
     monkeypatch.setattr(primary, 'wrapper_exact_execution', solver_called)
     monkeypatch.setattr(primary, 'wrapper_ranked_execution', solver_called)
     monkeypatch.setattr(production, 'wrapper_ranked_execution', solver_called)
-    n, cap, tickets, zeros = numbers
+
+
+def capacity_numbers(record):
+    """Return n, P, B, X_m and X_o of a position cap record."""
+    return (record['holdings'], record['cap'], record['optional_tickets'],
+            record['mandatory_zero_states'], record['optional_zero_states'])
+
+
+@pytest.mark.parametrize('solve', [solve_execution_portfolio, solve_ranked_execution_portfolio])
+@pytest.mark.parametrize('options,allowed,numbers', [
+    (dict(max_trades=1, add_mandatory_trades_to_max_trades=True), None, (5, 3, 1, 0, 5)),
+    ({}, [False, False, False, True, True, True], (5, 2, None, 0, 2)),
+])
+def test_unreachable_cap_raises_before_any_solve(monkeypatch, solve, options, allowed, numbers):
+    """n - P > X_m + min(B, X_o) fails before Exact or Ranked and reports all five numbers."""
+    no_solver(monkeypatch)
+    n, cap, tickets, mandatory, optional = numbers
     config = policy_config(position_cap=cap, **options)
     table, constraints = lifecycle(ABOVE, config, allowed)
-    with pytest.raises(RuntimeError, match=f'n={n} .*P={cap} .*B={tickets} .*X={zeros} ') as error:
+    with pytest.raises(RuntimeError, match=f'n={n} .*P={cap} .*B={tickets} .*X_m={mandatory} '
+                                           f'.*X_o={optional} ') as error:
         solve(table, constraints, COVARIANCE, config)
     record = error.value.diagnostics['position_cap']
-    assert (record['holdings'], record['cap'], record['optional_tickets'],
-            record['zero_states']) == numbers
+    assert capacity_numbers(record) == numbers
+    assert record['zero_states'] == mandatory + optional
     pd.testing.assert_frame_equal(error.value.trade_table, table)
 
 
+def mandatory_sale(zero):
+    """Five holdings, one mandatory sale of e and no optional ticket.
+
+    With ``zero`` the corridor of e reaches zero, so e has a zero state; without
+    it the corridor stops above zero and every exit needs an optional ticket.
+    """
+    problem = book(above_cap().current, above_cap().target, ticket_cap=1)
+    base, lower, upper = problem.base.copy(), problem.lower.copy(), problem.upper.copy()
+    full_lower, full_upper = problem.full_lower.copy(), problem.full_upper.copy()
+    base[4], base[5] = .04, .41
+    lower[4] = full_lower[4] = 0. if zero else .03
+    upper[4] = full_upper[4] = .04
+    return replace(problem, base=base, lower=lower, upper=upper, full_lower=full_lower,
+                   full_upper=full_upper, mandatory=np.r_[np.zeros(4, bool), True, False],
+                   categories=('',) * 4 + ('product_max_sell', ''))
+
+
+@pytest.mark.parametrize('solve', [solve_execution_portfolio, solve_ranked_execution_portfolio])
+def test_mandatory_exit_uses_its_reserved_ticket(monkeypatch, solve):
+    """n - P = 1 with B = 0 reaches the solver when a mandatory held name has a zero state."""
+    no_solver(monkeypatch)
+    config = policy_config(position_cap=4)
+    table, constraints = lifecycle(ABOVE, config)
+    for module in (primary, production):
+        monkeypatch.setattr(module, 'prepare_common_execution',
+                            lambda *args, **kwargs: (mandatory_sale(True), {}))
+    with pytest.raises(Called):
+        solve(table, constraints, COVARIANCE, config)
+    for module in (primary, production):
+        monkeypatch.setattr(module, 'prepare_common_execution',
+                            lambda *args, **kwargs: (mandatory_sale(False), {}))
+    with pytest.raises(RuntimeError, match='n=5 .*P=4 .*B=0 .*X_m=0 .*X_o=4 ') as error:
+        solve(table, constraints, COVARIANCE, config)
+    assert capacity_numbers(error.value.diagnostics['position_cap']) == (5, 4, 0, 0, 4)
+    reached = apply_position_cap(mandatory_sale(True), 4).provenance['position_cap']
+    assert capacity_numbers(reached) == (5, 4, 0, 1, 4)
+
+
 def test_reachable_cap_reaches_the_solver(monkeypatch):
-    """n - P equal to min(B, X) is left to the solvers."""
+    """n - P equal to X_m + min(B, X_o) is left to the solvers."""
     monkeypatch.setattr(primary, 'wrapper_exact_execution', solver_called)
     config = policy_config(position_cap=3, max_trades=2, add_mandatory_trades_to_max_trades=True)
     with pytest.raises(Called):
@@ -318,6 +419,45 @@ def test_lifecycle_entry_is_a_candidate_under_a_cap():
     assert capped.loc['e', s.MANDATORY_CATEGORY] == 'model_exit'
     others = (['a', 'b', 'c', 'e'], [s.MANDATORY_TRADE, s.BASE_WEIGHT, s.RULE4_TRADE])
     pd.testing.assert_frame_equal(capped.loc[others], plain.loc[others])
+
+
+def test_group_minimum_takes_the_optional_entry_through_preparation():
+    """A group minimum that only a new entry can carry after a cutoff exit forces the entry.
+
+    The lifecycle table lists the entry as optional. The common preparation repairs
+    the group breach of the base through the entry, which makes it compulsory; the
+    delivery then meets the group minimum within the cap.
+    """
+    loadings = pd.DataFrame({'G': [0., 0., 0., 1., 1., 0.]}, index=ASSETS)
+    group_min, group_max = pd.Series({'G': .10}), pd.Series({'G': 1.})
+    config = policy_config(position_cap=4)
+    table = build_execution_target(
+        pd.Series([.20, .20, .10, 0., .015, .485], index=ASSETS),
+        pd.Series([.22, .22, .11, .15, .01, .29], index=ASSETS), config,
+        previous_model_weights=pd.Series([.22, .22, .11, 0., .015, .435], index=ASSETS),
+        settlement_cash_asset='Cash', group_loadings=loadings, group_min=group_min,
+        group_max=group_max)
+    assert table.loc['e', s.MANDATORY_CATEGORY] == 'small_cutoff'
+    assert table.loc['d', s.MODEL_ENTRY] and not table.loc['d', s.MANDATORY_TRADE]
+    assert table.loc['d', s.BASE_WEIGHT] == 0.
+    constraints = Constraints(
+        min_weights=pd.Series(0., index=ASSETS),
+        max_weights=pd.Series([.3] * 5 + [1.], index=ASSETS),
+        group_lower_upper_constraints=GroupLowerUpperConstraints(
+            group_loadings=loadings, group_min_allocation=group_min,
+            group_max_allocation=group_max))
+    solved = solve_execution_portfolio(table, constraints, COVARIANCE, config)
+    record = solved.trade_table.attrs['execution']
+    preparation = record['preparation']
+    assert preparation['original_audit']['violations'] == ['groups']
+    assert [repair['name'] for repair in preparation['repairs']] == ['d']
+    assert solved.trade_table.loc['d', s.MANDATORY_CATEGORY] == 'compulsory_saa_funding_repair'
+    assert record['position_cap']['holdings'] == 4
+    weights = np.asarray(solved.weights, float)
+    audit = record['audit']
+    assert solved.outcome.accepted and audit['passed'] and audit['holdings'] <= 4
+    assert weights[3] > .09 and weights[4] == pytest.approx(0., abs=1e-8)
+    assert weights[[3, 4]].sum() >= .10 - 1e-6
 
 
 def test_lifecycle_without_cap_accepts_consumer_config_without_field():

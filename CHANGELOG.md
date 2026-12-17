@@ -22,11 +22,14 @@
   default `None`, which leaves every graph, audit verdict and delivery unchanged.
   `apply_position_cap` applies a cap to a prepared problem: optional held names may
   also be sold to zero, and with a cap `build_execution_target` leaves a new model
-  entry as an optional candidate. Preparation rejects a capped problem. The production
+  entry as an optional candidate. Under a cap the state compiler gives every interval
+  that contains zero and positive weights a separate zero state, so the count of
+  holdings is exact at zero. Preparation rejects a capped problem. The production
   functions raise before any solve when the holdings `n`, cap `P`, optional tickets
-  `B` and held names with a zero state `X` satisfy `n - P > min(B, X)`. The Ranked
-  search is not extended; the common audit rejects a delivery above the cap and now
-  reports the count as `holdings`. The cap is qualified for the `CORRIDOR` domain only.
+  `B` and held names with a zero state, `X_m` mandatory and `X_o` optional, satisfy
+  `n - P > X_m + min(B, X_o)`. The Ranked search is not extended; the common audit
+  rejects a delivery above the cap and now reports the count as `holdings`. The cap
+  is qualified for the `CORRIDOR` domain only.
 
 ## [10.1.0] - 2026-12-15
 

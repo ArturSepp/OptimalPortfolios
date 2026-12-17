@@ -191,18 +191,29 @@ frozen and ineligible names keep their intervals.
 The model adds one row: the held labels of the selected states sum to at most the
 cap. A state is held when its upper endpoint exceeds `zero_tolerance`, and a name
 with one state contributes a constant. The row enters the integer model, the
-continuous relaxation and the fixed-state QP. The count is exact when zero is a
-separate state. For an interval that contains zero and positive weights, which
-occurs only where the holding floor is zero, the count is conservative: the name
-counts as held. The model therefore never counts fewer holdings than the audit.
+continuous relaxation and the fixed-state QP. Under a cap the state compiler gives
+every noncash interval that contains zero and positive weights, which occurs where
+the holding floor is zero, the point zero as a separate state with the interval's
+ticket label. The interval stays, and the two states share the endpoint zero. The
+count is therefore exact at zero: a name sold to zero selects the zero state and
+leaves the count, so the slot it frees is available to an entry. The model never
+counts fewer holdings than the audit. Without a cap the compiled states are
+unchanged.
 
 Let `n` be the holdings of the prepared base, `P` the cap, `B` the optional tickets
-available (`None` when unlimited) and `X` the number of held names with a state at
-zero. When `n - P > min(B, X)`, both production functions raise before any solve,
-and `diagnostics["position_cap"]` carries the four numbers. Excess holdings are
-never compulsory repairs. Otherwise Exact Execution runs first, then Ranked
-Execution, then the common audit; a call without an audited delivery fails as
-before, with the same record.
+available (`None` when unlimited), and `X_m` and `X_o` the numbers of mandatory and
+of optional held names with a state at zero. A mandatory exit uses its reserved
+ticket, so when `n - P > X_m + min(B, X_o)` both production functions raise before
+any solve; with unlimited tickets the bound is `X_m + X_o`. The error and
+`diagnostics["position_cap"]` carry the five numbers, and `zero_states` is their
+sum `X_m + X_o`. Excess holdings are never compulsory repairs. Otherwise Exact
+Execution runs first, then Ranked Execution, then the common audit; a call without
+an audited delivery fails as before, with the same record.
+
+A group minimum that only a new model entry can carry still forces that entry
+under a cap: the lifecycle table lists it as optional, common preparation repairs
+the group breach of the base through it, and if the cap or the ticket allowance
+excludes it, the call fails as any infeasible problem does.
 
 Exact and Kernel Execution carry the cap through the shared model. Ranked
 Execution is not extended: its search does not look for exits, although its

@@ -22,7 +22,8 @@ def held_state(state, zero_tolerance):
 
     The label is exact for the point zero. An interval containing zero and
     positive weights is labelled held, so a count of labels never falls below
-    the audited count of holdings.
+    the audited count of holdings. Under a position cap the compiler gives each
+    such interval a separate zero state, so a sale to zero leaves the count.
     """
     return state.upper > zero_tolerance
 
@@ -51,7 +52,12 @@ def floor_intervals(lower, upper, floor):
 def compile_states(
     problem: ExecutionProblem, formulation: str = "CORRIDOR"
 ) -> tuple[tuple[TradeState, ...], ...]:
-    """Return mutually exclusive endpoint intervals, counting instruments once."""
+    """Return mutually exclusive endpoint intervals, counting instruments once.
+
+    Under a position cap each noncash interval that contains zero and positive
+    weights is accompanied by the point zero as a state of its own, with the
+    interval's ticket label. The interval stays; the two share the endpoint zero.
+    """
     lower, upper = domain_bounds(problem, formulation)
     floor = np.broadcast_to(problem.rules.holding_floor, problem.current.shape)
     exempt = np.broadcast_to(problem.rules.exemption_mask, problem.current.shape)
@@ -77,8 +83,16 @@ def compile_states(
             )
         if problem.trade_cost is not None and problem.trade_cost[i] > 0:
             branches = _cost_states(branches, current)
+        if problem.rules.position_cap is not None:
+            branches = _zero_states(branches, problem.rules.zero_tolerance)
         states.append(tuple(sorted(set(branches))))
     return tuple(states)
+
+
+def _zero_states(branches, zero_tolerance):
+    """Add the point zero of each interval that contains zero and positive weights."""
+    return branches + [TradeState(max(state.lower, 0.), max(state.lower, 0.), state.ticket)
+                       for state in branches if state.lower <= zero_tolerance < state.upper]
 
 
 def _cost_states(branches, current):
