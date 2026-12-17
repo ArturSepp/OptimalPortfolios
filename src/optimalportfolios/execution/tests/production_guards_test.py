@@ -5,15 +5,12 @@ import numpy as np
 import pytest
 
 from optimalportfolios.execution import schema as s
-from optimalportfolios.execution.lifecycle import ExactExecutionConfig
 from optimalportfolios.execution import production
 from optimalportfolios.execution.types import ExecutionResult
 from optimalportfolios.execution.tests.production_test import inputs
 
 
 @pytest.mark.parametrize('change, message', [
-    ({'exact_execution': ExactExecutionConfig(), 'expand_for_feasibility': False},
-     'operational MIQP'),
     ({'minimum_trade_score': .01}, 'own state search'),
     ({'expand_for_feasibility': False}, 'common feasibility'),
     ({'preparation_time_limit_s': float('nan')}, 'finite and positive'),

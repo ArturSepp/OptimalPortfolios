@@ -1,5 +1,14 @@
 # Changelog
 
+## [10.2.0] - 2026-12-17
+
+- Breaking removal of the operational MIQP: the module `execution.legacy_miqp`
+  with `solve_legacy_miqp_portfolio`, the configuration class
+  `ExactExecutionConfig`, and the `exact_execution` field of
+  `ExecutionPolicyConfig` and its subclasses. Passing `exact_execution=` now
+  raises `TypeError`; there is no alias. Release 10.1.0 is the last that ships
+  them. Exact, Ranked and Kernel Execution are unchanged.
+
 ## [10.1.0] - 2026-12-15
 
 - Support linear limits expressed as a fraction of invested holdings and a

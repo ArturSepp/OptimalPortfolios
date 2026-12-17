@@ -37,9 +37,9 @@ an intrinsic feasibility advantage over Exact.
 ## Relationship to operational execution
 
 Use **Ranked Execution** and **Exact Execution** for the matched methods.
-The [operational reference](execution.md) distinguishes the separate legacy
-operational MIQP, which has its own alpha, position-cap and repair-on-touch
-semantics. The old V1 projection and its fallback are retired from the current API.
+The separate operational MIQP, with its own alpha, position-cap and repair-on-touch
+semantics, is [removed](execution.md#removed-operational-miqp). The old V1 projection
+and its fallback are retired from the current API.
 Historical V1 comparisons remain reproducible in their original software cohort.
 
 A scientific comparison must fix the same objective, prepared domain, exemptions,
@@ -115,7 +115,6 @@ delivered free weights. Genuine hard conflicts return a recorded preparation fai
 | `expand_for_feasibility` | Must be enabled for common preparation. |
 | `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation` | Incompatible V1 search controls are rejected. |
 | `tre_weight_by_asset_class` | Must be neutral: Ranked minimises full-covariance risk to the raw model. |
-| `exact_execution` | Must be absent; operational MIQP remains a distinct method. |
 
 The existing ranked execution scope excludes inherited model turnover and tracking-error
 controls. Other hard rules outside the supported long-only funding, instrument and group
@@ -452,8 +451,8 @@ depend on the current checkout or a sibling development worktree.
 The production adapter resolves workbook inputs and prepares the common domain
 once. Exact Execution uses that Corridor domain first; Ranked is invoked lazily on the
 same prepared problem when the primary cannot supply an acceptable native
-candidate. This policy never invokes V1. Standalone Ranked and legacy operational
-MIQP retain their separate interfaces and acceptance behavior.
+candidate. This policy never invokes V1. Standalone Ranked retains its separate
+interface and acceptance behavior.
 
 The controls `primary_time_limit_s`, `primary_threads` and `primary_gap_rel`
 default to 10 seconds, one thread and 1e-4 respectively. The relative gap is

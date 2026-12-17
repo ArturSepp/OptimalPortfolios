@@ -23,7 +23,6 @@ The public engines use descriptive names and the same declared execution domain:
 | `optimalportfolios.execution.exact_execution` | Exact Execution: the matched mixed-integer formulation; a time-limited result need not be optimal. |
 | `optimalportfolios.execution.kernel_execution` | Kernel Execution: one pass of restricted mixed-integer problems guided by fractional ticket occupancy. |
 | `optimalportfolios.execution.policy` | Exact primary with independently audited Ranked fallback. |
-| `optimalportfolios.execution.legacy_miqp` | Older operational solver with its separate alpha, position and repair policy. |
 
 Shared lifecycle, preparation, domain, sizing and audit modules sit outside either
 engine. Native solver imports remain optional. Preparation can itself need a
@@ -243,7 +242,7 @@ signed orders against the cash change and both ticket subtotals against the audi
 | `solve_v2_execution_portfolio` | `solve_ranked_execution_portfolio` |
 | `wrapper_matched_execution` | `wrapper_execution_policy` |
 | `solve_matched_execution_portfolio` | `solve_execution_portfolio` |
-| `execution.MIQP.solve_exact_execution_portfolio` | `execution.legacy_miqp.solve_legacy_miqp_portfolio` |
+| `execution.MIQP.solve_exact_execution_portfolio` | None; see [removed operational MIQP](#removed-operational-miqp) |
 
 The V1 projection/search, guarded and branched entry points are retired. The former
 `solve_ranked_execution(ResolvedExecutionProblem)` is not silently repurposed.
@@ -258,7 +257,8 @@ comparing with this API. A namespace migration is not evidence of solver superio
 
 Rosaa workbook aliases can retain `ranked_v2` and `matched_miqp_v2` only with an
 explicit migration notice and unchanged routing. Old `exact` and `exact_soft`
-mean the legacy operational model, never the matched engine. Retired `ranked`
+selected the [removed operational MIQP](#removed-operational-miqp), never the
+matched engine. Retired `ranked`
 and `risk_budget_ranked` require an explicit replacement choice.
 
 ## Configuration and result fields
@@ -282,26 +282,30 @@ controls that would change its full-covariance objective or state search.
 
 `ExecutionOptimizationResult`: `weights`, `trade_table`, `outcome`.
 
-`ExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `exact_execution`, `add_mandatory_trades_to_max_trades`.
+`ExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`.
 
-`ExecutionLifecycleConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `exact_execution`, `add_mandatory_trades_to_max_trades`, `constraint_set`.
+`ExecutionLifecycleConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `constraint_set`.
 
-`RankedExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `exact_execution`, `add_mandatory_trades_to_max_trades`, `constraint_set`, `ranked_config`, `preparation_time_limit_s`, `preparation_solver`.
+`RankedExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `constraint_set`, `ranked_config`, `preparation_time_limit_s`, `preparation_solver`.
 
-`MatchedExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `exact_execution`, `add_mandatory_trades_to_max_trades`, `constraint_set`, `ranked_config`, `preparation_time_limit_s`, `preparation_solver`, `primary_time_limit_s`, `primary_threads`, `primary_gap_rel`.
+`MatchedExecutionPolicyConfig`: `small_trade_cutoff`, `small_trade_cutoff_by_asset_class`, `sell_down_dust_threshold`, `material_trade_threshold`, `max_trades`, `expand_for_feasibility`, `minimum_trade_score`, `sequential_greedy_selection`, `sign_directed_rescue`, `allow_corridor_relaxation`, `tre_weight_by_asset_class`, `use_weight_drift`, `mandatory_trades`, `output_by_ticker`, `instruction_correction_tolerance`, `add_mandatory_trades_to_max_trades`, `constraint_set`, `ranked_config`, `preparation_time_limit_s`, `preparation_solver`, `primary_time_limit_s`, `primary_threads`, `primary_gap_rel`.
 
 `MandatoryTrades`: `hard_sell`, `hard_buy_min`, `hard_max`, `hard_target`.
 
 <a id="production-preparation-and-operational-exact-controls"></a>
+<a id="legacy-operational-model"></a>
 
-## Legacy operational model
+## Removed operational MIQP
 
-`ExactExecutionConfig` and `solve_legacy_miqp_portfolio` belong only to
-`optimalportfolios.execution.legacy_miqp`. Its optional alpha term, position cap,
-repair-on-touch rules and soft sub-asset penalties are distinct from matched
-Exact Execution. Naming changes do not substitute its objective or constraint policy.
+The operational MIQP is removed: the module `optimalportfolios.execution.legacy_miqp`
+with `solve_legacy_miqp_portfolio`, its configuration class `ExactExecutionConfig`,
+and the `exact_execution` field of `ExecutionPolicyConfig` and its subclasses.
+Release 10.1.0 is the last release that ships them. Passing `exact_execution=`
+now raises `TypeError`; there is no alias.
 
-`ExactExecutionConfig`: `max_positions`, `repair_on_touch`, `alpha_tradeoff`, `solver`, `relative_gap_tolerance`, `absolute_gap_tolerance`, `max_branches`, `max_solve_seconds`, `accept_audited_incumbent`, `seed`, `sub_asset_class_penalty`, `constraint_set`.
+Exact, Ranked and Kernel Execution do not reproduce that model. They have no
+holdings-count cap, alpha term, repair-on-touch rule or soft sub-asset-class
+penalty. A caller that needs those semantics stays on release 10.1.0 or earlier.
 
 <a id="see-also"></a>
 

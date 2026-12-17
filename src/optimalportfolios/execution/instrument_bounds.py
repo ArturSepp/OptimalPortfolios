@@ -7,7 +7,7 @@ from optimalportfolios.optimization import Constraints, OptimizationOutcome
 from optimalportfolios.execution.schema import (
     BASE_WEIGHT,
     CUTOFF_SELL_DOWN,
-    # Explicit re-exports for operational MIQP consumers.
+    # Explicit re-exports retained for downstream consumers of this module.
     CUTOFF_SELL_DOWN_DUST_ROUNDED as CUTOFF_SELL_DOWN_DUST_ROUNDED,
     CUTOFF_SELL_DOWN_RETAINED_FRACTION as CUTOFF_SELL_DOWN_RETAINED_FRACTION,
     CUTOFF_SELL_DOWN_RETENTION as CUTOFF_SELL_DOWN_RETENTION,

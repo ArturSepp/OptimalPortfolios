@@ -4,14 +4,11 @@ import pandas as pd
 import pytest
 
 
-from optimalportfolios.execution.legacy_miqp.solver import (
-    _prepare_exact_problem,
-)
 from optimalportfolios.execution.lifecycle import (
     BASE_WEIGHT, CUTOFF_SELL_DOWN, CURRENT_WEIGHT,
     MANDATORY_TRADE, MODEL_ENTRY, MODEL_EXIT, POLICY_MIN_WEIGHT,
     POLICY_MAX_WEIGHT, POLICY_TARGET_WEIGHT, RAW_MODEL_WEIGHT, RULE4_TRADE,
-    SELECTED_TRADE, ExactExecutionConfig, ExecutionPolicyConfig,
+    SELECTED_TRADE, ExecutionPolicyConfig,
     MandatoryTrades, build_execution_target, score_execution_trades,
 )
 
@@ -107,23 +104,3 @@ def test_real_small_model_allocation_and_explicit_small_instruction_survive():
     assert instructed.at['Dust', POLICY_MAX_WEIGHT] == 5e-7
     assert instructed.at['Dust', BASE_WEIGHT] == 5e-7
     assert instructed.at['Dust', MANDATORY_TRADE]
-
-
-
-
-def test_exact_policy_does_not_admit_unheld_model_dust():
-    """Exact support excludes dust but retains a tiny actual holding."""
-    config = ExecutionPolicyConfig(
-        tre_weight_by_asset_class={key: 1.0 for key in ASSET_CLASSES},
-        small_trade_cutoff_by_asset_class={
-            key: 0.0049 if key in ('Equity', 'Alternatives') else 0.0
-            for key in ASSET_CLASSES},
-        max_trades=2, exact_execution=ExactExecutionConfig(max_positions=2),
-    )
-    for current_dust, expected_frozen in [(0.0, True), (4e-7, False)]:
-        target, classes, _ = _target(4e-7, current_dust=current_dust, config=config)
-        table = _score(target, classes, config)
-        problem = _prepare_exact_problem(table, config)
-        assert ('Dust' in problem.index[problem.frozen]) == expected_frozen
-
-
