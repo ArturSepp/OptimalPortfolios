@@ -54,7 +54,7 @@ and supply a valid MOSEK licence. The [prepared-input reference](execution_v2.md
 describes the qualified CVXPY adapter.
 
 ```console
-python -m pip install "optimalportfolios[exact]" "cvxpy==1.9.2"
+python -m pip install "optimalportfolios[exact]" "cvxpy==1.9.4"
 python -m examples.execution.compare_methods --native
 python -m examples.execution.compare_methods --native --tickets 2
 python -m examples.execution.compare_methods --native --cost 0.0005

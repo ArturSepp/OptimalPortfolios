@@ -17,6 +17,13 @@ _GROUP_REPAIR_SECONDS = 2.0
 # the same group inequalities in units giving the MOSEK row error in bp, with
 # the identical mathematical endpoints, guard and original-unit audit.
 _SCIP_DEFAULT_FEASIBILITY_TOLERANCE = 1e-6
+# The native adapter reads CVXPY's canonical MOSEK interface and calls the MOSEK
+# 11.2 API, so it runs only on qualified releases. A CVXPY release qualifies when
+# it builds native tasks and inverse maps identical to those of 1.9.2 and the
+# native execution tests pass with MOSEK. `.github/scripts/check_native_solver_lock.py`
+# fails a pull request whose uv.lock pins any other release.
+QUALIFIED_CVXPY = ("1.9.2", "1.9.4")
+QUALIFIED_MOSEK_API = (11, 2)
 
 
 def invert_native(model, chain, inverse, native_x, native_objective):
@@ -69,9 +76,12 @@ def native_mosek(problem, model, initial, deadline, threads, gap_rel, retain):
     import mosek
     from cvxpy.reductions.solvers.conic_solvers.mosek_conif import MOSEK
 
-    if cp.__version__ != "1.9.2":
-        raise RuntimeError("Native start adapter requires qualified CVXPY 1.9.2")
-    if mosek.Env.getversion()[:2] != (11, 2):
+    if cp.__version__ not in QUALIFIED_CVXPY:
+        raise RuntimeError(
+            f"Native start adapter requires a qualified CVXPY ({', '.join(QUALIFIED_CVXPY)}),"
+            f" found {cp.__version__}"
+        )
+    if tuple(mosek.Env.getversion()[:2]) != QUALIFIED_MOSEK_API:
         raise RuntimeError("Native start adapter requires the MOSEK 11.2 API")
     tick = perf_counter()
     data, chain, inverse = model.optimisation.get_problem_data("MOSEK")

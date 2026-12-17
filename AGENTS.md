@@ -149,6 +149,15 @@ what the new release reports). Note what this does *not* fix: `pip-audit`'s advi
 remote and updates continuously, so the audit's answer is expected to change on its own — that is
 the point of running it daily. The pin fixes the scanner, not the verdict.
 
+CVXPY and MOSEK carry a second contract. The native Exact adapter reads CVXPY's canonical MOSEK
+interface, so it runs only on the releases in `QUALIFIED_CVXPY` and `QUALIFIED_MOSEK_API` in
+`execution/exact_execution.py`; on any other, Exact and Kernel report `solver_error` and the policy
+falls back to Ranked. CI has no MOSEK licence, so those tests skip, and the only CI signal is
+`.github/scripts/check_native_solver_lock.py` in the Static workflow, which fails a pull request
+whose `uv.lock` pins another release. A Dependabot update of either is therefore a qualification:
+compare the native MOSEK tasks and inverse maps with a qualified release and run the execution
+tests with MOSEK before widening the constants.
+
 *Note: Terminal execution should be compatible with Windows PowerShell within PyCharm.*
 
 Optional extras: `riskbudget`, `exact`, `data`, `reports`, `docs`; contributor tests use the PEP 735 `test` dependency group. The runtime integration extras are `data` and `reports`, while `docs` is a contributor toolchain. A convenience `jupyter` extra was removed because the package imports none of its dependencies; the repository-only Colab quickstart uses the hosted runtime and is mechanically checked against the Python example. The package requires Python 3.11.5 or later. `ci.yml` runs 3.11 – 3.14 with the `test` group, which must be green: no test may need data, network or a Bloomberg terminal. It runs on `ubuntu-latest`, `windows-latest` and `macos-latest`, including Windows/Python 3.14 for the base package, so a fix that only holds on POSIX paths or POSIX line endings fails the matrix. CI installs with `uv`, which supplies the interpreter as well, so there is no `setup-python` step; `.python-version` is gitignored, so every job states its Python version explicitly rather than inheriting one from the tree. Pinning lives in `uv.lock` and nowhere else — `constraints.txt` is gone, and the release step that regenerated it is now `uv lock`. All twelve push and pull-request cells sync `--locked`, which also fails if `uv.lock` has drifted from `pyproject.toml`, so a dependency edit cannot land without a re-lock and an upstream release cannot make an unrelated commit fail. The workflow also runs daily with `--upgrade` on the same matrix; that scheduled run is named `Dependency compatibility (live resolution)` and keeps the matrix honest about what a user installing today actually gets. There is no separate `core-install` job: the `test` group is only pytest and pytest-cov over the core tree, so the twelve test cells already run that suite without optional extras. On Python 3.12, all three operating systems additionally ask the import system to prove that every `banned-module-level-imports` name is absent; this preserves the platform-specific dependency guarantee without running the complete suite twice.

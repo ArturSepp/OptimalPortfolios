@@ -376,7 +376,7 @@ For Exact and Kernel use the `exact` extra, the qualified CVXPY adapter and a va
 MOSEK licence. In the same source environment run the following.
 
 ```console
-python -m pip install -e ".[exact]" "cvxpy==1.9.2"
+python -m pip install -e ".[exact]" "cvxpy==1.9.4"
 python -m examples.execution.compare_methods --native --seconds 10
 python -m examples.execution.compare_methods --native --tickets 2
 python -m examples.execution.compare_methods --native --cost 0.0005
