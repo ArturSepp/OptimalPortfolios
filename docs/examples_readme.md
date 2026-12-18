@@ -150,7 +150,7 @@ scenario; it does not execute every branch of a `Locals` enum.
 ### Unattended execution lanes
 
 The [classifier and runner](../.github/scripts/run_examples.py) derives lanes from Python imports.
-Its current inventory is **37 offline, 11 composed, 31 network, 79 unattended examples**. The **6 local-data workflows** ending in
+Its current inventory is **38 offline, 11 composed, 31 network, 80 unattended examples**. The **6 local-data workflows** ending in
 `*_local.py` are excluded; this manual category also includes the optional skfolio bridge
 using the packaged fixture. Each catalogue row below states the classification.
 
@@ -267,7 +267,7 @@ The examples and their tests stay outside the wheel.
 ## `execution/` — audited portfolio execution
 
 Work through the [execution examples guide](execution_examples.md) in order.
-All five default commands use synthetic inputs and run without a commercial licence.
+All six default commands use synthetic inputs and run without a commercial licence.
 
 | Source | Lane | Purpose and prerequisites |
 |---|---|---|
@@ -276,6 +276,7 @@ All five default commands use synthetic inputs and run without a commercial lice
 | [Seven-asset problem](../examples/execution/portfolio_problem.py) | Offline | Inspect model weights, annual risk, bounds, overlapping groups and legal trade sizes. |
 | [Exact-primary policy](../examples/execution/policy.py) | Offline | Inspect the actual engine, fallback reason, audited trades and model gaps. Ranked takes over if Exact fails its acceptance checks. |
 | [Matched method comparison](../examples/execution/compare_methods.py) | Offline | Compare ticket or cost settings with Ranked. Optional `--native` requires licensed MOSEK for Exact and Kernel. |
+| [Position cap comparison](../examples/execution/position_cap.py) | Offline | Solve one book without a cap and under tighter caps on the number of holdings. Optional `--native` requires licensed MOSEK for Exact and Kernel. |
 
 ## `integrations/` — optional portfolio bridges
 

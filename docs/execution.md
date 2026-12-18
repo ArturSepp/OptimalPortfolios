@@ -221,6 +221,10 @@ existing rescue search can find some. Its sizing graph contains the row, and the
 common audit rejects any delivery above the cap. The cap is qualified for the
 `CORRIDOR` domain only; `FULL` with a cap is rejected.
 
+The [position-cap example](../examples/execution/position_cap.py) solves one book
+without a cap and under tighter caps, and its
+[guide](execution_examples.md#compare-position-caps) explains the results.
+
 ### Optional execution scores and search deadline
 
 The prepared problem accepts `weight_score` and `trade_cost`, both aligned to

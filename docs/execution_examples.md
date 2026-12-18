@@ -3,7 +3,8 @@ myst:
   html_meta:
     description: >-
       Run synthetic execution examples: Exact primary with audited Ranked fallback,
-      coordinated trades, and matched Exact, Ranked and Kernel comparisons with costs.
+      coordinated trades, matched Exact, Ranked and Kernel comparisons with costs,
+      and a comparison of position caps.
 ---
 
 # Execution examples: Exact, Ranked and Kernel
@@ -17,7 +18,7 @@ The [execution tutorial](https://github.com/ArturSepp/OptimalPortfolios/tree/mai
 starts with a sale and a purchase. It then follows a compulsory exit from the original
 holdings to the final order list. Use it for the complete input dictionary, printed results
 and runnable Python. This page connects each example to the OP API and explains how to
-interpret comparisons. All five examples run on synthetic data.
+interpret comparisons. All six examples run on synthetic data.
 
 These are teaching examples of the methods in
 [Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159).
@@ -29,7 +30,7 @@ establish a performance ranking.
 
 Use the repository root as the working directory and follow the
 [installation guide](installation.md) for a matching OP environment. The example
-scripts live in the source checkout, outside the wheel. Run the five commands in order.
+scripts live in the source checkout, outside the wheel. Run the six commands in order.
 
 | Example | Question it answers |
 |---|---|
@@ -38,6 +39,7 @@ scripts live in the source checkout, outside the wheel. Run the five commands in
 | [`portfolio_problem.py`](../examples/execution/portfolio_problem.py) | Which final weights, group exposures and ticket sizes can the solver consider? |
 | [`policy.py`](../examples/execution/policy.py) | Did Exact pass its acceptance checks or did Ranked take over? |
 | [`compare_methods.py`](../examples/execution/compare_methods.py) | How do searches compare with the same inputs, objective and constraints? |
+| [`position_cap.py`](../examples/execution/position_cap.py) | What does a cap on the number of holdings cost, and when can no engine meet it? |
 
 ```console
 python -m examples.execution.coordinated_trades
@@ -45,6 +47,7 @@ python -m examples.execution.trade_list
 python -m examples.execution.portfolio_problem
 python -m examples.execution.policy
 python -m examples.execution.compare_methods
+python -m examples.execution.position_cap
 ```
 
 These commands print tables and write no files. The default comparison runs Ranked
@@ -169,6 +172,30 @@ room. With one ticket, holding is the only feasible action. With two, the sale f
 The script checks this funding argument independently and asserts the delivered trade counts
 and weights. This illustrates why ticket-by-ticket greedy reasoning can miss feasible switches;
 it does not claim that Ranked finds every combination.
+
+## Compare position caps
+
+`position_cap.py` applies `apply_position_cap` to one prepared book for each cap, as
+the production functions do after common preparation. It reports holdings, the names
+entered and exited, tickets and annual tracking error for each cap and engine, then
+the final weights side by side. Seven holdings and a model entry give these results.
+
+| Cap | Holdings | Entry | Exit | Annual TE (bp) |
+|---|---|---|---|---|
+| None | 8 | Infrastructure | none | 30.29 |
+| 8 | 8 | Infrastructure | none | 30.29 |
+| 7 | 7 | Infrastructure | Small_Cap | 33.58 |
+| 6 | 6 | none | Small_Cap | 85.66 |
+| 5 | no delivery | | | |
+| 3 | not solved, fails the capacity check | | | |
+
+Before each solve the example restates the production capacity check: with `n`
+holdings, cap `P`, `B` optional tickets and `X_m` and `X_o` held names with a zero
+state, a cap is unreachable when `n - P > X_m + min(B, X_o)`. The check is necessary,
+not sufficient. Cap five passes it, but funding excludes every portfolio, so each
+engine reports no delivery. A run with `--native` requires native evidence for each
+Exact and Kernel result. A native solve that ran and found nothing counts as complete,
+and a backend failure does not.
 
 ## Further reading
 

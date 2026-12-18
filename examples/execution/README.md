@@ -393,6 +393,44 @@ statuses and bucket counts alongside the audit. A later Kernel bucket can report
 `unknown` while the method retains an earlier audited candidate. This gives no
 certificate for that bucket. Elapsed times are illustrative.
 
+## 6. Cap the number of holdings
+
+[position_cap.py](position_cap.py) solves one book without a cap and under tighter
+caps on the number of noncash holdings. The book holds seven names and the model adds
+an eighth, Infrastructure. Each cap is applied to the same prepared problem with
+`apply_position_cap`. The default runs Ranked with core OP; `--native` adds Exact and
+Kernel with a licensed backend.
+
+```console
+python -m examples.execution.position_cap
+python -m examples.execution.position_cap --native
+python -m examples.execution.position_cap --caps 7 6
+```
+
+| Cap | Holdings | Entry | Exit | Annual TE (bp) |
+|---|---|---|---|---|
+| None | 8 | Infrastructure | none | 30.29 |
+| 8 | 8 | Infrastructure | none | 30.29 |
+| 7 | 7 | Infrastructure | Small_Cap | 33.58 |
+| 6 | 6 | none | Small_Cap | 85.66 |
+| 5 | no delivery | | | |
+| 3 | not solved, fails the capacity check | | | |
+
+A cap of eight does not bind. Seven makes room for the entry by selling Small_Cap to
+zero. Only the cap opens that exit: Small_Cap's corridor runs from 2% to 5%. Six
+forces the exit without the entry. Cash rises to 9% instead of buying Infrastructure,
+so tracking error more than doubles. Five passes the capacity check,
+n − P = 2 ≤ X_m + min(B, X_o) = 3, yet no funded portfolio exists. Any two exits free
+at least 13% of NAV, while the remaining ticket and the cash band absorb at most 5%.
+Every engine reports no delivery, and a production call would fail closed. Three fails
+the check, 4 > 3, so the production functions raise before any solve and the example
+skips it. With `--native`, Exact and Kernel deliver the same portfolios as Ranked.
+
+In production set `position_cap` on the policy configuration rather than calling
+`apply_position_cap` yourself. `build_execution_target` then also leaves a new model
+entry optional instead of adding it to the base. See
+[the position cap](../../docs/execution.md#optional-position-cap).
+
 For the next step see the [package guide](../../docs/execution_examples.md),
 [prepared problem reference](../../docs/execution_v2.md) and
 [public paper and replication](https://doi.org/10.5281/zenodo.24354159).

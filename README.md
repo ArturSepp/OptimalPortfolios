@@ -366,7 +366,7 @@ python -m examples.oss_portfolio_pipeline.run_local
 Start with the [execution tutorial](examples/execution/README.md). See why a sale and
 purchase need two tickets, then build an order list from current holdings, model weights
 and instructions. Change a single ticket setting to see how a compulsory sale affects
-cash and tracking error. All five examples use synthetic data and print their results.
+cash and tracking error. All six examples use synthetic data and print their results.
 
 ```console
 python -m examples.execution.coordinated_trades
@@ -374,6 +374,7 @@ python -m examples.execution.trade_list
 python -m examples.execution.portfolio_problem
 python -m examples.execution.policy
 python -m examples.execution.compare_methods
+python -m examples.execution.position_cap
 ```
 
 The [execution examples guide](docs/execution_examples.md) connects these tasks to
