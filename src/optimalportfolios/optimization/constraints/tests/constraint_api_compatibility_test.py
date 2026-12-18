@@ -80,6 +80,7 @@ EXPECTED_CONSTRAINT_FIELDS = (
     ('style_deviation_constraints', None),
     ('benchmark_beta_constraint', None),
     ('linear_constraints', None),
+    ('volatility_covar', None),
 )
 
 EXPECTED_METHOD_PARAMETERS = {

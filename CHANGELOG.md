@@ -7,6 +7,13 @@
   Ranked by default and Exact and Kernel with `--native`, and restates the
   production capacity check before each solve.
 
+## [10.3.0] - 2026-12-18
+
+- Add optional `Constraints.volatility_covar` and dated `volatility_covar_dict`
+  in rolling alpha-over-TRE. Only the hard portfolio volatility ceiling and its
+  residual use this covariance. Objectives, tracking error and supplied benchmark
+  beta loadings are unchanged. Omitting it retains the single-model behaviour.
+
 ## [10.2.0] - 2026-12-18
 
 - Breaking removal of the operational MIQP: the module `execution.legacy_miqp`

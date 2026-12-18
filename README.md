@@ -522,7 +522,7 @@ If you use optimalportfolios in your research, please cite it as:
   author={Sepp, Artur},
   title={optimalportfolios: point-in-time multi-asset portfolio construction and rolling backtesting in Python},
   year={2026},
-  version={10.2.0},
+  version={10.3.0},
   url={https://github.com/ArturSepp/OptimalPortfolios}
 }
 ```

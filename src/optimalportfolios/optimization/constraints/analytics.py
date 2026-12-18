@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any, Iterator, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
+from optimalportfolios.optimization.covar_factorization import factorize_covariance
+
 if TYPE_CHECKING:
     from optimalportfolios.optimization.constraints.core import Constraints
     from optimalportfolios.optimization.covar_factorization import CovarianceFactorization
@@ -118,6 +120,21 @@ def _resolve_asset_index(
     if n_assets is None:
         return None
     return pd.RangeIndex(n_assets)
+
+
+def _volatility_factor(constraints: Constraints, size: int) -> CovarianceFactorization:
+    """Align and stabilise the optional cap model identically in CVX and diagnostics."""
+    frame = constraints.volatility_covar
+    index = _resolve_asset_index(constraints)
+    if index is None:
+        index = frame.index
+    if (len(index) != size or not frame.index.is_unique or not frame.columns.is_unique
+            or not index.isin(frame.index).all() or not index.isin(frame.columns).all()):
+        raise ValueError("volatility_covar must cover every solver asset exactly once")
+    values = frame.loc[index, index].to_numpy(dtype=float)
+    if not np.allclose(values, values.T, atol=1e-12, rtol=1e-10):
+        raise ValueError("volatility_covar must be symmetric and finite")
+    return factorize_covariance(values)
 
 
 def _optional_series_to_array(
@@ -660,8 +677,12 @@ def evaluate_constraint_residuals(
             for name, loading, lower, upper in block.iter_bounds():
                 add('linear', name, float(loading.to_numpy() @ w), lower=lower, upper=upper)
 
-    if risk_covar is not None:
-        portfolio_var = max(float(w @ risk_covar @ w), 0.0)
+    vol_covar = risk_covar
+    if (constraints.volatility_covar is not None
+            and constraints.max_target_portfolio_vol_an is not None):
+        vol_covar = _volatility_factor(constraints, len(w)).covar
+    if vol_covar is not None:
+        portfolio_var = max(float(w @ vol_covar @ w), 0.0)
         portfolio_vol = float(np.sqrt(portfolio_var))
         if constraints.max_target_portfolio_vol_an is not None:
             add('portfolio_volatility', 'maximum', portfolio_vol,

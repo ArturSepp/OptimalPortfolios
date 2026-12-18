@@ -59,7 +59,10 @@ def rolling_maximise_alpha_over_tre(prices: pd.DataFrame,
                                     covar_dict: Dict[pd.Timestamp, pd.DataFrame],
                                     rebalancing_indicators: pd.DataFrame = None,
                                     optimiser_config: OptimiserConfig = OptimiserConfig(),
-                                    benchmark_beta_loadings: Optional[pd.DataFrame] = None
+                                    benchmark_beta_loadings: Optional[pd.DataFrame] = None,
+                                    volatility_covar_dict: Optional[
+                                        Dict[pd.Timestamp, pd.DataFrame]
+                                    ] = None,
                                     ) -> pd.DataFrame:
     """
     Compute rolling alpha-maximising portfolios with tracking error control.
@@ -80,6 +83,8 @@ def rolling_maximise_alpha_over_tre(prices: pd.DataFrame,
             ``constraints.benchmark_beta_constraint`` — beta(w) = loadings @ w
             at each date. Required when that constraint is set; aligned to
             ``covar_dict`` dates with as-of lookback.
+        volatility_covar_dict: Optional dated covariance overrides for the absolute
+            volatility cap only. Each rebalance requires an exact date match.
 
     Returns:
         DataFrame of portfolio weights.
@@ -130,6 +135,11 @@ def rolling_maximise_alpha_over_tre(prices: pd.DataFrame,
                 .with_loadings(benchmark_beta_loadings.loc[date, :].dropna()))
         else:
             constraints_t = constraints
+        if volatility_covar_dict is not None:
+            matrix = volatility_covar_dict.get(date)
+            if not isinstance(matrix, pd.DataFrame):
+                raise ValueError(f"Missing volatility_covar for {date}")
+            constraints_t = constraints_t.copy(volatility_covar=matrix)
         weights_, _ = wrapper_maximise_alpha_over_tre(
             pd_covar=pd_covar,
             alphas=alphas_t,

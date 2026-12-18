@@ -125,6 +125,8 @@ class Constraints:
         style_deviation_constraints: Benchmark-relative limits on style loadings.
         benchmark_beta_constraint: Benchmark-beta range with supplied beta loadings.
         linear_constraints: Named signed loading rows with lower and upper bounds.
+        volatility_covar: Optional labelled covariance for the absolute volatility
+            cap only. The objective and all tracking errors retain their own covariance.
     """
     # Feature detection for consumers with older wheels that accepted the
     # cap but did not compile it in utility mode. Not a constructor field.
@@ -153,6 +155,7 @@ class Constraints:
     style_deviation_constraints: Optional[BenchmarkDeviationConstraints] = None
     benchmark_beta_constraint: Optional[BenchmarkBetaConstraint] = None
     linear_constraints: Optional[LinearConstraints] = None
+    volatility_covar: Optional[pd.DataFrame] = None
 
     def __post_init__(self):
         """Check selected instrument-box and group-reachability conditions.

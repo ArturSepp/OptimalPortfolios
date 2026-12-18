@@ -822,6 +822,7 @@
         "target_return",
         "asset_returns",
         "max_target_portfolio_vol_an",
+        "volatility_covar",
         "constraint_enforcement_type",
         "tre_utility_weight",
         "turnover_utility_weight",

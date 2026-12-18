@@ -361,3 +361,49 @@ def test_utility_risk_limits_bind_and_reject_breaches(factorize: bool) -> None:
         weights=np.array([.4, .6, 0.]), constraints=spec, covar=covar)
     assert {r.constraint_type for r in bad if r.hard and not r.passed} == {
         "portfolio_volatility", "benchmark_beta"}
+
+
+def test_split_covariance_rolling_and_residuals():
+    """Only the absolute cap sees the second model; both axes follow solver order."""
+    from optimalportfolios.optimization.constraints.analytics import evaluate_constraint_residuals
+    from optimalportfolios.optimization.taa.maximise_alpha_over_tre import (
+        rolling_maximise_alpha_over_tre,
+    )
+
+    idx = pd.date_range("2020-01-31", periods=2, freq="ME")
+    names = ["risk", "cash"]
+    prices = pd.DataFrame(1., index=idx, columns=names)
+    bench = pd.Series([0., 1.], index=names)
+    fast = pd.DataFrame(np.diag([.01, .0001]), index=names, columns=names)
+    slow = fast.copy()
+    slow.loc["risk", "risk"] = .04
+    spec = Constraints(max_target_portfolio_vol_an=.06, tracking_err_vol_constraint=.055)
+    kwargs = dict(prices=prices, alphas=prices * [1., 0.], constraints=spec,
+                  benchmark_weights=bench, covar_dict=dict.fromkeys(idx, fast))
+    default = rolling_maximise_alpha_over_tre(**kwargs)
+    split = rolling_maximise_alpha_over_tre(
+        **kwargs, volatility_covar_dict={idx[0]: fast, idx[1]: slow.iloc[::-1]})
+    assert split.iloc[0, 0] == pytest.approx(default.iloc[0, 0], abs=1.e-6)
+    assert .54 < default.iloc[1, 0] < .55
+    assert .29 < split.iloc[1, 0] < .30
+    dated = spec.copy(benchmark_weights=bench, volatility_covar=slow)
+    rows = evaluate_constraint_residuals([.4, .6], dated, covar=fast.to_numpy())
+    assert [row.constraint_type for row in rows if not row.passed] == ["portfolio_volatility"]
+    with pytest.raises(ValueError, match="2020-02-29"):
+        rolling_maximise_alpha_over_tre(**kwargs, volatility_covar_dict={idx[0]: fast})
+    with pytest.raises(ValueError, match="volatility_covar"):
+        rolling_maximise_alpha_over_tre(**kwargs, volatility_covar_dict={idx[0]: fast.iloc[:1]})
+
+
+def test_split_covariance_standalone_and_bad_inputs():
+    """An unlabelled vector follows the supplied matrix order; malformed risk fails closed."""
+    from optimalportfolios.optimization.constraints.analytics import evaluate_constraint_residuals
+
+    frame = pd.DataFrame(COVAR, index=TICKERS, columns=TICKERS)
+    spec = Constraints(max_target_portfolio_vol_an=.15, volatility_covar=frame)
+    rows = evaluate_constraint_residuals([1., 0., 0.], spec)
+    assert [r.actual for r in rows if not r.passed] == pytest.approx([.20])
+    asymmetric = frame.copy()
+    asymmetric.iloc[0, 1] = .2
+    with pytest.raises(ValueError, match="symmetric"):
+        evaluate_constraint_residuals([1., 0., 0.], spec.copy(volatility_covar=asymmetric))

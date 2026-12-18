@@ -19,6 +19,7 @@ from cvxpy.atoms.affine.add_expr import AddExpression
 from cvxpy.atoms.affine.wraps import psd_wrap
 from cvxpy.constraints.nonpos import Inequality
 
+from optimalportfolios.optimization.constraints.analytics import _volatility_factor
 from optimalportfolios.optimization.constraints.expressions import (
     _cvx_factor_risk,
     add_term_to_objective_function,
@@ -146,6 +147,8 @@ def _set_cvx_portfolio_volatility_constraints(
     """Compile the optional portfolio-volatility upper bound."""
     if constraint_spec.max_target_portfolio_vol_an is None:
         return []
+    if constraint_spec.volatility_covar is not None:
+        covar_factorization = _volatility_factor(constraint_spec, w.size)
     if covar_factorization is not None:
         portfolio_risk = _cvx_factor_risk(w, covar_factorization)
         return [cvx.norm(portfolio_risk, 2)

@@ -77,6 +77,15 @@ Despite its historical `_an` suffix, `max_target_portfolio_vol_an` does not annu
 covariance or the limit. If the covariance is annualized, supply an annualized limit; if it is
 monthly, supply a monthly limit.
 
+By default CVXPY uses the objective covariance for absolute volatility too.
+To measure only the hard ceiling on a second model, supply a labelled
+`Constraints.volatility_covar` for a single solve, or pass `volatility_covar_dict`
+to `rolling_maximise_alpha_over_tre`. The dated input overrides the static one.
+Every decision requires its own matrix covering the solver assets. The cap and
+its post-solve check use the same covariance factorization policy. Total and
+group tracking errors still use the objective covariance. Benchmark beta is
+linear: supply loadings from the intended constraint model separately.
+
 Use one identical asset order for vectors and covariance rows/columns. Inputs are point-in-time:
 the current holdings, benchmark, covariance and beta loadings must be available at the decision
 date. The constraint compiler itself does not estimate data or apply a trading lag. Reporting
@@ -119,6 +128,7 @@ limit.
 | `min_exposure`, `max_exposure` | Lower and upper bounds on signed net exposure |
 | `target_return` | Expected-return floor; requires `asset_returns` |
 | `max_target_portfolio_vol_an` | Volatility ceiling; requires covariance or factorization |
+| `volatility_covar` | Optional labelled covariance for the CVXPY absolute volatility ceiling and its residual only |
 | `tracking_err_vol_constraint` | Total active-risk ceiling; requires benchmark and covariance |
 | `turnover_constraint` | Full L1 trading budget; requires `weights_0`; `turnover_costs` optional |
 | `group_lower_upper_constraints` | Linear allocation bounds on group/factor loadings |
