@@ -17,6 +17,17 @@ class TradeState:
     ticket: bool
 
 
+def held_state(state, zero_tolerance):
+    """Label a state held when its upper endpoint exceeds the zero convention.
+
+    The label is exact for the point zero. An interval containing zero and
+    positive weights is labelled held, so a count of labels never falls below
+    the audited count of holdings. Under a position cap the compiler gives each
+    such interval a separate zero state, so a sale to zero leaves the count.
+    """
+    return state.upper > zero_tolerance
+
+
 def domain_bounds(problem, formulation="CORRIDOR"):
     """Select an explicitly supplied domain, without deriving or widening corridors."""
     if formulation == "CORRIDOR":
@@ -41,7 +52,12 @@ def floor_intervals(lower, upper, floor):
 def compile_states(
     problem: ExecutionProblem, formulation: str = "CORRIDOR"
 ) -> tuple[tuple[TradeState, ...], ...]:
-    """Return mutually exclusive endpoint intervals, counting instruments once."""
+    """Return mutually exclusive endpoint intervals, counting instruments once.
+
+    Under a position cap each noncash interval that contains zero and positive
+    weights is accompanied by the point zero as a state of its own, with the
+    interval's ticket label. The interval stays; the two share the endpoint zero.
+    """
     lower, upper = domain_bounds(problem, formulation)
     floor = np.broadcast_to(problem.rules.holding_floor, problem.current.shape)
     exempt = np.broadcast_to(problem.rules.exemption_mask, problem.current.shape)
@@ -67,8 +83,16 @@ def compile_states(
             )
         if problem.trade_cost is not None and problem.trade_cost[i] > 0:
             branches = _cost_states(branches, current)
+        if problem.rules.position_cap is not None:
+            branches = _zero_states(branches, problem.rules.zero_tolerance)
         states.append(tuple(sorted(set(branches))))
     return tuple(states)
+
+
+def _zero_states(branches, zero_tolerance):
+    """Add the point zero of each interval that contains zero and positive weights."""
+    return branches + [TradeState(max(state.lower, 0.), max(state.lower, 0.), state.ticket)
+                       for state in branches if state.lower <= zero_tolerance < state.upper]
 
 
 def _cost_states(branches, current):
@@ -101,6 +125,7 @@ def audit_execution(
     delta = np.abs(w - problem.current)
     traded = noncash & (delta > rules.zero_tolerance)
     optional = traded & ~problem.mandatory
+    held = noncash & (w > rules.zero_tolerance)
     residuals = dict(
         bounds=max(0.0, float(np.max(lo - w)), float(np.max(w - hi))),
         groups=max(
@@ -124,10 +149,13 @@ def audit_execution(
         and np.sum(optional) > rules.discretionary_allowance
     ):
         violations.append("discretionary_allowance")
+    if rules.position_cap is not None and np.sum(held) > rules.position_cap:
+        violations.append("position_cap")
     return dict(
         passed=not violations,
         violations=violations,
         residuals=residuals,
+        holdings=int(held.sum()),
         tickets=int(traded.sum()),
         mandatory_tickets=int((traded & problem.mandatory).sum()),
         discretionary_tickets=int(optional.sum()),
@@ -201,6 +229,7 @@ def result(problem, weights, status, diagnostics, formulation="CORRIDOR"):
         M=problem.mandatory_count,
         K=problem.rules.ticket_cap,
         b=problem.rules.discretionary_allowance,
+        P=problem.rules.position_cap,
         candidate_instruments=candidates,
         group_feasibility=dict(
             native_policy="original_limits_plus_audit_tolerance",

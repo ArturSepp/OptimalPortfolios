@@ -15,6 +15,7 @@
         "compute_perspective_lower_bound",
         "from_resolved_problem",
         "prepare_common_execution",
+        "apply_position_cap",
         "RankedExecutionPolicyConfig",
         "resolve_production_problem",
         "solve_ranked_execution_portfolio",
@@ -75,7 +76,8 @@
           "exemption_mask",
           "discretionary_allowance",
           "zero_tolerance",
-          "audit_tolerance"
+          "audit_tolerance",
+          "position_cap"
         ],
         "RankedConfig": [
           "drop",
@@ -110,6 +112,7 @@
           "output_by_ticker",
           "instruction_correction_tolerance",
           "add_mandatory_trades_to_max_trades",
+          "position_cap",
           "constraint_set",
           "ranked_config",
           "preparation_time_limit_s",
@@ -132,6 +135,7 @@
           "output_by_ticker",
           "instruction_correction_tolerance",
           "add_mandatory_trades_to_max_trades",
+          "position_cap",
           "constraint_set",
           "ranked_config",
           "preparation_time_limit_s",
@@ -156,7 +160,8 @@
           "mandatory_trades",
           "output_by_ticker",
           "instruction_correction_tolerance",
-          "add_mandatory_trades_to_max_trades"
+          "add_mandatory_trades_to_max_trades",
+          "position_cap"
         ],
         "ExecutionLifecycleConfig": [
           "small_trade_cutoff",
@@ -175,6 +180,7 @@
           "output_by_ticker",
           "instruction_correction_tolerance",
           "add_mandatory_trades_to_max_trades",
+          "position_cap",
           "constraint_set"
         ],
         "MandatoryTrades": [
@@ -547,6 +553,7 @@
       "from_resolved_problem",
       "merge_mandatory_trades",
       "prepare_common_execution",
+      "apply_position_cap",
       "resolve_effective_max_trades",
       "resolve_production_problem",
       "score_execution_trades",
@@ -907,7 +914,8 @@
         "exemption_mask",
         "discretionary_allowance",
         "zero_tolerance",
-        "audit_tolerance"
+        "audit_tolerance",
+        "position_cap"
       ]
     },
     "RankedConfig": {
@@ -948,6 +956,7 @@
         "output_by_ticker",
         "instruction_correction_tolerance",
         "add_mandatory_trades_to_max_trades",
+        "position_cap",
         "constraint_set",
         "ranked_config",
         "preparation_time_limit_s",
@@ -972,6 +981,7 @@
         "output_by_ticker",
         "instruction_correction_tolerance",
         "add_mandatory_trades_to_max_trades",
+        "position_cap",
         "constraint_set",
         "ranked_config",
         "preparation_time_limit_s",
@@ -998,7 +1008,8 @@
         "mandatory_trades",
         "output_by_ticker",
         "instruction_correction_tolerance",
-        "add_mandatory_trades_to_max_trades"
+        "add_mandatory_trades_to_max_trades",
+        "position_cap"
       ]
     },
     "ExecutionLifecycleConfig": {
@@ -1019,6 +1030,7 @@
         "output_by_ticker",
         "instruction_correction_tolerance",
         "add_mandatory_trades_to_max_trades",
+        "position_cap",
         "constraint_set"
       ]
     },

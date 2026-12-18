@@ -212,6 +212,7 @@ See [execution integration](../../docs/execution.md) for the full contract.
 | `small_trade_cutoff`, `small_trade_cutoff_by_asset_class` | Scalar model cutoff and nonzero holding floor, 0.0049 by default. Class overrides take precedence when supplied. | 0.01, with overrides set to `None` |
 | `material_trade_threshold` | Minimum absolute size of a non-exempt trade, default 0.0020 | 0.02 |
 | `max_trades`, `add_mandatory_trades_to_max_trades` | Default unlimited and `False`. Choose a total cap or a discretionary allowance. | 1, with both conventions |
+| `position_cap` | Optional cap on noncash holdings after the trade, default `None`. A cap makes new model entries optional and lets held names exit to zero; see [the position cap](../../docs/execution.md#optional-position-cap). | Not set |
 | `tre_weight_by_asset_class` | Required nonempty mapping. Matched execution uses full covariance with neutral class weights. | `{"Risk": 1.0}` |
 | `instruction_correction_tolerance`, `sell_down_dust_threshold` | Instruction correction dead band (0) and lifecycle dust setting (0.0001). Neither sets the independent audit tolerance. | Defaults |
 | `preparation_solver`, `preparation_time_limit_s` | MOSEK and 30 seconds for common preparation when repair is necessary | Funded base passes the initial audit |
@@ -310,6 +311,7 @@ its base in both domains. Flags alone cannot enforce a holding.
 | `discretionary_allowance` | `None` | When supplied, total capacity must equal the compulsory count plus this allowance. |
 | `zero_tolerance` | 1e-8 | Movement threshold for ticket counting |
 | `audit_tolerance` | 1e-7 | Feasibility residual limit for the independent audit |
+| `position_cap` | `None` | Not set. A cap on noncash holdings is applied to a prepared problem with `apply_position_cap`, never before preparation. |
 
 The lifecycle separately treats absolute model weights up to 1e-6 as zero for
 eligibility. The raw model stays intact. Keep all three conventions distinct.

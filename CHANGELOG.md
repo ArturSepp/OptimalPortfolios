@@ -7,7 +7,7 @@
   `ExactExecutionConfig`, and the `exact_execution` field of
   `ExecutionPolicyConfig` and its subclasses. Passing `exact_execution=` now
   raises `TypeError`; there is no alias. Release 10.1.0 is the last that ships
-  them. Exact, Ranked and Kernel Execution are unchanged.
+  them. Exact, Ranked and Kernel Execution are unchanged by the removal.
 - Qualify the native Exact adapter for CVXPY 1.9.4, the release in `uv.lock`.
   The adapter accepted only CVXPY 1.9.2, but the lock has pinned 1.9.3 or 1.9.4
   since 2026-11-06. In a locked environment with MOSEK, every native Exact and
@@ -17,6 +17,19 @@
   path. The qualified releases are `QUALIFIED_CVXPY` and `QUALIFIED_MOSEK_API` in
   `execution/exact_execution.py`, and the Static workflow now fails a pull
   request whose lock pins any other. Numerics and tolerances are unchanged.
+- Add an optional cap on the number of noncash holdings to Exact and Kernel
+  Execution: `ExecutionRules.position_cap` and `ExecutionPolicyConfig.position_cap`,
+  default `None`, which leaves every graph, audit verdict and delivery unchanged.
+  `apply_position_cap` applies a cap to a prepared problem: optional held names may
+  also be sold to zero, and with a cap `build_execution_target` leaves a new model
+  entry as an optional candidate. Under a cap the state compiler gives every interval
+  that contains zero and positive weights a separate zero state, so the count of
+  holdings is exact at zero. Preparation rejects a capped problem. The production
+  functions raise before any solve when the holdings `n`, cap `P`, optional tickets
+  `B` and held names with a zero state, `X_m` mandatory and `X_o` optional, satisfy
+  `n - P > X_m + min(B, X_o)`. The Ranked search is not extended; the common audit
+  rejects a delivery above the cap and now reports the count as `holdings`. The cap
+  is qualified for the `CORRIDOR` domain only.
 
 ## [10.1.0] - 2026-12-15
 
