@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- Add the runnable example `examples/execution/position_cap.py`. It solves one
+  synthetic book without a cap and under caps of eight to three holdings, with
+  Ranked by default and Exact and Kernel with `--native`, and restates the
+  production capacity check before each solve.
+
 ## [10.2.0] - 2026-12-18
 
 - Breaking removal of the operational MIQP: the module `execution.legacy_miqp`
