@@ -38,7 +38,7 @@ Python environment, install OP and the factor packages used by the composed CI j
 For live Yahoo downloads, also install OP's `data` extra.
 
 ```console
-python -m pip install -e ".[riskbudget]" "factormodels==0.6.0" "qis>=5.44.5"
+python -m pip install -e ".[riskbudget]" "factormodels==0.8.0" "qis>=5.44.5"
 ```
 
 On the maintainer's Windows host use the existing external interpreter. From the
