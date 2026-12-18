@@ -1,6 +1,6 @@
 # Changelog
 
-## [10.2.0] - 2026-12-17
+## [10.2.0] - 2026-12-18
 
 - Breaking removal of the operational MIQP: the module `execution.legacy_miqp`
   with `solve_legacy_miqp_portfolio`, the configuration class
@@ -30,6 +30,13 @@
   `n - P > X_m + min(B, X_o)`. The Ranked search is not extended; the common audit
   rejects a delivery above the cap and now reports the count as `holdings`. The cap
   is qualified for the `CORRIDOR` domain only.
+- Utility optimisation now enforces an explicit `max_target_portfolio_vol_an`
+  alongside benchmark beta limits. The volatility ceiling applies independently
+  of risk and turnover penalties. Portfolios without a configured cap retain
+  the previous behaviour.
+- The ETF portfolio example now runs offline. Integration tests, documentation
+  and network examples use FactorModels 0.8.0. The base installation still
+  works without FactorModels.
 
 ## [10.1.0] - 2026-12-15
 
