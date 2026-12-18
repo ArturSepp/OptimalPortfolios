@@ -411,22 +411,14 @@ unrelated work.
 
 ### Read the Docs
 
-**Once, at the next stable release after 10.1.0**, restore
+The [stable documentation](https://optimalportfolios.readthedocs.io/en/stable/) follows the
+newest release tag through
 [automatic stable tracking](https://docs.readthedocs.com/platform/stable/versions.html).
-
-1. After publishing the new stable tag, confirm the remote `stable` branch still points to
-   the temporary documentation fix `890a73b`. If it has moved, review the changes before
-   removing it. Delete only `refs/heads/stable` on `origin`. Skip deletion if already absent.
-2. Resync versions on Read the Docs. Confirm that `stable` automatically tracks the new
-   release tag. Trigger a build if needed. Verify the build succeeded at the tag's commit
-   and the [stable homepage](https://optimalportfolios.readthedocs.io/en/stable/) shows
-   the new release in its footer.
 
 **Preserve `codex/docs-10.1.0` across releases and merged-branch cleanup.** It serves the
 corrected [v10.1.0 documentation](https://optimalportfolios.readthedocs.io/en/v10.1.0/).
 Keep that branch mapped to `v10.1.0` and the unchanged Git tag mapped to the hidden
-`v10.1.0-original` archive. After the switch, verify that the v10.1.0 homepage, installation,
-risk budgeting and completed output pages still load directly with the corrected wording.
+`v10.1.0-original` archive.
 
 ## Known issues
 
