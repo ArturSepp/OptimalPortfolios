@@ -50,6 +50,7 @@ CONSTRAINTS_FIELDS = [
     'group_turnover_constraint', 'sector_deviation_constraints', 'style_deviation_constraints',
     'benchmark_beta_constraint',
     'linear_constraints',
+    'volatility_covar',
 ]
 CONSTRAINTS_LOGGER = 'optimalportfolios.optimization.constraints'
 # The reference solves run CLARABEL to tighter tolerances than the page's blocks, so that their
@@ -340,7 +341,7 @@ def main() -> None:
     )
 
     # Two enforcement policies. Constraints() is long-only and fully invested with no boxes, its
-    # 23 fields are those of the constraint map, and the utility penalty weights default to 1.0
+    # 24 fields are those of the constraint map, and the utility penalty weights default to 1.0
     # for tracking error and 0.40 for turnover.
     utility_type = ConstraintEnforcementType.UTILITY_CONSTRAINTS
     assert [member.name for member in ConstraintEnforcementType] == [
@@ -352,7 +353,7 @@ def main() -> None:
     assert default.tre_utility_weight == 1.0 and default.turnover_utility_weight == 0.40
     assert [field.name for field in dataclasses.fields(Constraints)] == CONSTRAINTS_FIELDS
     supporting = {'benchmark_weights', 'weights_0', 'asset_returns', 'turnover_costs'}
-    assert len(CONSTRAINTS_FIELDS) == 23 and len(set(CONSTRAINTS_FIELDS) - supporting) == 19
+    assert len(CONSTRAINTS_FIELDS) == 24 and len(set(CONSTRAINTS_FIELDS) - supporting) == 20
     assert exposure_rows(default) == ['Inequality', 'Equality']  # w >= 0 and sum(w) == 1
     # Exposure is the signed net sum: [1.20, -0.20] has net exposure 1.00 and gross 1.40.
     net = record_of([1.20, -0.20], Constraints(is_long_only=False), 'exposure')

@@ -141,7 +141,7 @@ limit.
 
 The supporting fields `benchmark_weights`, `weights_0`, `asset_returns`, and `turnover_costs` do
 nothing by themselves. They supply the reference vectors needed by another configured limit or
-utility term. The nineteen fields in the first column and these four are the 23 fields of
+utility term. The twenty fields in the first column and these four are the 24 fields of
 `Constraints`.
 
 `Constraints()` defaults to a long-only, fully invested portfolio: $w_i\ge0$ and
