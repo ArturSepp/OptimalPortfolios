@@ -1908,7 +1908,7 @@
     "cma_decomposition_saa": {
       "path": "docs/images/cma_decomposition_saa.png",
       "script": "examples/docs/app_cma_strategic_allocation.py",
-      "script_sha256": "afd5394bb6a65081a158867efdb5303e4b3fa9d5a1ce339c6b50e60461f3b44a",
+      "script_sha256": "31eecd8c7373feca0ef31aafc0d739cd9221b505dda7910f16f8121c1f86d5e4",
       "image_sha256": "091f0cb35884859123d11ad2d2248bb51f2be616f0a2cc9d91a0bff7c64df5fa",
       "table_sha256": "e3add24e7e07783f1aeba92b9abcb62ed7c0dd32d403c8f94d2a85b7c77ec898",
       "parameters": {
@@ -2088,7 +2088,7 @@
     "smart_diversification_overlays": {
       "path": "docs/images/smart_diversification_overlays.png",
       "script": "examples/docs/app_smart_diversification_overlays.py",
-      "script_sha256": "1dc9770177362226f46917e58d0344adb9d1d0a78ab247107fff4664a8629864",
+      "script_sha256": "b4b25721a2af167bddd9fe3044b809340fd4b15d3e5ddb64d91151a5fff59bc4",
       "image_sha256": "3d61f76508a62fb31bd8239ad5507d9775e24ece3e11921eb92ca24b945dd58c",
       "table_sha256": "120d1b7459aa69e7e9454e22be81b95cb9786c7c1a1fbdc823f7d60519b43e91",
       "parameters": {
@@ -2158,6 +2158,7 @@
     }
   },
   "review": {
+    "citation_recheck": "2026-12-20: Regenerated the CMA decomposition and smart diversification exhibits after updating citations in the example docstrings. All ten checks passed. Both tables are byte-identical and both images match pixel for pixel at 1500 x 660 and 1800 x 780. Retained the original PNGs and generation details.",
     "constraints_field_recheck": "2026-12-19: Regenerated the hard and soft constraints exhibit after adding volatility_covar to the example's field list. All nine checks passed. The CSV is byte-identical and every pixel matches at 1500 x 660. Retained the published PNG and original generation details because the regenerated PNG records a different Matplotlib version.",
     "volatility_cap_recheck": "2026-12-18: Regenerated and verified the constraints, covariance conditioning and alpha-over-tracking-error exhibits. All three images and tables were byte-identical. Only their script hashes changed; original generation details retained.",
     "note": "Codex inspected the changed unsmoothing exhibit at its native 1500x660 resolution: labels, axes, paths, and table values agree with the updated AR(1) article and independent statistics. The other 25 images are byte-identical to the previously reviewed bundle. Simulation parameters and production algorithms are unchanged.",
