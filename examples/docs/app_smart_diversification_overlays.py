@@ -1,7 +1,7 @@
 """Canonical script of docs/app_smart_diversification_overlays.md.
 
-The case study follows the overlay allocation of Sepp and Kastenholz (2026), The Convexity
-Premium of Portfolio Overlays, Journal of Investment Management, forthcoming. It reproduces none
+The case study follows the overlay allocation of Sepp and Kastenholz (2027), The Convexity Premium
+of Portfolio Overlays, Journal of Investment Management, 25(1), forthcoming. It reproduces none
 of the paper's data, numbers or results. It builds the workflow on a simulated monthly panel of a
 60/40 core and four stylised overlays, the design of the paper's public synthetic companion:
 qis classifies the core's regimes, decomposes each Sharpe ratio and estimates the regime-mixture

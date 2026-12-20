@@ -10,8 +10,8 @@ myst:
 
 *Companion code: [Artur Sepp](https://github.com/ArturSepp)*
 
-**Paper:** Sepp, A., and Kastenholz, M. (2026). *The Convexity Premium of Portfolio
-Overlays*. Forthcoming in the Journal of Investment Management.
+**Paper:** Sepp, A., and Kastenholz, M. (2027). [*The Convexity Premium of Portfolio
+Overlays*](https://joim.com/article/the-convexity-premium-of-portfolio-overlays/). Journal of Investment Management, 25(1), forthcoming.
 
 This folder introduces the paper's approach to smart diversification and runs the full
 pipeline on synthetic data with [OptimalPortfolios](https://github.com/ArturSepp/OptimalPortfolios)
@@ -222,7 +222,7 @@ optimalportfolios functions on simulated data.
 
 ## References
 
-- Sepp, A., and Kastenholz, M. (2026). *The Convexity Premium of Portfolio Overlays*.
-  Forthcoming in the Journal of Investment Management.
+- Sepp, A., and Kastenholz, M. (2027). [*The Convexity Premium of Portfolio Overlays*](https://joim.com/article/the-convexity-premium-of-portfolio-overlays/).
+  Journal of Investment Management, 25(1), forthcoming.
 - [OptimalPortfolios software citation](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 - [qis software citation](https://github.com/ArturSepp/QuantInvestStrats/blob/main/CITATION.cff).

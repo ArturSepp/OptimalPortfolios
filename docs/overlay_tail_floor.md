@@ -21,7 +21,7 @@ the fixed-exposure maximum-Sharpe pattern implemented through `Constraints` and 
 `LinearConstraints` row, with risk measurement delegated to
 [QIS](https://github.com/ArturSepp/QuantInvestStrats). With the core's Bear-regime loss as the
 characteristic, it is the [coverage-floor allocation](#the-coverage-floor) of Sepp and
-Kastenholz (2026).
+Kastenholz (2027).
 
 ## Overview
 
@@ -180,7 +180,7 @@ is a separate constraint vector in this pattern.
 
 ### The coverage floor
 
-Sepp and Kastenholz (2026), Section II, allocate overlays to a fixed core with program (11):
+Sepp and Kastenholz (2027), Section II, allocate overlays to a fixed core with program (11):
 they maximise the Sharpe ratio of the core plus a long-only overlay sleeve subject to a floor on
 the portfolio's Bear-regime contribution. The Bear regime is the set of periods in which the
 core's own return lies below its 16% quantile (their Definition 1). Let $a_i$ be the annual
@@ -601,8 +601,8 @@ aggregate into a portfolio tail statistic.
 - Schaible, S. (1974). *Parameter-free convex equivalent and dual programs of fractional
   programming problems*. Zeitschrift für Operations Research, 18(5), 187–196.
   [DOI 10.1007/BF02026600](https://doi.org/10.1007/BF02026600).
-- Sepp, A. and Kastenholz, M. (2026). *The Convexity Premium of Portfolio Overlays*. Journal of
-  Investment Management, forthcoming. Section II, program (11): the coverage floor; Proposition 4:
+- Sepp, A. and Kastenholz, M. (2027). [*The Convexity Premium of Portfolio Overlays*](https://joim.com/article/the-convexity-premium-of-portfolio-overlays/). Journal of
+  Investment Management, 25(1), forthcoming. Section II, program (11): the coverage floor; Proposition 4:
   the aggregation of Bear-regime contributions.
 - [OptimalPortfolios software citation](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 - [QIS software citation](https://github.com/ArturSepp/QuantInvestStrats/blob/main/CITATION.cff).

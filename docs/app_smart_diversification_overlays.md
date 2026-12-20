@@ -2,7 +2,7 @@
 myst:
   html_meta:
     description: >-
-      Case study of the overlay allocation of Sepp and Kastenholz (2026): regime Sharpe
+      Case study of the overlay allocation of Sepp and Kastenholz (2027): regime Sharpe
       contributions and convexity premia in qis, and a fixed-core maximum Sharpe ratio with a
       coverage floor on the Bear-regime loss in optimalportfolios, on a simulated 60/40 core
       and four overlays.
@@ -20,7 +20,7 @@ A case study of a workflow that
 
 ## Overview
 
-Sepp and Kastenholz (2026) assess a diversifying overlay by what it adds when the investor's core
+Sepp and Kastenholz (2027) assess a diversifying overlay by what it adds when the investor's core
 portfolio loses money. They decompose the overlay's Sharpe ratio into contributions from the
 core's Bear, Normal and Bull regimes, define its convexity premium as the Bear contribution
 beyond a Gaussian null with the same Sharpe ratio and correlation, and allocate a sleeve of
@@ -353,8 +353,8 @@ and bank-index data, which the repository does not distribute.
 
 ## References
 
-- Sepp, A. and Kastenholz, M. (2026). *The Convexity Premium of Portfolio Overlays*. Journal of
-  Investment Management, forthcoming. Definitions 1, 2 and 4, Propositions 1, 2 and 4, equations
+- Sepp, A. and Kastenholz, M. (2027). [*The Convexity Premium of Portfolio Overlays*](https://joim.com/article/the-convexity-premium-of-portfolio-overlays/). Journal of
+  Investment Management, 25(1), forthcoming. Definitions 1, 2 and 4, Propositions 1, 2 and 4, equations
   (1), (4) and (10), program (11), and Appendices B and C.
 - [OptimalPortfolios software citation](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 - [qis software citation](https://github.com/ArturSepp/QuantInvestStrats/blob/main/CITATION.cff).

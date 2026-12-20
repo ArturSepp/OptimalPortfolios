@@ -46,7 +46,11 @@ class JossPaperCheckTest(unittest.TestCase):
         result = check_paper(PAPER, BIBLIOGRAPHY)
         self.assertLessEqual(result.word_count, MAX_WORDS)
         self.assertEqual(result.citation_count, result.bibliography_count)
-        self.assertEqual(result.allowed_placeholders, ("QIS_JOSS_DOI_PENDING",))
+        self.assertEqual(result.allowed_placeholders, ())
+        self.assertRegex(
+            self.bibliography_text,
+            r"@article\{sepp2026qis,[^@]*\bdoi\s*=\s*\{10\.21105/joss\.11400\}",
+        )
 
     def test_missing_required_heading_fails(self) -> None:
         """Reject removal of any required substantive heading."""

@@ -3,7 +3,7 @@
 This directory contains the simulations for:
 
 Sepp A. (2023), "Optimal Allocation to Cryptocurrencies in Diversified Portfolios",
-*Risk*, October 2023, 1–6. [SSRN 4217841](https://ssrn.com/abstract=4217841).
+[*Risk*](https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios), October 2023, 1–6. [SSRN preprint 4217841](https://ssrn.com/abstract=4217841).
 
 ## Layout
 

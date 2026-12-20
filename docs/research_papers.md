@@ -109,8 +109,8 @@ and exact replication bundles remain local.
 
 ### The convexity premium of portfolio overlays
 
-Sepp, A., and Kastenholz, M. (2026). *The Convexity Premium of Portfolio Overlays*.
-Journal of Investment Management, forthcoming.
+Sepp, A., and Kastenholz, M. (2027). [*The Convexity Premium of Portfolio Overlays*](https://joim.com/article/the-convexity-premium-of-portfolio-overlays/).
+Journal of Investment Management, 25(1), forthcoming.
 
 The paper studies an overlay's Sharpe contributions in the core portfolio's Bear, Normal and
 Bull regimes, and the Bear contribution beyond a Gaussian model with the same Sharpe ratio

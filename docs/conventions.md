@@ -253,7 +253,7 @@ single-date and numerical entry points.
   sensitivity ranges have different meanings and are reported separately.
 - **Convexity premium.** An overlay's Bear-regime Sharpe contribution beyond the value its Sharpe
   ratio and benchmark correlation imply under joint normality; defined by Sepp and Kastenholz
-  (2026) and computed by qis, see its
+  (2027) and computed by qis, see its
   [convexity premium page](https://quantinveststrats.readthedocs.io/en/latest/convexity_premium.html).
 - **Coverage floor.** A floor on a fixed-core portfolio's Bear-regime contribution, stated as the
   fraction of the core's Bear-regime loss that the overlays must offset; see the

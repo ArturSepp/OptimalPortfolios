@@ -294,8 +294,8 @@ The rolling dispatcher `compute_rolling_optimal_weights` routes
   Portfolio*. Journal of Investment Strategies, 2(2), 49–70.
   [DOI 10.21314/JOIS.2013.033](https://doi.org/10.21314/JOIS.2013.033). Further properties of
   the ratio and of the portfolio, and invariance properties of portfolio construction.
-- Sepp, A. (2023). *Optimal Allocation to Cryptocurrencies in Diversified Portfolios*. Risk,
-  October 2023. [SSRN 4217841](https://ssrn.com/abstract=4217841). Section 4.2 applies maximum
+- Sepp, A. (2023). [*Optimal Allocation to Cryptocurrencies in Diversified Portfolios*](https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios). Risk,
+  October 2023, 1–6. [SSRN preprint 4217841](https://ssrn.com/abstract=4217841). Section 4.2 applies maximum
   diversification to portfolios with a cryptocurrency.
 - Diamond, S. and Boyd, S. (2016). *CVXPY: A Python-Embedded Modeling Language for Convex
   Optimization*. Journal of Machine Learning Research, 17(83), 1–5.

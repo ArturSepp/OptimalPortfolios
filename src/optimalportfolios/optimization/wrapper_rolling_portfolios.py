@@ -44,8 +44,9 @@ References:
 
     Sepp A. (2023),
     "Optimal Allocation to Cryptocurrencies in Diversified Portfolios",
-    Risk Magazine, pp. 1-6, October 2023.
-    Available at https://ssrn.com/abstract=4217841
+    Risk, October 2023, pp. 1-6.
+    Publisher: https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios
+    Preprint: https://ssrn.com/abstract=4217841
 """
 # packages
 import pandas as pd

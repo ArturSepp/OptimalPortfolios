@@ -1055,8 +1055,9 @@
     "smart_diversification": {
       "title": "The Convexity Premium of Portfolio Overlays",
       "authors": "Sepp, A. and Kastenholz, M.",
-      "status": "Journal of Investment Management, forthcoming; public synthetic companion only",
-      "citation": "Sepp, A. and Kastenholz, M. (2026). The Convexity Premium of Portfolio Overlays. Journal of Investment Management, forthcoming.",
+      "status": "Journal of Investment Management, 25(1), forthcoming; public synthetic companion only",
+      "citation": "Sepp, A. and Kastenholz, M. (2027). The Convexity Premium of Portfolio Overlays. Journal of Investment Management, 25(1), forthcoming.",
+      "url": "https://joim.com/article/the-convexity-premium-of-portfolio-overlays/",
       "repository": "papers/smart_diversification_joim_2026",
       "public_readme": "papers/smart_diversification_joim_2026/README.md",
       "public_scope": "Introduction, synthetic run_overlay_example.py and its offline tests only; empirical replication and manuscript remain private.",

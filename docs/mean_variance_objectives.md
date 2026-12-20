@@ -660,8 +660,8 @@ plots the portfolios it is given and computes no frontier; its code is in
 - DeMiguel, V., Garlappi, L. and Uppal, R. (2009). *Optimal Versus Naive Diversification: How
   Inefficient is the 1/N Portfolio Strategy?* The Review of Financial Studies, 22(5), 1915–1953.
   [DOI 10.1093/rfs/hhm075](https://doi.org/10.1093/rfs/hhm075).
-- Sepp, A. (2023). *Optimal Allocation to Cryptocurrencies in Diversified Portfolios*. Risk,
-  October 2023. [SSRN 4217841](https://ssrn.com/abstract=4217841). Section 4.3, equation (7),
+- Sepp, A. (2023). [*Optimal Allocation to Cryptocurrencies in Diversified Portfolios*](https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios). Risk,
+  October 2023, 1–6. [SSRN preprint 4217841](https://ssrn.com/abstract=4217841). Section 4.3, equation (7),
   states the maximum-Sharpe problem.
 - Diamond, S. and Boyd, S. (2016). *CVXPY: A Python-Embedded Modeling Language for Convex
   Optimization*. Journal of Machine Learning Research, 17(83), 1–5.

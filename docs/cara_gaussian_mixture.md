@@ -513,8 +513,8 @@ starts from the drifted previous weights, the solve at $\gamma = 10$ returns the
 - Pratt, J. W. (1964). *Risk Aversion in the Small and in the Large*. Econometrica, 32(1/2),
   122–136. [DOI 10.2307/1913738](https://doi.org/10.2307/1913738). The absolute and relative risk
   aversion measures.
-- Sepp, A. (2023). *Optimal Allocation to Cryptocurrencies in Diversified Portfolios*. Risk,
-  October 2023. [SSRN 4217841](https://ssrn.com/abstract=4217841). Section 4.4 sets out the CARA
+- Sepp, A. (2023). [*Optimal Allocation to Cryptocurrencies in Diversified Portfolios*](https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios). Risk,
+  October 2023, 1–6. [SSRN preprint 4217841](https://ssrn.com/abstract=4217841). Section 4.4 sets out the CARA
   objective under a Gaussian mixture and its CARA-3 configuration.
 - Ang, A., Morris, T. and Savi, R. (2023). *Asset Allocation with Crypto: Application of
   Preferences for Positive Skewness*. The Journal of Alternative Investments, 25(4), 7–28.
