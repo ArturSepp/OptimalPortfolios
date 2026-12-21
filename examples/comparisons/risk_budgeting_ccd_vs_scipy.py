@@ -50,6 +50,7 @@ Reference:
     "Robust Optimization of Strategic and Tactical Asset Allocation
     for Multi-Asset Portfolios",
     The Journal of Portfolio Management, 52(4), 86-120.
+    https://eprints.pm-research.com/17511/143431/index.html
 """
 import numpy as np
 import pandas as pd

@@ -12,6 +12,7 @@ Reference:
     Sepp A., Ossa I., and Kastenholz M. (2026),
     "Robust Optimization of Strategic and Tactical Asset Allocation for Multi-Asset Portfolios",
     The Journal of Portfolio Management, 52(4), 86-120.
+    https://eprints.pm-research.com/17511/143431/index.html
 """
 # imports
 from pathlib import Path
