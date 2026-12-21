@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Require CVXPY below 1.10 for compatibility with constraint diagnostics and
+  the execution sizing cache. The locked version remains 1.9.4.
+
 - Add the runnable example `examples/execution/position_cap.py`. It solves one
   synthetic book without a cap and under caps of eight to three holdings, with
   Ranked by default and Exact and Kernel with `--native`, and restates the

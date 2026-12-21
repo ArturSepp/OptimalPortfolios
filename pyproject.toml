@@ -52,7 +52,8 @@ dependencies = [
     "seaborn>=0.13.0",
     "openpyxl>=3.1.0",
     "PyYAML>=6.0",
-    "cvxpy>=1.5.2",
+    # 1.10 changes scalar constraint violations and the canonical data used by sizing.
+    "cvxpy>=1.5.2,<1.10",
     "scs>=3.2.4.post3,!=3.3.0",
     "qis>=5.44.3",
 ]
