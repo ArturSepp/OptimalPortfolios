@@ -160,7 +160,7 @@ Sepp A., Ossa I., and Kastenholz M. (2026),
 
 Sepp A., Hansen E. H., and Kastenholz M. (2027),
 "Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors",
-*The Journal of Portfolio Management*, forthcoming. [SSRN preprint 6785958](https://ssrn.com/abstract=6785958).
+*The Journal of Portfolio Management*, forthcoming. [SSRN supplement 6785958](https://ssrn.com/abstract=6785958).
 
 Spinu F. (2013),
 "An Algorithm for Computing Risk Parity Weights",

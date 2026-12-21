@@ -559,7 +559,7 @@ If you use optimalportfolios in your research, please cite it as:
   title={Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors},
   author={Sepp, Artur and Hansen, Emilie H. and Kastenholz, Mika},
   journal={The Journal of Portfolio Management},
-  note={Forthcoming. Preprint DOI 10.2139/ssrn.6785958},
+  note={Forthcoming. Supplement DOI 10.2139/ssrn.6785958},
   year={2027},
   url={https://ssrn.com/abstract=6785958}
 }
