@@ -48,6 +48,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -58,8 +62,10 @@ jobs:
         # than left to uv's default. `.python-version` is gitignored, so there is no in-repo file
         # to inherit it from. A dependency gated on an older interpreter is out of scope here and
         # is covered by the ci.yml matrix installing for real.
-        python-version: "3.12"
+        python-version: ${{ matrix.python-version }}
 
+    - name: Check the temporary Pillow exception boundaries
+      run: uv run --locked --only-group audit python .github/scripts/test_dependency_audit.py
     - name: Resolve the latest all-extras tree
       # Compiled rather than `pip-audit .`, because that form audits the *core* tree only -- 37
       # packages -- and silently omits every optional extra. `data` and `reports` are user-facing
@@ -69,14 +75,14 @@ jobs:
       # this tree.
       #
       # State the contract exactly, because it is narrower than "the floors are safe": this audits
-      # *one* resolution -- the newest tree resolvable today, on Linux, for CPython 3.12. Every
+      # the newest trees resolvable on Linux for CPython 3.12 and 3.13. Every
       # dependency here is an open-ended floor, so the set of versions this project *permits* is
       # unbounded and is not audited; an advisory affecting an older-but-permitted version will not
       # surface here. Nor does it cover the resolutions Windows and macOS or another interpreter
       # would produce, where environment markers can select different packages. What it does catch
       # is the case that matters most: a fresh install today pulling in something vulnerable.
       run: |
-        uv pip compile --all-extras --python-version 3.12 --quiet \
+        uv pip compile --all-extras --python-version ${{ matrix.python-version }} --quiet \
           pyproject.toml -o "$RUNNER_TEMP/requirements-audit.txt"
 
     - name: Audit the dependency tree for known vulnerabilities
@@ -94,7 +100,7 @@ jobs:
       # or a dependency change under review. If an advisory ever lands that this project cannot
       # act on, prefer `--ignore-vuln <ID>` with a comment naming why over narrowing the set or
       # disabling the step, so the exception stays visible.
-      run: uv run --locked --only-group audit pip-audit -r "$RUNNER_TEMP/requirements-audit.txt"
+      run: uv run --locked --only-group audit python .github/scripts/dependency_audit.py "$RUNNER_TEMP/requirements-audit.txt"
 
     - name: Audit the locked environment for known vulnerabilities
       # The second of the two trees this workflow is triggered on, and the reason `uv.lock` is a
@@ -114,7 +120,7 @@ jobs:
       run: |
         uv export --locked --all-extras --no-emit-project --quiet \
           --format requirements-txt -o "$RUNNER_TEMP/requirements-locked.txt"
-        uv run --locked --only-group audit pip-audit -r "$RUNNER_TEMP/requirements-locked.txt"
+        uv run --locked --only-group audit python .github/scripts/dependency_audit.py "$RUNNER_TEMP/requirements-locked.txt"
 
     - name: Assert no optional module has arrived in the core tree
       # Runs even when the audit above found something. This resolves its own tree and shares
@@ -149,9 +155,9 @@ jobs:
       #          recently, which put yfinance in every matrix cell; checking the resolved tree here
       #          catches that dependency edit even before an environment is installed.
       run: |
-        uv pip compile --python-version 3.12 --quiet \
+        uv pip compile --python-version ${{ matrix.python-version }} --quiet \
           pyproject.toml -o "$RUNNER_TEMP/requirements-core.txt"
-        uv pip compile --group test --python-version 3.12 --quiet \
+        uv pip compile --group test --python-version ${{ matrix.python-version }} --quiet \
           pyproject.toml -o "$RUNNER_TEMP/requirements-test.txt"
         uv run --no-project python - "$RUNNER_TEMP/requirements-core.txt" \
                                     "$RUNNER_TEMP/requirements-test.txt" <<'PY'

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Require Docutils 0.23.1 or later to address CVE-2026-144963 and CVE-2026-144966.
+  Documentation builds use Python 3.13. Runtime Python support is unchanged.
+
 - Require CVXPY below 1.10 for compatibility with constraint diagnostics and
   the execution sizing cache. The locked version remains 1.9.4.
 

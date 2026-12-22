@@ -353,7 +353,7 @@ checked by its canonical script or its test, in the locked environment.
 The [documentation workflow](../.github/workflows/docs.yml) runs on changes to articles, README,
 examples and their previews, source/fixtures, documentation tooling, attribution, dependency
 metadata or build configuration. It uses Python 3.12 and uv 0.12.13 with
-`uv sync --locked --extra docs --group test`. The test group adds checker tests; the numerical
+`uv sync --python 3.13 --locked --extra docs --group test`. The test group adds checker tests; the numerical
 and Sphinx dependencies come from the reviewed `uv.lock`. Subsequent `uv run --no-sync` commands
 use that environment without resolving again. The separate package CI retains public-API,
 optional-dependency and installed-wheel tests.
