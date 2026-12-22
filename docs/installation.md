@@ -196,7 +196,7 @@ using the selected external interpreter:
 python -m pip install -e .
 ```
 
-For documentation work with pip:
+For documentation work, use Python 3.13 or later and install the docs extra with pip.
 
 ```console
 python -m pip install -e ".[docs]"
@@ -238,10 +238,10 @@ Only run the test command after a successful sync. These behaviors are documente
 [uv's locking and syncing guide](https://docs.astral.sh/uv/concepts/projects/sync/).
 
 To include Yahoo examples, append `--extra data` to the sync command. To prepare tests, static
-tools and the documentation toolchain together, keep the same environment setting and use:
+tools and the documentation toolchain together, select a separate Python 3.13 environment.
 
 ```console
-uv sync --locked --group test --group lint --extra docs --extra riskbudget
+uv sync --python 3.13 --locked --group test --group lint --extra docs --extra riskbudget
 ```
 
 Sync selects the requested environment contents; retain the extras and groups the workflow needs

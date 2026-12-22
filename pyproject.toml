@@ -73,13 +73,16 @@ data = [
 
 reports = [
     "pybloqs>=1.2.13",
+    "docutils>=0.23.1",  # PyBloqs also depends on Docutils.
 ]
 
+# Sphinx 9.2 supports patched Docutils and requires Python 3.13 for documentation.
 docs = [
-    "sphinx>=7.2",
-    "furo>=2024.1.29",
-    "myst-parser>=2.0",
-    "sphinxcontrib-mermaid>=1.0",
+    "docutils>=0.23.1; python_version >= '3.13'",
+    "sphinx>=9.2; python_version >= '3.13'",
+    "furo>=2024.1.29; python_version >= '3.13'",
+    "myst-parser>=5.2.1; python_version >= '3.13'",
+    "sphinxcontrib-mermaid>=1.0; python_version >= '3.13'",
 ]
 
 # There is no `jupyter` extra. It declared jupyter, notebook and jupyterlab, none of which this
@@ -263,7 +266,7 @@ known_first_party = ["examples"]
 #   floor to 3.2.4.post3 and exclude the broken 3.3.0 (see CHANGELOG).
 # - sphinx, furo, myst-parser, sphinxcontrib-mermaid: the `docs` extra is build tooling, not
 #   an import.
-DEP002 = ["openpyxl", "scs", "sphinx", "furo", "myst-parser", "sphinxcontrib-mermaid"]
+DEP002 = ["openpyxl", "scs", "docutils", "sphinx", "furo", "myst-parser", "sphinxcontrib-mermaid"]
 # Tests ship inside the package, so test modules and the package conftest import pytest from
 # the `test` group. The ignore is global, because deptry cannot scope one to `tests/`.
 DEP004 = ["pytest"]

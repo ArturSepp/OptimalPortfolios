@@ -67,6 +67,9 @@ jobs:
           uv run --no-sync pytest -m "riskbudget and not factor_integration" --junitxml="$RUNNER_TEMP/riskbudget.xml"
           uv run --no-sync python -c "import os, xml.etree.ElementTree as E; s=E.parse(os.path.join(os.environ['RUNNER_TEMP'], 'riskbudget.xml')).getroot(); assert list(s.iter('testcase')); assert not list(s.iter('failure')); assert not list(s.iter('error')); assert not list(s.iter('skipped'))"
       - name: Build the tagged documentation with warnings as errors
+        env:
+          UV_PYTHON: "3.13"
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/release-docs-env
         run: |
           uv sync --locked --extra docs
           uv run --no-sync python -m sphinx -E -W --keep-going -b html docs "$RUNNER_TEMP/release-docs"
