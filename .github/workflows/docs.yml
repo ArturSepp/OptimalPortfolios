@@ -40,7 +40,7 @@ jobs:
           python-version: "3.13"
           enable-cache: false
           save-cache: false
-          version: "0.12.23"
+          version: "0.13.4"
       - name: Sync documentation environment
         run: uv sync --locked --extra docs --extra riskbudget --group test
       - name: Verify public dependency workflow contracts
