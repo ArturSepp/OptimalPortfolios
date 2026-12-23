@@ -5,6 +5,7 @@ required. The independent equality-constrained KKT solution checks the optimizer
 and a Cholesky norm checks the QIS risk handoff. No files are written by default.
 Call save_tables with a new directory to explicitly save inspectable CSV/JSON tables.
 """
+from enum import Enum
 import json
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import pandas as pd
 import optimalportfolios as op
 
 
-def main():
+def compute_output():
     """Return the completed result and its separate accepted solver outcome."""
     assets = pd.Index(['Bonds', 'Credit', 'Equity'])
     date = pd.Timestamp('2025-12-31')
@@ -96,9 +97,20 @@ def save_tables(result, outcome, output_dir):
     (destination / 'status.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
 
 
-if __name__ == '__main__':
-    completed, solver_outcome = main()
+class Locals(Enum):
+    COMPLETED_OUTPUT = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.COMPLETED_OUTPUT:
+        raise ValueError(f'Unknown local case: {local}')
+    completed, solver_outcome = compute_output()
     print(completed.to_weights_df().round(6).to_string())
     print(f'status={solver_outcome.status}; accepted={solver_outcome.accepted}; '
           f'compliant={solver_outcome.compliant}; date={completed.optimisation_date.date()}')
     print(completed.summary().round(6).to_string())
+    return completed, solver_outcome
+
+
+if __name__ == '__main__':
+    run_local(local=Locals.COMPLETED_OUTPUT)

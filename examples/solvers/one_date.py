@@ -4,6 +4,7 @@ Run python -m examples.solvers.one_date, then try
 python -m examples.solvers.min_variance --sample. Neither command downloads data.
 """
 
+from enum import Enum
 import argparse
 
 import pandas as pd
@@ -28,7 +29,7 @@ def sample_portfolio():
     return data.prices, qis.set_group_loadings(group_data=groups), benchmark, groups
 
 
-def run_from_cli(run_local, scenarios, description):
+def solver_options(scenarios, description):
     """Keep the rolling default and make both single-date routes discoverable."""
     parser = argparse.ArgumentParser(description=description)
     modes = parser.add_mutually_exclusive_group()
@@ -38,8 +39,8 @@ def run_from_cli(run_local, scenarios, description):
                        help="Download prices and solve once instead of running the rolling report.")
     args = parser.parse_args()
     if args.sample or args.one_step:
-        return run_local(local=scenarios.ONE_STEP_OPTIMISATION, sample=args.sample)
-    return run_local(local=scenarios.ROLLING_OPTIMISATION)
+        return scenarios.ONE_STEP_OPTIMISATION, args.sample
+    return scenarios.ROLLING_OPTIMISATION, False
 
 
 def check_outcome(outcome):
@@ -72,8 +73,14 @@ def show_allocation(weights, benchmark, covariance, groups, scores=None):
     return table
 
 
-def main():
+class Locals(Enum):
+    ONE_DATE = 1
+
+
+def run_local(local: Locals):
     """Show why equal weights across assets give unequal weights across groups."""
+    if local is not Locals.ONE_DATE:
+        raise ValueError(f'Unknown local case: {local}')
     data = sample_data()
     prices = data.prices
     start = pd.Series(1 / len(prices.columns), index=prices.columns)
@@ -85,5 +92,5 @@ def main():
     print("The first holding starts at 10%. Its new limit is 3%. Where will 7% go?")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.ONE_DATE)

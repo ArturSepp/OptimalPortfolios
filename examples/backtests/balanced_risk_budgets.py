@@ -11,6 +11,7 @@ import qis as qis
 import matplotlib.pyplot as plt
 from typing import Dict, List, Tuple
 from enum import Enum
+import sys
 from optimalportfolios import estimate_rolling_ewma_covar, rolling_risk_budgeting, Constraints
 from optimalportfolios.optimization.risk_allocation.risk_budgeting import (
     solve_for_risk_budgets_from_given_weights,
@@ -111,6 +112,8 @@ class Locals(Enum):
 @qis.timer
 def run_local(local: Locals, *, sample=False):
     """Fit one set of budgets and compare the average and last allocations."""
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        sample = _use_sample()
     is_60_40 = False
     target = [0.60, 0.40] if is_60_40 else [0.55, 0.35, 0.10]
     if sample:
@@ -162,12 +165,12 @@ def run_local(local: Locals, *, sample=False):
     return comparison
 
 
-def main():
+def _use_sample():
     """Print the inverse fit offline or produce the downloaded ETF report."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample", action="store_true", help="Use offline prices, no reports.")
-    return run_local(local=Locals.ILLUSTRATE_WEIGHTS, sample=parser.parse_args().sample)
+    return parser.parse_args().sample
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.ILLUSTRATE_WEIGHTS)

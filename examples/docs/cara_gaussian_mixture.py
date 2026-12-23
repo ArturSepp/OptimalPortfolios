@@ -10,6 +10,7 @@ One step deliberately makes a solve fail and logs its rejection. ``exhibit`` dra
 figure; ``tools/docs_analytics/teaching.py`` calls it with the constants below and records their
 values.
 """
+from enum import Enum
 import inspect
 from types import SimpleNamespace
 
@@ -192,9 +193,15 @@ def allocations(gammas: list) -> pd.DataFrame:
     return table
 
 
-def main() -> None:
+class Locals(Enum):
+    CARA_GAUSSIAN_MIXTURE = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the worked example of the page and assert every quoted number."""
     # One component with the mixture's mean and covariance: three routes to the closed form.
+    if local is not Locals.CARA_GAUSSIAN_MIXTURE:
+        raise ValueError(f'Unknown local case: {local}')
     mean, covar = mixture_moments(PROBS, MEANS, component_covariances())
     closed_form = budget_mean_variance(mean, covar, GAMMA)
     quadratic = op.opt_maximize_cara(means=mean, covar=covar, carra=GAMMA)
@@ -527,4 +534,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.CARA_GAUSSIAN_MIXTURE)

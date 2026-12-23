@@ -101,7 +101,8 @@ def test_default_command_without_native(monkeypatch, capsys):
     """The unattended command runs Ranked only and reports every cap honestly."""
     monkeypatch.setattr(cp, "installed_solvers", lambda: ["CLARABEL", "SCS", "OSQP"])
     monkeypatch.setattr("sys.argv", ["position_cap"])
-    position_cap.main()
+    position_cap.run_local(local=position_cap.Locals.POSITION_CAP,
+                           **vars(position_cap._cli_options()))
     out = capsys.readouterr().out
     assert "Exact: NOT RUN. Kernel: NOT RUN." in out
     assert "Cap 3: unreachable, n - P = 4 > X_m + min(B, X_o) = 3." in out
@@ -132,5 +133,6 @@ def test_native_engines_match_ranked_on_every_cap(monkeypatch, capsys):
             assert row["annual_te_bp"] == pytest.approx(te_bp, abs=.01)
     assert wrapper_exact_execution(capped(5), "CORRIDOR", time_limit_s=10).weights is None
     monkeypatch.setattr("sys.argv", ["position_cap", "--native"])
-    position_cap.main()
+    position_cap.run_local(local=position_cap.Locals.POSITION_CAP,
+                           **vars(position_cap._cli_options()))
     assert "Exact: NOT RUN" not in capsys.readouterr().out

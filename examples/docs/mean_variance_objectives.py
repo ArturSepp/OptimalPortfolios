@@ -12,6 +12,7 @@ CVXPY programs for the estimated-means path. The script runs offline after
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import cvxpy as cp
 import matplotlib.pyplot as plt
 import numpy as np
@@ -123,8 +124,14 @@ def frontier_by_cvxpy(covar: np.ndarray, means: np.ndarray, m: float) -> float:
 
 
 
-def main() -> None:
+class Locals(Enum):
+    MEAN_VARIANCE_OBJECTIVES = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the worked example of the page and assert every quoted number."""
+    if local is not Locals.MEAN_VARIANCE_OBJECTIVES:
+        raise ValueError(f'Unknown local case: {local}')
     covar = covariance(VOLS, CORR, TICKERS)
     means = pd.Series(MEANS, index=TICKERS)
     sigma, mu = covar.to_numpy(), means.to_numpy()
@@ -493,4 +500,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.MEAN_VARIANCE_OBJECTIVES)

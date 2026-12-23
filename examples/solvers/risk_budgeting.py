@@ -9,6 +9,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import qis as qis
 from enum import Enum
+import sys
 
 from optimalportfolios import (Constraints, GroupLowerUpperConstraints, EwmaCovarEstimator,
                                wrapper_risk_budgeting,
@@ -26,6 +27,8 @@ class Locals(Enum):
 
 def run_local(local: Locals, *, sample=False):
     """Use fixed synthetic inputs for the sample or download the live example data."""
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        local, sample = one_date.solver_options(Locals, __doc__)
     import optimalportfolios.local_path as lp
 
     if sample:
@@ -123,10 +126,5 @@ def run_local(local: Locals, *, sample=False):
                              local_path=lp.get_output_path())
 
 
-def main():
-    """Select an offline sample, live one-date solve or rolling report."""
-    return one_date.run_from_cli(run_local, Locals, __doc__)
-
-
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.ROLLING_OPTIMISATION)

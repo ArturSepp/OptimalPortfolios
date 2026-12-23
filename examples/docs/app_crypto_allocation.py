@@ -1,7 +1,7 @@
 """Canonical script of docs/app_crypto_allocation.md.
 
 The case study quotes the results of Sepp (2023) from the paper; this script does not reproduce
-them. The page's Python blocks are excerpts of this file in page order, and ``main`` asserts
+them. The page's Python blocks are excerpts of this file in page order, and ``run_local`` asserts
 every statement of the page in two parts, each against a reference computed a different way:
 
 1. A synthetic monthly panel with a fat-tailed, high-volatility crypto asset runs the study's
@@ -24,6 +24,7 @@ install. It is offline and runs in under 30 seconds:
 ``exhibit`` draws the page's figure from the frozen panel; ``tools/docs_analytics/teaching.py``
 calls it with the constants below and records their values.
 """
+from enum import Enum
 import inspect
 from pathlib import Path
 
@@ -186,8 +187,14 @@ def btc_weights(results: dict) -> pd.DataFrame:
     return pd.DataFrame({label: weights['BTC'] for label, weights in results.items()})
 
 
-def main() -> None:
+class Locals(Enum):
+    APP_CRYPTO_ALLOCATION = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the configuration on the synthetic and frozen panels and assert the page."""
+    if local is not Locals.APP_CRYPTO_ALLOCATION:
+        raise ValueError(f'Unknown local case: {local}')
     prices = simulated_prices(SEED)
     alts = allocate(prices[ASSETS[1:]], balanced=False)
     blend = allocate(prices, balanced=True)
@@ -356,4 +363,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.APP_CRYPTO_ALLOCATION)

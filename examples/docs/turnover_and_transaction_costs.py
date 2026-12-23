@@ -1,6 +1,6 @@
 """Canonical script of docs/turnover_and_transaction_costs.md.
 
-The page's four Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's four Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: a one-dimensional optimality argument for the turnover budget, an exact
 enumeration of the first-order conditions of the turnover-penalty problem with explicit NumPy
@@ -12,6 +12,7 @@ runs offline after ``pip install optimalportfolios`` and needs no data file or r
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 from contextlib import contextmanager
 from fractions import Fraction
 import inspect
@@ -217,11 +218,17 @@ def recorded_warnings(function, *args, **kwargs) -> tuple:
     return result, list(caught)
 
 
-def main() -> None:
+class Locals(Enum):
+    TURNOVER_AND_TRANSACTION_COSTS = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
     # Full L1 arithmetic of the methodology, exactly: a 5-point sale and a 5-point purchase use
     # 0.10; 60/40 to 50/50 uses 0.20 although the net change is zero; 60/40 to 55/45 uses 0.10
     # with unit multipliers and 0.15 with multipliers [2, 1].
+    if local is not Locals.TURNOVER_AND_TRANSACTION_COSTS:
+        raise ValueError(f'Unknown local case: {local}')
     assert exact_l1([55, 45], [60, 40]) == Fraction(1, 10)
     assert exact_l1([50, 50], [60, 40]) == Fraction(2, 10)
     assert Fraction(50 - 60, 100) + Fraction(50 - 40, 100) == 0
@@ -638,4 +645,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.TURNOVER_AND_TRANSACTION_COSTS)

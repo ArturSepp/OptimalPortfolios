@@ -1,6 +1,6 @@
 """Canonical script of docs/overlay_tail_floor.md.
 
-The page's eight Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's eight Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: inputs rebuilt entry by entry from the factor constants, the no-floor optimum by
 linear algebra, the binding-floor optimum from its active face with a first-order certificate,
@@ -16,6 +16,7 @@ script runs from a source checkout with the core install and needs no data file 
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import contextlib
 from dataclasses import replace
 import inspect
@@ -48,7 +49,7 @@ OFFLINE = AssertionError('The overlay article must execute offline')
 
 @contextlib.contextmanager
 def offline():
-    """Deny socket connections; used as the decorator of ``main``."""
+    """Deny socket connections; used as the decorator of ``run_local``."""
     with (patch.object(socket, 'create_connection', side_effect=OFFLINE),
           patch.object(socket.socket, 'connect', side_effect=OFFLINE)):
         yield
@@ -131,9 +132,15 @@ def path_risk(weights: pd.DataFrame, means: pd.Series, covar: pd.DataFrame) -> p
                          'model_sharpe': expected / volatility}, index=weights.index)
 
 
+class Locals(Enum):
+    OVERLAY_TAIL_FLOOR = 1
+
+
 @offline()
-def main() -> None:
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.OVERLAY_TAIL_FLOOR:
+        raise ValueError(f'Unknown local case: {local}')
     from dataclasses import replace
     import numpy as np
     import pandas as pd
@@ -689,4 +696,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.OVERLAY_TAIL_FLOOR)

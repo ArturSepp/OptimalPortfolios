@@ -4,6 +4,8 @@ Run python -m examples.solvers.long_short --sample on the minimal backtest's pri
 Without --sample this downloads eight ETFs and writes a QIS factsheet.
 """
 
+from enum import Enum
+import sys
 import argparse
 
 import matplotlib.pyplot as plt
@@ -17,13 +19,25 @@ import optimalportfolios.local_path as lp
 from examples.backtests.minimal_backtest import simulate, universe
 
 
-def main():
-    """Allow negative weights and compare the signed and absolute position totals."""
+class Locals(Enum):
+    LONG_SHORT = 1
+
+
+def _cli_options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample", action="store_true", help="Use offline prices, no reports.")
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def run_local(local: Locals, *, sample=False):
+    """Allow negative weights and compare the signed and absolute position totals."""
+    if local is not Locals.LONG_SHORT:
+        raise ValueError(f'Unknown local case: {local}')
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        sample = args.sample
     prices, benchmark, groups, period = universe(
-        args.sample, qis.TimePeriod('31Dec2007', '17Apr2025'),
+        sample, qis.TimePeriod('31Dec2007', '17Apr2025'),
     )
 
     # Each holding can be short or long. The sum can vary between -100% and +100%.
@@ -43,7 +57,7 @@ def main():
     )
     print("Net sums signed weights. Gross adds the absolute sizes of longs and shorts.")
     portfolio = simulate(prices, weights, groups, "LongShortPortfolio")
-    if not args.sample:
+    if not sample:
         figs = qis.generate_strategy_factsheet(
             portfolio_data=portfolio, benchmark_prices=benchmark,
             add_weights_turnover_sheet=True, time_period=period,
@@ -57,5 +71,5 @@ def main():
     return weights, portfolio
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.LONG_SHORT)

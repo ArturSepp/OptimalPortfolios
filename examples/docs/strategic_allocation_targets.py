@@ -11,6 +11,7 @@ tests, and its estimation settings and constraints are those of
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import warnings
 
 import cvxpy as cp
@@ -124,8 +125,14 @@ def utility_reference(covar: pd.DataFrame, cmas: pd.Series, group_data: pd.Serie
     return w.value
 
 
-def main() -> None:
+class Locals(Enum):
+    STRATEGIC_ALLOCATION_TARGETS = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the worked example of the page and assert every quoted number."""
+    if local is not Locals.STRATEGIC_ALLOCATION_TARGETS:
+        raise ValueError(f'Unknown local case: {local}')
     data = load_multiasset_data()
     estimator = op.EwmaCovarEstimator(returns_freq=RETURNS_FREQ, span=EWMA_SPAN,
                                       rebalancing_freq=REBALANCING_FREQ)
@@ -501,4 +508,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.STRATEGIC_ALLOCATION_TARGETS)

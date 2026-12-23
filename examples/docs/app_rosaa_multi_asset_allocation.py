@@ -10,6 +10,7 @@ tracking-error budget in the direction of the alphas. It runs offline:
 
 ``exhibit`` draws the page's figure for ``tools/docs_analytics/teaching.py``.
 """
+from enum import Enum
 import numpy as np
 import pandas as pd
 import qis
@@ -99,8 +100,14 @@ def run() -> dict:
             'alphas': alphas}
 
 
-def main() -> None:
+class Locals(Enum):
+    APP_ROSAA_MULTI_ASSET_ALLOCATION = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the three layers and assert the mechanism the case study describes."""
+    if local is not Locals.APP_ROSAA_MULTI_ASSET_ALLOCATION:
+        raise ValueError(f'Unknown local case: {local}')
     result = run()
     covar_dict, budgets = result['covar_dict'], result['budgets']
     saa, taa, alphas = result['saa'], result['taa'], result['alphas']
@@ -190,4 +197,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.APP_ROSAA_MULTI_ASSET_ALLOCATION)

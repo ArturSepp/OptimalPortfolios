@@ -12,6 +12,8 @@ capacity check, but no funded portfolio exists, so no engine delivers. Three fai
 the capacity check, so the production functions would raise before any solve.
 """
 
+from enum import Enum
+import sys
 import argparse
 from importlib.metadata import PackageNotFoundError, version
 from time import perf_counter
@@ -117,17 +119,32 @@ def native_check(method, solved):
     return bool(statuses) and not bad.intersection(statuses) and not evidence["errors"], evidence
 
 
-def main():
-    """Print each cap's deliveries and final weights; fail incomplete native runs."""
+class Locals(Enum):
+    POSITION_CAP = 1
+
+
+def _cli_options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native", action="store_true", help="require licensed Exact and Kernel")
     parser.add_argument("--seconds", type=float, default=10., help="search allowance per method")
     parser.add_argument("--tickets", type=int, default=3, help="total noncash ticket cap")
     parser.add_argument("--caps", type=int, nargs="+", default=list(CAPS),
                         help="caps to compare with the uncapped run")
-    args = parser.parse_args()
-    book = capped_book(ticket_cap=args.tickets)
-    print(f"Seven holdings; the model adds Infrastructure. Total ticket cap {args.tickets}, "
+    return parser.parse_args()
+
+
+def run_local(local: Locals, *, native=False, seconds=10., tickets=3, caps=CAPS):
+    """Print each cap's deliveries and final weights; fail incomplete native runs."""
+    if local is not Locals.POSITION_CAP:
+        raise ValueError(f'Unknown local case: {local}')
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        native = args.native
+        seconds = args.seconds
+        tickets = args.tickets
+        caps = args.caps
+    book = capped_book(ticket_cap=tickets)
+    print(f"Seven holdings; the model adds Infrastructure. Total ticket cap {tickets}, "
           f"minimum ticket 1%, holding floor 1%, cash between 3% and 9%.")
     for package in ("optimalportfolios", "cvxpy", "mosek"):
         try:
@@ -137,7 +154,7 @@ def main():
     print("Each cap is applied to the same prepared problem with apply_position_cap.")
 
     rows, weights, incomplete = [], {}, []
-    for cap in [None, *args.caps]:
+    for cap in [None, *caps]:
         problem = book if cap is None else apply_position_cap(book, cap)
         if cap is not None:
             record = problem.provenance["position_cap"]
@@ -150,14 +167,14 @@ def main():
             print(f"Cap {cap}: the base holds {held}, so {max(excess, 0)} exit(s) needed and "
                   f"at most {exits} possible; exits opened for {len(record['opened'])} names.")
         methods = [("Ranked", lambda: wrapper_ranked_execution(
-            problem, RankedConfig(time_limit_s=args.seconds)))]
-        if args.native:
+            problem, RankedConfig(time_limit_s=seconds)))]
+        if native:
             methods += [
                 ("Exact", lambda: wrapper_exact_execution(
-                    problem, "CORRIDOR", time_limit_s=args.seconds, threads=1, gap_rel=1e-4)),
+                    problem, "CORRIDOR", time_limit_s=seconds, threads=1, gap_rel=1e-4)),
                 # Deliberately small teaching kernel, as in compare_methods.
                 ("Kernel", lambda: wrapper_kernel_execution(
-                    problem, KernelConfig(time_limit_s=args.seconds,
+                    problem, KernelConfig(time_limit_s=seconds,
                                           minimum_kernel=2, kernel_per_ticket=1))),
             ]
         for method, solve in methods:
@@ -175,7 +192,7 @@ def main():
 
     summary = pd.DataFrame(rows)
     print("\n" + summary.to_string(index=False, float_format="%.6g", na_rep="-"))
-    source = "Exact where it delivered, otherwise Ranked" if args.native else "Ranked"
+    source = "Exact where it delivered, otherwise Ranked" if native else "Ranked"
     columns = {"current": book.current, "target": book.target, **weights}
     table = pd.DataFrame(columns, index=book.names).mul(100)
     noncash = np.arange(len(book.names)) != book.cash
@@ -184,7 +201,7 @@ def main():
     print(f"\nFinal weights (% of NAV) by cap, from {source}")
     print(table.round(2).to_string())
     print("Holdings: " + ", ".join(f"{label} {count}" for label, count in held.items()))
-    if not args.native:
+    if not native:
         print("Exact: NOT RUN. Kernel: NOT RUN. Use --native with MOSEK and a valid licence.")
     print("A cap counts noncash names above zero_tolerance. Annual TE is against the target.")
     print("Production sets ExecutionPolicyConfig.position_cap; build_execution_target then also "
@@ -193,5 +210,5 @@ def main():
         raise RuntimeError(f"Native comparison incomplete: {incomplete}; inspect evidence above")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.POSITION_CAP)

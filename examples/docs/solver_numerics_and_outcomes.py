@@ -1,6 +1,6 @@
 """Canonical script of docs/solver_numerics_and_outcomes.md.
 
-The page shows excerpts of ``main``, in the same order; every number and property it states is
+The page shows excerpts of ``run_local``, in the same order; every number and property it states is
 asserted after them against a reference computed a different way: eigenvalues from
 ``numpy.linalg.eigvalsh``, condition numbers from singular values, portfolio variances from a
 Cholesky factor, the minimum-variance portfolio from the Moore-Penrose pseudo-inverse, residuals
@@ -13,6 +13,7 @@ for the configuration fields that reach the solvers. The script runs offline aft
 Several steps deliberately produce rejection logs. ``exhibit`` draws the page's figure;
 ``tools/docs_analytics/teaching.py`` calls it with the constants below and records their values.
 """
+from enum import Enum
 from contextlib import contextmanager
 from dataclasses import replace
 import importlib
@@ -201,9 +202,15 @@ def spectrum_and_conditioning() -> tuple:
     return spectrum, pd.DataFrame(rows).set_index('gap')
 
 
-def main() -> None:
+class Locals(Enum):
+    SOLVER_NUMERICS_AND_OUTCOMES = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
     # The documented floor is the default of factorize_covariance.
+    if local is not Locals.SOLVER_NUMERICS_AND_OUTCOMES:
+        raise ValueError(f'Unknown local case: {local}')
     signature = inspect.signature(op.factorize_covariance).parameters
     assert signature['eigenvalue_floor'].default == FLOOR
     assert signature['negative_eigenvalue_tolerance'].default == 1e-10
@@ -929,4 +936,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.SOLVER_NUMERICS_AND_OUTCOMES)

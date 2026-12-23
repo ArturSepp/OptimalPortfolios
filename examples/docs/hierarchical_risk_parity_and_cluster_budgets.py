@@ -1,6 +1,6 @@
 """Canonical script of docs/hierarchical_risk_parity_and_cluster_budgets.md.
 
-The page's Python blocks are excerpts of ``main`` and run here in the same order; every number
+The page's Python blocks are excerpts of ``run_local`` and run here in the same order; every number
 and property the page states is asserted after them against a reference computed a different
 way: a recursive bisection written with plain Python lists and its own walk of the linkage, a
 naive single-linkage clustering of each distance, the inverse-variance closed form of the
@@ -14,6 +14,7 @@ diagonal case, the group-budget formula and Euler risk shares recomputed as
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import numpy as np
 import pandas as pd
 
@@ -178,8 +179,14 @@ def assert_raises(error: type, function, *arguments, **keywords) -> None:
     raise AssertionError(f'expected {error.__name__}')
 
 
-def main() -> None:
+class Locals(Enum):
+    RUN = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.RUN:
+        raise ValueError(f'Unknown local case: {local}')
     import warnings
 
     import numpy as np
@@ -687,4 +694,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.RUN)

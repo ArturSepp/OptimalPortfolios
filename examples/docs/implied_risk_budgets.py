@@ -1,6 +1,6 @@
 """Canonical script of docs/implied_risk_budgets.md.
 
-The page shows excerpts of ``main``; every number and property it states is asserted here
+The page shows excerpts of ``run_local``; every number and property it states is asserted here
 against a reference computed a different way: the risk shares recomputed by qis, the forward
 risk-budgeting solve, the first-order conditions of a held asset, an explicit EWMA loop and its
 closed-form row weights. The script runs offline after ``pip install optimalportfolios`` and
@@ -11,6 +11,7 @@ needs no data file or random seed:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import inspect
 import warnings
 
@@ -123,8 +124,14 @@ def caught_warnings(function, **arguments) -> tuple:
     return result, [str(item.message) for item in caught]
 
 
-def main() -> None:
+class Locals(Enum):
+    IMPLIED_RISK_BUDGETS = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.IMPLIED_RISK_BUDGETS:
+        raise ValueError(f'Unknown local case: {local}')
     covar = covariance(STOCK_BOND)
     target = pd.Series(TARGET_WEIGHTS, index=ASSETS)
     budgets = implied_budgets(target, covar)
@@ -535,4 +542,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.IMPLIED_RISK_BUDGETS)

@@ -4,6 +4,8 @@ Run python -m examples.backtests.minimal_backtest --sample for the console walkt
 Without --sample this downloads ETFs and writes the QIS factsheet and three PNGs.
 """
 
+from enum import Enum
+import sys
 import argparse
 from pathlib import Path
 
@@ -88,13 +90,25 @@ def run_customised_reporting(portfolio_data, prices, benchmark_prices) -> plt.Fi
     return fig
 
 
-def main():
-    """Estimate weekly risk, set quarterly targets and follow the daily portfolio."""
+class Locals(Enum):
+    MINIMAL_BACKTEST = 1
+
+
+def _cli_options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample", action="store_true", help="Use offline prices, no reports.")
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def run_local(local: Locals, *, sample=False):
+    """Estimate weekly risk, set quarterly targets and follow the daily portfolio."""
+    if local is not Locals.MINIMAL_BACKTEST:
+        raise ValueError(f'Unknown local case: {local}')
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        sample = args.sample
     prices, benchmark, groups, period = universe(
-        args.sample, qis.TimePeriod('31Dec2004', '15Mar2026'),
+        sample, qis.TimePeriod('31Dec2004', '15Mar2026'),
     )
 
     # Weekly returns set the span's units. Quarter ends set the decision dates.
@@ -109,10 +123,10 @@ def main():
         constraints=constraints, time_period=period, rebalancing_freq='QE', covar_dict=covars,
     )
     portfolio = simulate(prices, weights, groups, "MaxDiversification")
-    if not args.sample:
+    if not sample:
         save_reports(portfolio, prices, benchmark, period)
     return weights, portfolio
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.MINIMAL_BACKTEST)

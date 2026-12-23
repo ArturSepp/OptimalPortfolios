@@ -5,6 +5,7 @@ The small example teaches the two stages; it does not substitute for MATF produc
 price preparation, expert priors, horizons or data. No files or network access.
 """
 
+from enum import Enum
 import numpy as np
 import pandas as pd
 from scipy.stats import t
@@ -13,8 +14,14 @@ from factorlasso import LassoModel, LassoModelType
 from factormodels.gls_diagnostic import infer_factor_premia
 
 
-def main():
+class Locals(Enum):
+    GLS_FACTOR_PREMIA = 1
+
+
+def run_local(local: Locals):
     """Fit synthetic histories and independently check premia and confidence intervals."""
+    if local is not Locals.GLS_FACTOR_PREMIA:
+        raise ValueError(f'Unknown local case: {local}')
     rng = np.random.default_rng(42)
     dates = pd.date_range("2006-09-30", periods=241, freq="ME")
     factors = ["Equity", "Rates", "Carry FX"]
@@ -65,5 +72,5 @@ def main():
     return result
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.GLS_FACTOR_PREMIA)

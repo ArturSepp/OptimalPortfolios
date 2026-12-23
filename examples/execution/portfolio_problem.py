@@ -4,6 +4,7 @@ Run: python -m examples.execution.portfolio_problem
 The arrays share the instrument order listed in names, including settlement cash.
 """
 
+from enum import Enum
 import numpy as np
 import pandas as pd
 
@@ -45,8 +46,14 @@ def portfolio_problem(ticket_cap=3, cost=0.0):
     return problem
 
 
-def main():
+class Locals(Enum):
+    PORTFOLIO_PROBLEM = 1
+
+
+def run_local(local: Locals):
     """Display the model, permissible final weights, group exposures and funded base."""
+    if local is not Locals.PORTFOLIO_PROBLEM:
+        raise ValueError(f'Unknown local case: {local}')
     problem = portfolio_problem()
     print("Holdings, annual volatility and limits (%)")
     print(pd.DataFrame({
@@ -77,5 +84,5 @@ def main():
     print("Base audit:", audit_execution(problem, problem.base))
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.PORTFOLIO_PROBLEM)

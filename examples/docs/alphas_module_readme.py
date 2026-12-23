@@ -1,6 +1,6 @@
 """Canonical script of docs/alphas_module_readme.md.
 
-The page's fifteen Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's fifteen Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: the page's filter formulas as explicit geometric sums, an EWMA regression written
 as loops, endpoint price ratios, residuals rebuilt from dated loadings, and clipped population
@@ -15,6 +15,7 @@ random seed:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import contextlib
 from dataclasses import fields, replace
 import inspect
@@ -62,7 +63,7 @@ OFFLINE = AssertionError('The alpha walkthrough must remain offline')
 
 @contextlib.contextmanager
 def offline():
-    """Deny socket connections; used as the decorator of ``main``."""
+    """Deny socket connections; used as the decorator of ``run_local``."""
     with (patch.object(socket, 'create_connection', side_effect=OFFLINE),
           patch.object(socket.socket, 'connect', side_effect=OFFLINE)):
         yield
@@ -221,9 +222,15 @@ def exhibit_scores() -> pd.DataFrame:
     return table
 
 
+class Locals(Enum):
+    ALPHAS_MODULE_README = 1
+
+
 @offline()
-def main() -> None:
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.ALPHAS_MODULE_README:
+        raise ValueError(f'Unknown local case: {local}')
     import numpy as np
     import pandas as pd
     import qis
@@ -983,4 +990,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.ALPHAS_MODULE_README)

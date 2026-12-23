@@ -9,6 +9,7 @@ optimalportfolios`` and needs no data file:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import cvxpy as cp
 import numpy as np
 import pandas as pd
@@ -72,9 +73,15 @@ def simulated_prices(covar: pd.DataFrame, seed: int) -> pd.DataFrame:
                         columns=covar.columns)
 
 
-def main() -> None:
+class Locals(Enum):
+    MAXIMUM_DIVERSIFICATION = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the worked example of the page and assert every quoted number."""
     # Two assets: the most diversified portfolio holds them in inverse proportion to volatility.
+    if local is not Locals.MAXIMUM_DIVERSIFICATION:
+        raise ValueError(f'Unknown local case: {local}')
     two = covariance(np.array([0.05, 0.20]), np.array([[1.0, 0.5], [0.5, 1.0]]), ['A', 'B'])
     weights = op.wrapper_maximise_diversification(
         pd_covar=two, constraints=op.Constraints(is_long_only=True))
@@ -196,4 +203,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.MAXIMUM_DIVERSIFICATION)

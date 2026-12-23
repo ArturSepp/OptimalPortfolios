@@ -1,6 +1,6 @@
 """Canonical script of docs/minimum_tracking_error.md.
 
-The page's two Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's two Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: a closed-form active-set solution and its first-order conditions, tracking error
 as an explicit quadratic form, closed-form budget-constrained solves, hand-computed drift, and an
@@ -12,6 +12,7 @@ offline after ``pip install optimalportfolios`` and needs no data file or random
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 from contextlib import contextmanager
 import logging
 
@@ -195,8 +196,14 @@ def assert_raises(error: type, function, **arguments) -> None:
     raise AssertionError(f'expected {error.__name__}')
 
 
-def main() -> None:
+class Locals(Enum):
+    MINIMUM_TRACKING_ERROR = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.MINIMUM_TRACKING_ERROR:
+        raise ValueError(f'Unknown local case: {local}')
     import numpy as np
     import pandas as pd
     import qis
@@ -582,4 +589,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.MINIMUM_TRACKING_ERROR)

@@ -9,7 +9,7 @@ import pytest
 def test_completed_output_inspection_and_explicit_export(root, tmp_path):
     """No default files; explicit tables retain values, status, units and decision date."""
     namespace = runpy.run_path(str(root / 'examples/docs/completed_output.py'))
-    result, outcome = namespace['main']()
+    result, outcome = namespace['run_local'](local=namespace['Locals'].COMPLETED_OUTPUT)
     assert not list(tmp_path.iterdir())
     destination = tmp_path / 'inspection'
     namespace['save_tables'](result, outcome, destination)
@@ -43,4 +43,4 @@ def test_independent_reference_rejects_a_plausible_wrong_allocation(root, monkey
 
     monkeypatch.setattr(op, 'wrapper_quadratic_optimisation', defective_solution)
     with pytest.raises(AssertionError, match='Not equal to tolerance'):
-        namespace['main']()
+        namespace['run_local'](local=namespace['Locals'].COMPLETED_OUTPUT)

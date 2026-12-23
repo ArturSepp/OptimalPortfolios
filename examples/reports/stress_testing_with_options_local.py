@@ -6,6 +6,8 @@ The first run downloads Yahoo data; subsequent runs replay a hashed local cache.
 """
 from __future__ import annotations
 
+from enum import Enum
+import sys
 import argparse
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -522,7 +524,7 @@ def run_example(cache_dir, output_dir=None, as_of=AS_OF, refresh=False):
     return portfolio, result, inventory
 
 
-if __name__ == "__main__":
+def _cli_options():
     parser = argparse.ArgumentParser(description=__doc__)
     cache_root = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache"))
     default_cache = cache_root / "optimalportfolios/options_stress"
@@ -530,5 +532,25 @@ if __name__ == "__main__":
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--as-of", default=AS_OF)
     parser.add_argument("--refresh", action="store_true")
-    args = parser.parse_args()
-    run_example(args.cache_dir, args.output_dir, args.as_of, args.refresh)
+    return parser.parse_args()
+
+
+class Locals(Enum):
+    STRESS_TESTING_WITH_OPTIONS_LOCAL = 1
+
+
+def run_local(local: Locals, *, cache_dir=None, output_dir=None, as_of=AS_OF, refresh=False):
+    if local is not Locals.STRESS_TESTING_WITH_OPTIONS_LOCAL:
+        raise ValueError(f'Unknown local case: {local}')
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        cache_dir, output_dir = args.cache_dir, args.output_dir
+        as_of, refresh = args.as_of, args.refresh
+    if cache_dir is None:
+        cache_root = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache"))
+        cache_dir = cache_root / "optimalportfolios/options_stress"
+    return run_example(cache_dir, output_dir, as_of, refresh)
+
+
+if __name__ == '__main__':
+    run_local(local=Locals.STRESS_TESTING_WITH_OPTIONS_LOCAL)

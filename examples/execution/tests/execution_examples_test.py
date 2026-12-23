@@ -35,17 +35,17 @@ def test_prepared_corridors(problem):
 def test_core_examples_without_native(monkeypatch, capsys):
     """Exercise default commands with MOSEK and SCIP explicitly absent."""
     monkeypatch.setattr(cp, "installed_solvers", lambda: ["CLARABEL", "SCS", "OSQP"])
-    policy.main()
+    policy.run_local(local=policy.Locals.POLICY)
     assert "Engine: ranked_audited_fallback" in capsys.readouterr().out
-    trade_list.main()
+    trade_list.run_local(local=trade_list.Locals.TRADE_LIST)
     walkthrough = capsys.readouterr().out
     assert walkthrough.count("Engine: ranked_audited_fallback") == 2
     assert "Mandatory 1, discretionary 0" in walkthrough
     assert "Mandatory 1, discretionary 1" in walkthrough
-    coordinated_trades.main()
+    coordinated_trades.run_local(local=coordinated_trades.Locals.COORDINATED_TRADES)
     assert "Ranked K=2" in capsys.readouterr().out
     monkeypatch.setattr("sys.argv", ["compare_methods"])
-    compare_methods.main()
+    compare_methods.run_local(local=compare_methods.Locals.COMPARE_METHODS)
     assert "Exact: NOT RUN. Kernel: NOT RUN." in capsys.readouterr().out
 
 

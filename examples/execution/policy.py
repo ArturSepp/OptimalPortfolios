@@ -5,6 +5,7 @@ Native Exact needs the optional MOSEK backend and a valid licence. Without it,
 this prepared-feasible example demonstrates the audited Ranked fallback.
 """
 
+from enum import Enum
 from time import perf_counter
 
 from optimalportfolios.execution import MatchedExecutionPolicyConfig, wrapper_execution_policy
@@ -12,8 +13,14 @@ from examples.execution.portfolio_problem import portfolio_problem
 from examples.execution.trade_list import delivery_row, trade_table
 
 
-def main():
+class Locals(Enum):
+    POLICY = 1
+
+
+def run_local(local: Locals):
     """Print the actual selected engine, fallback reason and independently audited trades."""
+    if local is not Locals.POLICY:
+        raise ValueError(f'Unknown local case: {local}')
     problem = portfolio_problem()
     # This wrapper consumes the constraints in problem; config controls search.
     # The lifecycle dataclass requires a class map even for a prepared problem.
@@ -33,5 +40,5 @@ def main():
     print("Cash funds the trades and does not consume a ticket. No files written.")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.POLICY)

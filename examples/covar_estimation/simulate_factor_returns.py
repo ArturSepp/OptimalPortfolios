@@ -5,6 +5,7 @@
 one, so a covariance estimator can be exercised against a known truth.
 """
 
+from enum import Enum
 import numpy as np
 import pandas as pd
 from typing import Tuple, Optional
@@ -277,7 +278,15 @@ def verify_factor_model(simulation_results: dict) -> dict:
 
 
 # Example usage and demonstration
-if __name__ == "__main__":
+
+
+class Locals(Enum):
+    SIMULATE_FACTOR_RETURNS = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.SIMULATE_FACTOR_RETURNS:
+        raise ValueError(f'Unknown local case: {local}')
     # Simulate factor model returns
     print("Simulating factor model with 4 factors and 8 assets...")
     simulation = simulate_factor_model_returns(
@@ -326,13 +335,13 @@ if __name__ == "__main__":
     print("\n=== Covariance Error Summary ===")
     errors_df = verification['covariance_errors']
     print("Diagonal Elements (Variances):")
-    diagonal_errors = errors_df[errors_df['Is_Diagonal'] == True]
+    diagonal_errors = errors_df[errors_df['Is_Diagonal'].eq(True)]
     print(f"  Mean Absolute Error: {diagonal_errors['Absolute_Error'].mean():.6f}")
     print(f"  Mean Relative Error: {diagonal_errors['Relative_Error'].mean():.4f}")
     print(f"  Max Absolute Error: {diagonal_errors['Absolute_Error'].max():.6f}")
 
     print("\nOff-Diagonal Elements (Covariances):")
-    off_diagonal_errors = errors_df[errors_df['Is_Diagonal'] == False]
+    off_diagonal_errors = errors_df[errors_df['Is_Diagonal'].eq(False)]
     print(f"  Mean Absolute Error: {off_diagonal_errors['Absolute_Error'].mean():.6f}")
     print(f"  Mean Relative Error: {off_diagonal_errors['Relative_Error'].mean():.4f}")
     print(f"  Max Absolute Error: {off_diagonal_errors['Absolute_Error'].max():.6f}")
@@ -363,3 +372,7 @@ if __name__ == "__main__":
     print(pd.DataFrame(empirical_corr,
                        index=simulation['asset_returns'].columns,
                        columns=simulation['asset_returns'].columns).round(3))
+
+
+if __name__ == '__main__':
+    run_local(local=Locals.SIMULATE_FACTOR_RETURNS)

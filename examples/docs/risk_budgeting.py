@@ -1,6 +1,6 @@
 """Canonical script of docs/risk_budgeting.md.
 
-The page's three Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's three Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: an independent conic solve of the same objective with CVXPY, the closed-form
 diagonal solution, the optimality conditions of a binding cap solved by root finding and a
@@ -14,6 +14,7 @@ two-asset budget equation. The group-budget example moved with its checks to
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import logging
 import warnings
 
@@ -142,8 +143,14 @@ def logged_warnings(function, **arguments) -> tuple:
         package.propagate = propagate
 
 
-def main() -> None:
+class Locals(Enum):
+    RISK_BUDGETING = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.RISK_BUDGETING:
+        raise ValueError(f'Unknown local case: {local}')
     import pandas as pd
     import qis
     import optimalportfolios as opt
@@ -471,4 +478,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.RISK_BUDGETING)

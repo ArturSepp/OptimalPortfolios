@@ -5,6 +5,7 @@ Start with the three fixed-income assets. Can a 35% limit per asset keep their
 combined weight below 60%? Then see how a different objective changes the answer.
 """
 
+from enum import Enum
 from dataclasses import replace
 
 import numpy as np
@@ -101,8 +102,14 @@ def cost_comparison(prices, covars, capped):
     return targets, pd.DataFrame(nav)
 
 
-def main():
+class Locals(Enum):
+    CORE_ANALYTICS = 1
+
+
+def run_local(local: Locals):
     """Show inputs, the weight and risk comparisons, and the cost of implementation."""
+    if local is not Locals.CORE_ANALYTICS:
+        raise ValueError(f'Unknown local case: {local}')
     data = load_multiasset_data()
     prices = data.prices.loc[PRICE_START:PRICE_END, ASSETS]
     groups = data.group_data.loc[prices.columns]
@@ -135,5 +142,5 @@ def main():
     assert nav.iloc[-1, 1] < nav.iloc[-1, 0]
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.CORE_ANALYTICS)

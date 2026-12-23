@@ -18,6 +18,7 @@ script runs offline after ``pip install optimalportfolios`` with a fixed seed:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import contextlib
 import socket
 from unittest.mock import patch
@@ -49,7 +50,7 @@ OFFLINE = AssertionError('The case study must execute offline')
 
 @contextlib.contextmanager
 def offline():
-    """Deny socket connections; used as the decorator of ``main``."""
+    """Deny socket connections; used as the decorator of ``run_local``."""
     with (patch.object(socket, 'create_connection', side_effect=OFFLINE),
           patch.object(socket.socket, 'connect', side_effect=OFFLINE)):
         yield
@@ -193,9 +194,15 @@ def kkt_certificate(weights: pd.Series, covar: pd.DataFrame, means: pd.Series,
                 and (adjusted[zero] <= level + 1e-6).all())
 
 
+class Locals(Enum):
+    APP_SMART_DIVERSIFICATION_OVERLAYS = 1
+
+
 @offline()
-def main() -> None:
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.APP_SMART_DIVERSIFICATION_OVERLAYS:
+        raise ValueError(f'Unknown local case: {local}')
     from dataclasses import replace
     import numpy as np
     import pandas as pd
@@ -505,4 +512,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.APP_SMART_DIVERSIFICATION_OVERLAYS)

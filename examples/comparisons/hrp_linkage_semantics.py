@@ -25,6 +25,8 @@ implementation comparison, not evidence about out-of-sample performance.
 
 from __future__ import annotations
 
+from enum import Enum
+import sys
 import argparse
 import warnings
 
@@ -227,17 +229,29 @@ def run_example(check_pypfopt: bool = False) -> None:
         _compare_with_pypfopt(covar, direct_linkage, direct_weights)
 
 
-def main() -> None:
-    """Parse the optional external-check flag and run the example."""
+class Locals(Enum):
+    HRP_LINKAGE_SEMANTICS = 1
+
+
+def _cli_options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check-pypfopt",
         action="store_true",
         help="also compare against a locally installed PyPortfolioOpt",
     )
-    args = parser.parse_args()
-    run_example(check_pypfopt=args.check_pypfopt)
+    return parser.parse_args()
 
 
-if __name__ == "__main__":
-    main()
+def run_local(local: Locals, *, check_pypfopt=False):
+    """Run the selected example with the supplied settings."""
+    if local is not Locals.HRP_LINKAGE_SEMANTICS:
+        raise ValueError(f'Unknown local case: {local}')
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        check_pypfopt = args.check_pypfopt
+    run_example(check_pypfopt=check_pypfopt)
+
+
+if __name__ == '__main__':
+    run_local(local=Locals.HRP_LINKAGE_SEMANTICS)

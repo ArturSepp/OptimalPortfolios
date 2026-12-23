@@ -1,6 +1,6 @@
 """Canonical script of docs/alpha_over_tracking_error.md.
 
-The page shows excerpts of ``main``; every number and property it states is asserted here against
+The page quotes ``run_local``. Each stated property and number is checked here against
 a reference computed a different way: the closed form of Proposition 1 and the yield-floor
 solution of Proposition 2 by NumPy linear solves, tracking error as an explicit quadratic form,
 and the soft yield-target solves as independent CVXPY problems written from raw arrays. The
@@ -12,6 +12,7 @@ seed:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 from contextlib import contextmanager
 import inspect
 import logging
@@ -193,8 +194,14 @@ def assert_raises(error: type, function, match: str = '', **arguments) -> None:
     raise AssertionError(f'expected {error.__name__}')
 
 
-def main() -> None:
+class Locals(Enum):
+    ALPHA_OVER_TRACKING_ERROR = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.ALPHA_OVER_TRACKING_ERROR:
+        raise ValueError(f'Unknown local case: {local}')
     covar = covariance()
     benchmark = pd.Series(BENCHMARK, index=TICKERS)
     alphas = pd.Series(ALPHAS, index=TICKERS)
@@ -757,4 +764,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.ALPHA_OVER_TRACKING_ERROR)

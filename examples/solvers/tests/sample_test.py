@@ -34,7 +34,8 @@ def test_sample_solver(name, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", [name, "--sample"])
     existing = plt.get_fignums()
     module = importlib.import_module(f"examples.solvers.{name}")
-    weights = module.main()
+    local, sample = module.one_date.solver_options(module.Locals, module.__doc__)
+    weights = module.run_local(local=local, sample=sample)
     assert weights.index.equals(sample_data().prices.columns)
     assert np.isfinite(weights).all() and weights.min() >= -1e-6
     if name == "target_return":
@@ -68,7 +69,8 @@ def test_sample_backtest(module_name, lower, upper, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", [module_name, "--sample"])
     existing = plt.get_fignums()
     module = importlib.import_module(f"examples.{module_name}")
-    weights, portfolio = module.main()
+    local = module.Locals[module_name.split(".")[-1].upper()]
+    weights, portfolio = module.run_local(local=local, sample=module._cli_options().sample)
     assert weights.columns.equals(sample_data().prices.columns)
     assert weights.index.to_period("Q").is_unique and len(weights) > 4
     assert np.isfinite(weights).all().all()
@@ -90,7 +92,8 @@ def test_sample_implied_budgets(monkeypatch):
     """Check that fitted budgets reproduce the capital mix on average."""
     monkeypatch.setattr(sys, "argv", ["balanced_risk_budgets", "--sample"])
     example = importlib.import_module("examples.backtests.balanced_risk_budgets")
-    comparison = example.main()
+    comparison = example.run_local(local=example.Locals.ILLUSTRATE_WEIGHTS,
+                                   sample=example._use_sample())
     target = [.55, .35, .10]
     np.testing.assert_allclose(comparison["target capital"], target)
     # OP's inverse fit has separate mean and worst-name error requirements.

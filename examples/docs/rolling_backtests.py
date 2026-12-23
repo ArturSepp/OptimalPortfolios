@@ -1,10 +1,10 @@
 """Canonical script of docs/rolling_backtests.md.
 
-The page's two Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's two Python blocks follow ``run_local`` in order; every
 number and property the page states is asserted after them against a reference computed a
 different way: a hand-held ledger of units and cash, currency positions for the drift identity,
 an explicit EWMA recursion over monthly log returns, an independent SciPy SLSQP minimum-variance
-solve at every decision date, and a shock to later prices. ``main`` runs offline after
+solve at every decision date, and a shock to later prices. ``run_local`` runs offline after
 ``pip install optimalportfolios`` and needs no data file or random seed:
 
     python -m examples.docs.rolling_backtests
@@ -12,6 +12,7 @@ solve at every decision date, and a shock to later prices. ``main`` runs offline
 ``exhibit`` draws the page's figure from a seeded synthetic panel;
 ``tools/docs_analytics/teaching.py`` calls it with the constants below and records their values.
 """
+from enum import Enum
 from contextlib import contextmanager
 import inspect
 from unittest.mock import patch
@@ -218,9 +219,15 @@ def helper_weights(path: dict) -> pd.DataFrame:
                          for k, date in zip(last, dates)], index=dates)
 
 
-def main() -> None:
+class Locals(Enum):
+    ROLLING_BACKTESTS = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
-    # The second block's import makes np local to main; the checks after the first block need it.
+    # Import np before the first check because the second block also imports it locally.
+    if local is not Locals.ROLLING_BACKTESTS:
+        raise ValueError(f'Unknown local case: {local}')
     import numpy as np
 
     import pandas as pd
@@ -710,4 +717,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.ROLLING_BACKTESTS)

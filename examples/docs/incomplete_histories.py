@@ -1,6 +1,6 @@
 """Canonical script of docs/incomplete_histories.md.
 
-The page's six Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's six Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: an exact currency ledger of units and cash in fractions, explicit drift
 arithmetic and three hand-written EWMA updates. The script runs offline after ``pip install
@@ -11,6 +11,7 @@ optimalportfolios`` and needs no data file or random seed:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 from dataclasses import replace
 from fractions import Fraction
 from importlib.metadata import version
@@ -92,8 +93,14 @@ def assert_raises(error: type, function, **arguments) -> None:
     raise AssertionError(f'expected {error.__name__}')
 
 
-def main() -> None:
+class Locals(Enum):
+    INCOMPLETE_HISTORIES = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.INCOMPLETE_HISTORIES:
+        raise ValueError(f'Unknown local case: {local}')
     import pandas as pd
 
     decision_dates = pd.to_datetime(["2024-03-28", "2024-06-28"])
@@ -354,4 +361,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.INCOMPLETE_HISTORIES)

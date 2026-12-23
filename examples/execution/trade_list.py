@@ -5,6 +5,7 @@ The sale of Exit is compulsory. Watch what happens to Buy when a ticket
 is reserved for the sale or added to the discretionary allowance instead.
 """
 
+from enum import Enum
 import numpy as np
 import pandas as pd
 
@@ -131,8 +132,14 @@ def delivery_row(method, problem, solved, seconds):
     )
 
 
-def main():
+class Locals(Enum):
+    TRADE_LIST = 1
+
+
+def run_local(local: Locals):
     """Compare one total ticket with one discretionary ticket plus the forced sale."""
+    if local is not Locals.TRADE_LIST:
+        raise ValueError(f'Unknown local case: {local}')
     for additional in (False, True):
         inputs = rebalance_inputs(max_trades=1, additional=additional)
         # This preview exposes the bounds for teaching. This case needs no repair.
@@ -180,5 +187,5 @@ def main():
               f"violations {audit['violations']}")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.TRADE_LIST)

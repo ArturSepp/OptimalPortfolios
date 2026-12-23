@@ -27,6 +27,7 @@ Run from the repository root::
 No Bloomberg terminal, network, or local files are required.
 """
 
+from enum import Enum
 import warnings
 
 import numpy as np
@@ -122,5 +123,15 @@ def run_examples() -> None:
     print('Case 3: explicit LD19TRUU override agrees with automatic inference')
 
 
+class Locals(Enum):
+    INVERSE_RISK_BUDGET_BONDS = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.INVERSE_RISK_BUDGET_BONDS:
+        raise ValueError(f'Unknown local case: {local}')
+    return run_examples()
+
+
 if __name__ == '__main__':
-    run_examples()
+    run_local(local=Locals.INVERSE_RISK_BUDGET_BONDS)

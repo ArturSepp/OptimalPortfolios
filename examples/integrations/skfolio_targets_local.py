@@ -4,6 +4,7 @@ Run this repository-only example after installing the pinned optional packages i
 The established *_local.py convention excludes optional/manual examples from core discovery.
 No skfolio import occurs until fitting is requested; prices and labelled targets remain neutral.
 """
+from enum import Enum
 from importlib.metadata import version
 import json
 
@@ -236,5 +237,16 @@ def run_chronological_selection_example():
         [100., nav.iloc[-1]], index=nav.index[[0, -1]])))
     return result
 
-if __name__ == '__main__':
+
+class Locals(Enum):
+    SKFOLIO_TARGETS_LOCAL = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.SKFOLIO_TARGETS_LOCAL:
+        raise ValueError(f'Unknown local case: {local}')
     print(json.dumps(run_example(), indent=2, sort_keys=True))
+
+
+if __name__ == '__main__':
+    run_local(local=Locals.SKFOLIO_TARGETS_LOCAL)

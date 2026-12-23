@@ -11,6 +11,7 @@ script runs offline after ``pip install optimalportfolios factormodels`` and nee
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import numpy as np
 import pandas as pd
 import qis
@@ -128,8 +129,14 @@ def assert_raises(error: type, function, **arguments) -> None:
     raise AssertionError(f'expected {error.__name__}')
 
 
-def main() -> None:
+class Locals(Enum):
+    PORTFOLIO_RISK_ANALYTICS = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the worked example of the page and assert every number and property it states."""
+    if local is not Locals.PORTFOLIO_RISK_ANALYTICS:
+        raise ValueError(f'Unknown local case: {local}')
     snapshot = factor_snapshot(FACTOR_CORR)
     covar = snapshot.get_y_covar()
     weights = pd.Series(PORTFOLIO, index=TICKERS)
@@ -565,4 +572,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.PORTFOLIO_RISK_ANALYTICS)

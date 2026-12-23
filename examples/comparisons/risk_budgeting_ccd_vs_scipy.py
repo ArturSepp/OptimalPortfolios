@@ -52,6 +52,7 @@ Reference:
     The Journal of Portfolio Management, 52(4), 86-120.
     https://eprints.pm-research.com/17511/143431/index.html
 """
+from enum import Enum
 import numpy as np
 import pandas as pd
 import qis
@@ -192,5 +193,15 @@ def run_example():
     print("  which is common in multi-asset portfolios with hedging assets.")
 
 
+class Locals(Enum):
+    RISK_BUDGETING_CCD_VS_SCIPY = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.RISK_BUDGETING_CCD_VS_SCIPY:
+        raise ValueError(f'Unknown local case: {local}')
+    return run_example()
+
+
 if __name__ == '__main__':
-    run_example()
+    run_local(local=Locals.RISK_BUDGETING_CCD_VS_SCIPY)

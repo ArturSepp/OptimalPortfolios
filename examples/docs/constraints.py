@@ -1,6 +1,6 @@
 """Canonical script of docs/constraints.md.
 
-The page's seventeen Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's seventeen Python blocks follow ``run_local`` in order; every
 number and property the page states is asserted after them against a reference computed a
 different way: hand arithmetic of each small example, explicit NumPy quadratic forms and L1 sums
 in place of the residual evaluator, the three binding rows and the dual certificate of the forced
@@ -13,6 +13,7 @@ runs offline after ``pip install optimalportfolios`` and needs no data file or r
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 from contextlib import contextmanager
 import dataclasses
 import logging
@@ -327,8 +328,14 @@ def solver_warnings_silenced():
         logging.disable(logging.NOTSET)
 
 
-def main() -> None:
+class Locals(Enum):
+    CONSTRAINTS = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.CONSTRAINTS:
+        raise ValueError(f'Unknown local case: {local}')
     from optimalportfolios.optimization.constraints import (
         BenchmarkBetaConstraint,
         BenchmarkDeviationConstraints,
@@ -1436,4 +1443,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.CONSTRAINTS)

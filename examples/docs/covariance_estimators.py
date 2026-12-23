@@ -1,6 +1,6 @@
 """Canonical script of docs/covariance_estimators.md.
 
-The page's four Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's four Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: an explicit EWMA weighted sum, exact fractions, prefix-only refits and
 perturbations of later prices. The factor example of the page moved to
@@ -9,6 +9,7 @@ docs/factor_covariance_hcgl.md and its script. The script runs offline after
 
     python -m examples.docs.covariance_estimators
 """
+from enum import Enum
 from dataclasses import replace
 from fractions import Fraction
 from importlib.metadata import version
@@ -46,8 +47,14 @@ def perturbed_after(prices: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
     return changed
 
 
-def main() -> None:
+class Locals(Enum):
+    COVARIANCE_ESTIMATORS = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.COVARIANCE_ESTIMATORS:
+        raise ValueError(f'Unknown local case: {local}')
     import numpy as np
     import pandas as pd
 
@@ -171,4 +178,4 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.COVARIANCE_ESTIMATORS)

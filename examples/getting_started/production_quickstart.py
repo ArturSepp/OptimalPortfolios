@@ -4,6 +4,7 @@ The example uses the monthly multi-asset fixture shipped in the wheel. It
 needs only a plain ``pip install optimalportfolios`` and writes no files.
 """
 
+from enum import Enum
 from time import perf_counter
 
 import pandas as pd
@@ -32,8 +33,14 @@ LAST_REBALANCE = "2022-09-30"
 PRICE_END = "2022-12-31"
 
 
-def main() -> None:
+class Locals(Enum):
+    PRODUCTION_QUICKSTART = 1
+
+
+def run_local(local: Locals) -> None:
     """Estimate rolling weights, backtest them, and print compact evidence."""
+    if local is not Locals.PRODUCTION_QUICKSTART:
+        raise ValueError(f'Unknown local case: {local}')
     started = perf_counter()
     prices = load_multiasset_data().prices.loc[PRICE_START:PRICE_END, ASSETS]
 
@@ -76,5 +83,5 @@ def main() -> None:
     print(f"Runtime: {perf_counter() - started:.2f} seconds")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.PRODUCTION_QUICKSTART)

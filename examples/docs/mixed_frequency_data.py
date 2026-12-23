@@ -1,6 +1,6 @@
 """Canonical script of docs/mixed_frequency_data.md.
 
-The page's six Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's six Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: endpoint price ratios, native per-cadence regressions and an explicit EWMA
 weighted sum. The script runs offline after ``pip install optimalportfolios`` and needs no
@@ -11,6 +11,7 @@ data file or random seed:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 from dataclasses import replace
 
 import factorlasso as fl
@@ -69,8 +70,14 @@ def perturbed_after(frame: pd.DataFrame, cutoff: pd.Timestamp, low: float,
     return changed
 
 
-def main() -> None:
+class Locals(Enum):
+    MIXED_FREQUENCY_DATA = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.MIXED_FREQUENCY_DATA:
+        raise ValueError(f'Unknown local case: {local}')
     import numpy as np
     import pandas as pd
 
@@ -400,4 +407,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.MIXED_FREQUENCY_DATA)

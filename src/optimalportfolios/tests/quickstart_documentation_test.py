@@ -75,13 +75,13 @@ def pipeline(canonical):
     stdout = io.StringIO()
     with (
         contextlib.redirect_stdout(stdout),
-        patch.dict(canonical["main"].__globals__,
+        patch.dict(canonical["run_local"].__globals__,
                    {"compute_rolling_optimal_weights": observe_weights}),
         patch.object(EwmaCovarEstimator, "fit_rolling_covars", observe_fit),
         patch.object(qis, "backtest_model_portfolio", observe_backtest),
         patch.object(quadratic, "wrapper_quadratic_optimisation", observe_single),
     ):
-        canonical["main"]()
+        canonical["run_local"](local=canonical["Locals"].PRODUCTION_QUICKSTART)
     captured["stdout"] = stdout.getvalue()
     return captured
 
@@ -116,7 +116,7 @@ def test_utility_links_inventory_and_preserved_headings(root, article):
 
 def test_canonical_source_and_notebook_remain_one_workflow(root, article, canonical):
     """Exercise the existing notebook contract, including its released-package setup."""
-    assert callable(canonical["main"])
+    assert callable(canonical["run_local"])
     assert "(../examples/getting_started/production_quickstart.py)" in article
     assert "(../examples/getting_started/production_quickstart.ipynb)" in article
     checker = runpy.run_path(str(root / ".github/scripts/check_quickstart_notebook.py"))

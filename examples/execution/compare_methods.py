@@ -6,6 +6,8 @@ Costs: python -m examples.execution.compare_methods --native --cost 0.0005
 Default runs Ranked only and explicitly marks Exact/Kernel as not requested.
 """
 
+from enum import Enum
+import sys
 import argparse
 from importlib.metadata import PackageNotFoundError, version
 from time import perf_counter
@@ -50,27 +52,42 @@ def native_evidence(method, solved):
                 native_usable=usable, stages=stages, errors=";".join(errors))
 
 
-def main():
-    """Print matched objectives, trades and native evidence; fail incomplete native runs."""
+class Locals(Enum):
+    COMPARE_METHODS = 1
+
+
+def _cli_options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native", action="store_true", help="require licensed Exact and Kernel")
     parser.add_argument("--seconds", type=float, default=10., help="search allowance per method")
     parser.add_argument("--tickets", type=int, default=3, help="total noncash ticket cap")
     parser.add_argument("--cost", type=float, default=0.,
                         help="annual variance per unit traded NAV")
-    args = parser.parse_args()
-    problem = portfolio_problem(ticket_cap=args.tickets, cost=args.cost)
-    print(f"Total ticket cap {args.tickets}, cost per unit traded NAV {args.cost:g}")
+    return parser.parse_args()
+
+
+def run_local(local: Locals, *, native=False, seconds=10., tickets=3, cost=0.):
+    """Print matched objectives, trades and native evidence; fail incomplete native runs."""
+    if local is not Locals.COMPARE_METHODS:
+        raise ValueError(f'Unknown local case: {local}')
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        native = args.native
+        seconds = args.seconds
+        tickets = args.tickets
+        cost = args.cost
+    problem = portfolio_problem(ticket_cap=tickets, cost=cost)
+    print(f"Total ticket cap {tickets}, cost per unit traded NAV {cost:g}")
     methods = [("Ranked", lambda: wrapper_ranked_execution(
-        problem, RankedConfig(time_limit_s=args.seconds)))]
-    if args.native:
+        problem, RankedConfig(time_limit_s=seconds)))]
+    if native:
         methods += [
             ("Exact", lambda: wrapper_exact_execution(
-                problem, "CORRIDOR", time_limit_s=args.seconds, threads=1, gap_rel=1e-4)),
+                problem, "CORRIDOR", time_limit_s=seconds, threads=1, gap_rel=1e-4)),
             # Deliberately small teaching kernel exposes buckets on this small universe.
             # Library defaults are minimum_kernel=24 and kernel_per_ticket=2.
             ("Kernel", lambda: wrapper_kernel_execution(
-                problem, KernelConfig(time_limit_s=args.seconds,
+                problem, KernelConfig(time_limit_s=seconds,
                                       minimum_kernel=2, kernel_per_ticket=1))),
         ]
     for package in ("optimalportfolios", "cvxpy", "mosek"):
@@ -92,7 +109,7 @@ def main():
             if not evidence["native_usable"]:
                 incomplete.append(method)
     print("\n" + pd.DataFrame(rows).to_string(index=False, float_format="%.6g"))
-    if not args.native:
+    if not native:
         print("Exact: NOT RUN. Kernel: NOT RUN. Use --native with MOSEK and a valid licence.")
     print("Objective includes twice the cost term; annual TE excludes cost. Lower is better.")
     print("No optimality claim: Exact's time limit and Kernel's restricted bounds matter.")
@@ -100,5 +117,5 @@ def main():
         raise RuntimeError(f"Native comparison incomplete: {incomplete}; inspect evidence above")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.COMPARE_METHODS)

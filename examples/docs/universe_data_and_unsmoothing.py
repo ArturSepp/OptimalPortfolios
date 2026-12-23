@@ -171,9 +171,15 @@ def risk_shares(weights: pd.Series, covar: pd.DataFrame) -> np.ndarray:
     return w * (sigma @ w) / (w @ sigma @ w)
 
 
-def main() -> None:
+class Locals(Enum):
+    UNIVERSE_DATA_AND_UNSMOOTHING = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the worked example of the page and assert every quoted number."""
     # A four-asset quarterly universe whose private-equity column is appraisal-smoothed.
+    if local is not Locals.UNIVERSE_DATA_AND_UNSMOOTHING:
+        raise ValueError(f'Unknown local case: {local}')
     prices, true_returns = simulated_panel(seed=SEED)
     metadata = pd.DataFrame({'name': NAMES, 'asset_class': ASSET_CLASSES, 'currency': 'USD'},
                             index=TICKERS)
@@ -570,4 +576,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.UNIVERSE_DATA_AND_UNSMOOTHING)

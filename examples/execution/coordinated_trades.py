@@ -4,6 +4,7 @@ Run: python -m examples.execution.coordinated_trades
 This self-contained first example uses core OP with CLARABEL.
 """
 
+from enum import Enum
 import numpy as np
 import pandas as pd
 
@@ -29,8 +30,14 @@ def pair_problem(ticket_cap):
     )
 
 
-def main():
+class Locals(Enum):
+    COORDINATED_TRADES = 1
+
+
+def run_local(local: Locals):
     """Compare the audited solution with the switch implied by the cash band."""
+    if local is not Locals.COORDINATED_TRADES:
+        raise ValueError(f'Unknown local case: {local}')
     for cap in (1, 2):
         problem = pair_problem(cap)
         # Cash can move only 0.1% in either direction. A single ticket requires 2%.
@@ -56,5 +63,5 @@ def main():
     print("With two tickets the sale can fund the purchase. Cash finishes at 5%.")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.COORDINATED_TRADES)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 import json
 from pathlib import Path
 
@@ -367,8 +368,14 @@ def plot_observed_eth_sensitivity() -> Path:
     return _save(fig, "observed_eth_sensitivity.png")
 
 
-def main() -> None:
+class Locals(Enum):
+    GENERATE_UPDATE_2026_FIGURES = 1
+
+
+def run_local(local: Locals) -> None:
     """Generate every exhibit required by the 2026 internal update note."""
+    if local is not Locals.GENERATE_UPDATE_2026_FIGURES:
+        raise ValueError(f'Unknown local case: {local}')
     outputs = [
         plot_allocation_update(),
         plot_allocation_paths(),
@@ -380,5 +387,5 @@ def main() -> None:
         print(path)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.GENERATE_UPDATE_2026_FIGURES)

@@ -1,6 +1,6 @@
 """Canonical script of docs/optimization_module_readme.md.
 
-The page's nine Python blocks are excerpts of ``main`` and run here in the same order; every
+The page's nine Python blocks are excerpts of ``run_local`` and run here in the same order; every
 number and property the page states is asserted after them against a reference computed a
 different way: the closed-form optima of the diagonal fixture (inverse variance, inverse
 volatility, the half-gamma utility, the tangency portfolio, the two-equality return floor and the
@@ -12,6 +12,7 @@ random seed:
 
     python -m examples.docs.optimization_module_readme
 """
+from enum import Enum
 from contextlib import contextmanager
 from dataclasses import FrozenInstanceError, fields
 import functools
@@ -234,9 +235,15 @@ def assert_raises(error: type, function, *args, **kwargs) -> None:
     raise AssertionError(f'expected {error.__name__}')
 
 
+class Locals(Enum):
+    OPTIMIZATION_MODULE_README = 1
+
+
 @refuse_network
-def main() -> None:
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.OPTIMIZATION_MODULE_README:
+        raise ValueError(f'Unknown local case: {local}')
     import numpy as np
     import pandas as pd
     import cvxpy as cvx
@@ -653,4 +660,4 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.OPTIMIZATION_MODULE_README)

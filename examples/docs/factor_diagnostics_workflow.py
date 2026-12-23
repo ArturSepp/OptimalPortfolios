@@ -8,6 +8,7 @@ No file writes or network access. ``render_report`` returns a QIS-based figure t
 """
 from __future__ import annotations
 
+from enum import Enum
 from factormodels import snapshot_from_moments
 
 import numpy as np
@@ -265,8 +266,14 @@ def render_report(result):
     return fig
 
 
-def main():
+class Locals(Enum):
+    FACTOR_DIAGNOSTICS_WORKFLOW = 1
+
+
+def run_local(local: Locals):
     """Execute the guide, independent checks and prespecified Monte Carlo coverage gate."""
+    if local is not Locals.FACTOR_DIAGNOSTICS_WORKFLOW:
+        raise ValueError(f'Unknown local case: {local}')
     result = run_workflow()
     checks = assert_references(result)
     coverage = coverage_experiment(result)
@@ -278,4 +285,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.FACTOR_DIAGNOSTICS_WORKFLOW)

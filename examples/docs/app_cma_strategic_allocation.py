@@ -16,6 +16,7 @@ needs no data file or random seed:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import numpy as np
 import pandas as pd
 
@@ -147,8 +148,14 @@ def certified(weights: pd.Series, alphas: pd.Series, covar, benchmark: pd.Series
     return reference
 
 
-def main() -> None:
+class Locals(Enum):
+    APP_CMA_STRATEGIC_ALLOCATION = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.APP_CMA_STRATEGIC_ALLOCATION:
+        raise ValueError(f'Unknown local case: {local}')
     import numpy as np
     import pandas as pd
     import qis
@@ -412,4 +419,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.APP_CMA_STRATEGIC_ALLOCATION)

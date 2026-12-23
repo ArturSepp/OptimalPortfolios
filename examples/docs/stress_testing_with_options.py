@@ -1,6 +1,6 @@
 """Canonical script of docs/stress_testing_with_options.md.
 
-The page's four Python blocks are excerpts of ``main`` and run here in the same order. They build
+The page's four Python blocks follow ``run_local`` in order. They build
 a synthetic three-stock book with short calls and puts on a fixed factor model and stress it
 through ``factormodels.build_risk_model`` and the QIS instrument stress interface. Every
 equation of the page that the book exercises, and every number the page states about it, is
@@ -18,6 +18,7 @@ The page's market-data workflow, with FCGL estimation and Yahoo prices, is the m
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import numpy as np
 import pandas as pd
 
@@ -190,8 +191,14 @@ def reference_denominator() -> float:
                      for _, row in book.iterrows()))
 
 
-def main() -> None:
+class Locals(Enum):
+    STRESS_TESTING_WITH_OPTIONS = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.STRESS_TESTING_WITH_OPTIONS:
+        raise ValueError(f'Unknown local case: {local}')
     import numpy as np
     import pandas as pd
     import qis
@@ -676,4 +683,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.STRESS_TESTING_WITH_OPTIONS)

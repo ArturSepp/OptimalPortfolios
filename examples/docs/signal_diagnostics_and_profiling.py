@@ -14,6 +14,7 @@ and needs no data file:
 ``exhibit`` draws the page's figure; ``tools/docs_analytics/teaching.py`` calls it with the
 constants below and records their values.
 """
+from enum import Enum
 import inspect
 import logging
 import math
@@ -110,8 +111,14 @@ def defaults(function) -> dict:
             if parameter.default is not inspect.Parameter.empty}
 
 
-def main() -> None:
+class Locals(Enum):
+    SIGNAL_DIAGNOSTICS_AND_PROFILING = 1
+
+
+def run_local(local: Locals) -> None:
     """Run the page's blocks in order and assert every number and property it states."""
+    if local is not Locals.SIGNAL_DIAGNOSTICS_AND_PROFILING:
+        raise ValueError(f'Unknown local case: {local}')
     log_returns, prices, scores = synthetic_panel()
 
     # 500 assets on 241 month ends, 2005-12-31 to 2025-12-31: 240 monthly returns and a score
@@ -619,4 +626,4 @@ def exhibit(path) -> dict:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.SIGNAL_DIAGNOSTICS_AND_PROFILING)
