@@ -1778,7 +1778,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pybloqs", marker = "extra == 'reports'", specifier = ">=1.2.13" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "qis", specifier = ">=5.44.3" },
+    { name = "qis", specifier = ">=6.4.1" },
     { name = "quadprog", marker = "extra == 'riskbudget'", specifier = ">=0.1.11" },
     { name = "scipy", specifier = ">=1.12.0" },
     { name = "scs", specifier = ">=3.2.4.post3,!=3.3.0" },
@@ -2377,7 +2377,7 @@ wheels = [
 
 [[package]]
 name = "qis"
-version = "6.4.0"
+version = "6.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "matplotlib" },
@@ -2392,9 +2392,9 @@ dependencies = [
     { name = "seaborn" },
     { name = "statsmodels" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cc/d3/20f5761f10cb13624902afdb921ec1dd7a57313e431ca0b99bf0cbed0b53/qis-6.4.0.tar.gz", hash = "sha256:8664a05104e59b54b6b31cd3cb832cd2deef4ac69d001bfffcbef280ce5e05cf", size = 1745100, upload-time = "2026-12-16T17:41:49.755Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/cf/c6/4aa13265a109ff1de1850bf3ff093c870ca6c9c36b664aee1ce86bdccb97/qis-6.4.1.tar.gz", hash = "sha256:9d50cbb9c2a097c68aa80dd5642b021f7dcfd7241a7fb23b14bbecb38e114a50", size = 1750717, upload-time = "2026-12-22T23:58:01.498Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/48/4c/851d2e14e6ffaec188635593f7bafcf552249b788a8daf17d2565166eb83/qis-6.4.0-py3-none-any.whl", hash = "sha256:fc5dd24204e6113e8ab1c583b8d79d0232442bec4c3183ccb33ecac8b1d7c780", size = 2111949, upload-time = "2026-12-16T17:41:48.044Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/e4/9b487750ea8743a1412282ec0fe43e5a40293e44668ae6aff31f7c21f0fe/qis-6.4.1-py3-none-any.whl", hash = "sha256:d43c07443045fcc3f65909989e4ad7edfa91f20e235c02143f7073e251921781", size = 2118067, upload-time = "2026-12-22T23:57:59.802Z" },
 ]
 
 [[package]]

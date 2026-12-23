@@ -243,9 +243,8 @@ Do not interpret the toggle as changing qis' unit-holding backtest.
 ### Optional executed-state decisions
 
 `backtest_with_qis_state` is an opt-in alternative for a bounded cash-security workflow.
-It requires **QIS 5.37 or later**, which supplies the frozen-holdings accounting contract.
-Older installed engines get an actionable error when this entry point is called; existing
-OP workflows retain their declared `qis>=5.33.1` core floor.
+It uses the frozen-holdings accounting contract introduced in QIS 5.37.
+The current OP package requires `qis>=6.4.1`.
 It leaves the existing rolling wrappers and `OptimiserConfig.use_drifted_weights_0`
 route unchanged. The [implementation](../src/optimalportfolios/optimization/executed_state.py)
 reuses `qis.backtest_model_portfolio` and `PortfolioData` state outputs. OP has no second
