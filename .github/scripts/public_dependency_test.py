@@ -57,7 +57,7 @@ class PublicDependencyWorkflowTests(unittest.TestCase):
         self.assertIn('uv venv "$RUNNER_TEMP/composed-wheel"', block)
         self.assertEqual(block.count(f'"{FM_PIN}"'), 2)
         self.assertIn('".[riskbudget,data]"', block)
-        self.assertEqual(block.count('"qis>=5.44.5"'), 2)
+        self.assertEqual(block.count('"qis>=6.4.1"'), 2)
         self.assertIn('cd "$RUNNER_TEMP"', block)
         self.assertIn('--pyargs optimalportfolios.tests.factor_integration_test', block)
 

@@ -364,7 +364,7 @@ jobs:
           uv build --out-dir "$RUNNER_TEMP/op-dist"
           uv venv "$RUNNER_TEMP/composed-source"
           uv pip install --python "$RUNNER_TEMP/composed-source/bin/python" -e ".[riskbudget,data]" \
-            "factormodels==0.8.0" "qis>=5.44.5" pytest
+            "factormodels==0.8.0" "qis>=6.4.1" pytest
 
       - name: Run composed source contracts
         env:
@@ -380,7 +380,7 @@ jobs:
         run: |
           uv venv "$RUNNER_TEMP/composed-wheel"
           uv pip install --python "$RUNNER_TEMP/composed-wheel/bin/python" \
-            "$(ls "$RUNNER_TEMP"/op-dist/*.whl)[riskbudget]" "factormodels==0.8.0" "qis>=5.44.5" pytest
+            "$(ls "$RUNNER_TEMP"/op-dist/*.whl)[riskbudget]" "factormodels==0.8.0" "qis>=6.4.1" pytest
 
       - name: Enforce nonempty installed handoff tests without skips
         env:
