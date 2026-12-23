@@ -10,7 +10,7 @@ repository-code: "https://github.com/ArturSepp/OptimalPortfolios"
 url: "https://pypi.org/project/optimalportfolios/"
 license: MIT
 version: "10.3.0"
-date-released: 2026-12-18
+date-released: 2026-12-23
 keywords:
   - portfolio-optimization
   - backtesting

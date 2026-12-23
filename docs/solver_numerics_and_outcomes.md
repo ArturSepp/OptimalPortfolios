@@ -252,6 +252,28 @@ of a solver, turnover and tracking-error rows are soft, `hard=False`: they repor
 and always pass. An explicit total volatility cap remains hard: exceeding it beyond tolerance
 fails the audit. The [constraints page](constraints.md#after-solving) defines each row.
 
+#### Slack and shadow prices
+
+Call `outcome.constraint_diagnostics_frame()` on the outcome returned by
+`wrapper_maximise_alpha_over_tre`. It keeps the rows of `residuals_frame()` and adds
+`slack_lower` (actual minus lower), `slack_upper` (upper minus actual), `dual_lower`,
+`dual_upper` and `dual_equality`. Negative slack means the bound is exceeded; the
+separate `passed` column applies the audit tolerance.
+
+An accepted single-date utility solve records the
+[CVXPY multipliers](https://www.cvxpy.org/tutorial/advanced/index.html#dual-variables)
+without another optimisation. A price of 0.04 on an upper weight limit estimates a
+gain of 0.000004 in objective units for a one-basis-point increase in that limit,
+locally and with other inputs unchanged. This is not a forecast return. A lower
+limit is relaxed by decreasing it. For an equality the price is signed and refers
+to an increase in the right-hand side.
+
+Use slack to identify tight limits. Redundant limits can share a price, and a
+tight limit can have a zero price. A missing multiplier means unavailable, not
+zero. Examples include the aggregate long-only check, fallback weights and
+solvers that return only the residual audit. The rolling wrapper returns weights,
+not a history of outcomes.
+
 ### Diagnostics around the solve
 
 Three configuration fields act only in `wrapper_maximise_alpha_over_tre`

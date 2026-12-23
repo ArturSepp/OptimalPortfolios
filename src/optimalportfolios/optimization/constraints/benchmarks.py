@@ -15,6 +15,9 @@ import numpy as np
 import pandas as pd
 from cvxpy.constraints.nonpos import Inequality
 
+from optimalportfolios.optimization.constraints.backends import _label_bound
+
+
 @dataclass(frozen=True)
 class BenchmarkDeviationConstraints:
     """Constrain benchmark-relative sector, industry, or style exposures.
@@ -93,7 +96,9 @@ class BenchmarkDeviationConstraints:
                 active_deviation = cvx.sum(
                     cvx.multiply(group_loading.to_numpy(), w - benchmark_weights.to_numpy())
                 )
-                constraints += [cvx.abs(active_deviation) <= self.factor_max_deviation.loc[group]]
+                row = cvx.abs(active_deviation) <= self.factor_max_deviation.loc[group]
+                row._op_factor = group
+                constraints.append(row)
         return constraints
 
     def print(self):
@@ -179,9 +184,11 @@ class BenchmarkBetaConstraint:
         c = self.beta_loadings.to_numpy()
         constraints = []
         if self.beta_min is not None:
-            constraints += [c @ w >= self.beta_min]
+            constraints.append(_label_bound(c @ w >= self.beta_min,
+                                            'benchmark_beta', 'portfolio', 'lower'))
         if self.beta_max is not None:
-            constraints += [c @ w <= self.beta_max]
+            constraints.append(_label_bound(c @ w <= self.beta_max,
+                                            'benchmark_beta', 'portfolio', 'upper'))
         return constraints
 
     def print(self):

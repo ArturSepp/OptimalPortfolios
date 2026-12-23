@@ -13,6 +13,7 @@ from cvxpy.atoms.affine.add_expr import AddExpression
 from cvxpy.atoms.affine.wraps import psd_wrap
 from cvxpy.constraints.nonpos import Inequality
 
+from optimalportfolios.optimization.constraints.backends import _label_bound
 from optimalportfolios.optimization.constraints.expressions import (
     _cvx_factor_risk,
     add_term_to_objective_function,
@@ -181,7 +182,8 @@ class GroupLowerUpperConstraints:
                     if group in self.group_min_allocation.index:
                         this = self.group_min_allocation.loc[group]
                         if not np.isnan(this):
-                            constraints += [group_loading @ w >= multiplier * this]
+                            row = group_loading @ w >= multiplier * this
+                            constraints.append(_label_bound(row, 'group_weight', group, 'lower'))
                     else:
                         warnings.warn(
                             f"no group={group} in group_min_allocation, constraint skipped"
@@ -190,7 +192,8 @@ class GroupLowerUpperConstraints:
                     if group in self.group_max_allocation.index:
                         this = self.group_max_allocation.loc[group]
                         if not np.isnan(this):
-                            constraints += [group_loading @ w <= multiplier * this]
+                            row = group_loading @ w <= multiplier * this
+                            constraints.append(_label_bound(row, 'group_weight', group, 'upper'))
                     else:
                         warnings.warn(
                             f"no group={group} in group_max_allocation, constraint skipped"

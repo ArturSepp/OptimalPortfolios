@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [10.3.0] - 2026-12-23
+
+- Add `OptimizationOutcome.constraint_diagnostics_frame()` for signed constraint
+  slack and shadow prices from accepted single-date alpha-over-tracking-error
+  utility solves. No extra solve is needed. Missing prices are not zeros.
+  The existing `residuals_frame()` columns and solver objectives are unchanged.
+
 - Require QIS 6.4.1 or later for skewness and kurtosis calculations with single-precision prices.
 
 - Require Docutils 0.23.1 or later to address CVE-2026-144963 and CVE-2026-144966.
@@ -14,8 +21,6 @@
   synthetic book without a cap and under caps of eight to three holdings, with
   Ranked by default and Exact and Kernel with `--native`, and restates the
   production capacity check before each solve.
-
-## [10.3.0] - 2026-12-18
 
 - Add optional `Constraints.volatility_covar` and dated `volatility_covar_dict`
   in rolling alpha-over-TRE. Only the hard portfolio volatility ceiling and its

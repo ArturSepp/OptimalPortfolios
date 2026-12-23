@@ -34,6 +34,16 @@ if TYPE_CHECKING:
 logger = logging.getLogger("optimalportfolios.optimization.constraints")
 
 
+def _label_bound(row, kind, name, side, scale=1.0):
+    """Keep the audit key on the original CVXPY row, never infer it from row order.
+
+    A vector row has an index of names, or None for the aligned instrument universe.
+    Scale converts a RHS multiplier to the units of the reported mandate limit.
+    """
+    row._op_bound = (kind, name, side, scale)
+    return row
+
+
 def set_cvx_exposure_constraints(
         constraint_spec: Constraints,
         w: cvx.Variable,
@@ -57,10 +67,13 @@ def set_cvx_exposure_constraints(
 
     if exposure_scaler is None:
         if constraint_spec.max_exposure == constraint_spec.min_exposure:
-            constraints += [cvx.sum(w) == constraint_spec.max_exposure]
+            constraints += [_label_bound(cvx.sum(w) == constraint_spec.max_exposure,
+                                         'exposure', 'total', 'equality')]
         else:
-            constraints += [cvx.sum(w) <= constraint_spec.max_exposure]
-            constraints += [cvx.sum(w) >= constraint_spec.min_exposure]
+            constraints += [_label_bound(cvx.sum(w) <= constraint_spec.max_exposure,
+                                         'exposure', 'total', 'upper')]
+            constraints += [_label_bound(cvx.sum(w) >= constraint_spec.min_exposure,
+                                         'exposure', 'total', 'lower')]
     else:
         if constraint_spec.max_exposure == constraint_spec.min_exposure:
             constraints += [cvx.sum(w) == exposure_scaler * constraint_spec.max_exposure]
@@ -74,7 +87,7 @@ def set_cvx_exposure_constraints(
                        if isinstance(constraint_spec.min_weights, pd.Series)
                        else constraint_spec.min_weights)
         if exposure_scaler is None:
-            constraints += [w >= min_weights]
+            constraints += [_label_bound(w >= min_weights, 'instrument_weight', None, 'lower')]
         else:
             constraints += [w >= exposure_scaler * min_weights]
 
@@ -83,7 +96,7 @@ def set_cvx_exposure_constraints(
                        if isinstance(constraint_spec.max_weights, pd.Series)
                        else constraint_spec.max_weights)
         if exposure_scaler is None:
-            constraints += [w <= max_weights]
+            constraints += [_label_bound(w <= max_weights, 'instrument_weight', None, 'upper')]
         else:
             constraints += [w <= exposure_scaler * max_weights]
     return constraints
@@ -102,7 +115,8 @@ def _set_cvx_target_return_constraints(
     bound = constraint_spec.target_return
     if exposure_scaler is not None:
         bound = exposure_scaler * bound
-    return [constraint_spec.asset_returns.to_numpy() @ w >= bound]
+    return [_label_bound(constraint_spec.asset_returns.to_numpy() @ w >= bound,
+                         'target_return', 'portfolio', 'lower')]
 
 
 def _set_cvx_linear_constraints(
@@ -125,16 +139,18 @@ def _set_cvx_linear_constraints(
                 continue
             exposure = block.loadings[selected.index].to_numpy().T @ w
             limit = selected.to_numpy() * invested
-            rows.append(exposure >= limit if lower_side else exposure <= limit)
+            row = exposure >= limit if lower_side else exposure <= limit
+            rows.append(_label_bound(row, 'invested_allocation', selected.index,
+                                     'lower' if lower_side else 'upper'))
         return rows
     scale = 1.0 if exposure_scaler is None else exposure_scaler
     rows = []
-    for _, loading, lower, upper in block.iter_bounds():
+    for name, loading, lower, upper in block.iter_bounds():
         actual = loading.to_numpy() @ w
         if lower is not None:
-            rows.append(actual >= scale * lower)
+            rows.append(_label_bound(actual >= scale * lower, 'linear', name, 'lower'))
         if upper is not None:
-            rows.append(actual <= scale * upper)
+            rows.append(_label_bound(actual <= scale * upper, 'linear', name, 'upper'))
     return rows
 
 
@@ -151,12 +167,13 @@ def _set_cvx_portfolio_volatility_constraints(
         covar_factorization = _volatility_factor(constraint_spec, w.size)
     if covar_factorization is not None:
         portfolio_risk = _cvx_factor_risk(w, covar_factorization)
-        return [cvx.norm(portfolio_risk, 2)
-                <= constraint_spec.max_target_portfolio_vol_an]
+        row = cvx.norm(portfolio_risk, 2) <= constraint_spec.max_target_portfolio_vol_an
+        return [_label_bound(row, 'portfolio_volatility', 'maximum', 'upper')]
     if covar is None:
         raise ValueError("covar must be given for portfolio volatility constraint")
-    return [cvx.quad_form(w, covar)
-            <= constraint_spec.max_target_portfolio_vol_an ** 2]
+    cap = constraint_spec.max_target_portfolio_vol_an
+    return [_label_bound(cvx.quad_form(w, covar) <= cap ** 2,
+                         'portfolio_volatility', 'maximum', 'upper', 2 * cap)]
 
 
 def _set_cvx_group_turnover_constraints(
@@ -244,12 +261,14 @@ def _set_cvx_deviation_constraints(
         deviation_constraint,
         w: cvx.Variable,
         benchmark_weights: pd.Series,
+        kind: str,
 ) -> List:
     """Compile one optional family of benchmark-deviation rows."""
     if deviation_constraint is None:
         return []
-    return deviation_constraint.set_cvx_constraints(
+    rows = deviation_constraint.set_cvx_constraints(
         w=w, benchmark_weights=benchmark_weights)
+    return [_label_bound(row, kind, row._op_factor, 'upper') for row in rows]
 
 
 def _set_cvx_beta_constraints(
@@ -281,11 +300,13 @@ def _set_cvx_utility_hard_constraints(
         constraint_spec.sector_deviation_constraints,
         w,
         constraint_spec.benchmark_weights,
+        'sector_deviation',
     )
     constraints += _set_cvx_deviation_constraints(
         constraint_spec.style_deviation_constraints,
         w,
         constraint_spec.benchmark_weights,
+        'style_deviation',
     )
     constraints += _set_cvx_beta_constraints(constraint_spec, w)
     # Absolute portfolio risk is a mandate limit, not the active-risk penalty.
@@ -428,11 +449,13 @@ def set_cvx_all_constraints(
         constraint_spec.sector_deviation_constraints,
         w,
         constraint_spec.benchmark_weights,
+        'sector_deviation',
     )
     constraints += _set_cvx_deviation_constraints(
         constraint_spec.style_deviation_constraints,
         w,
         constraint_spec.benchmark_weights,
+        'style_deviation',
     )
     constraints += _set_cvx_beta_constraints(constraint_spec, w)
 

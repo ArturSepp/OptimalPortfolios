@@ -452,6 +452,7 @@ def cvx_maximise_tre_utility(covar: np.ndarray,
     outcome = validate_solution(
         w.value, solved_status, constraints, n, solver=solver, context=context,
         covar=solver_covar, covar_factorization=covar_factorization)
+    outcome._capture_duals(constraints_)
     if (not outcome.accepted) and diagnose:
         diagnose_solver_failure(solved_status, constraints, raw_covar,
                                 solver=solver, context=context)

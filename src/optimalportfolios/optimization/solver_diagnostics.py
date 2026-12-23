@@ -49,7 +49,7 @@ solver and estimator modules, not here.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -221,6 +221,8 @@ class OptimizationOutcome:
     constraint_residuals: Tuple[ConstraintResidual, ...] = ()
     covar_factorization: Optional[CovarianceFactorization] = None
     constraints: Optional[Constraints] = None
+    _duals: Dict[Tuple[str, str, str], float] = field(
+        default_factory=dict, init=False, compare=False, repr=False)
 
     @property
     def compliant(self) -> bool:
@@ -239,6 +241,47 @@ class OptimizationOutcome:
             {column: getattr(residual, column) for column in columns}
             for residual in self.constraint_residuals
         ])
+
+    def _capture_duals(self, rows) -> None:
+        """Snapshot labelled scalar/vector multipliers without retaining CVXPY objects."""
+        if not self.accepted:
+            return
+        for row in rows:
+            label = getattr(row, '_op_bound', None)
+            if label is None:
+                continue
+            kind, names, side, scale = label
+            if names is None:
+                names = _resolve_asset_index(self.constraints, len(self.weights))
+            elif not isinstance(names, pd.Index):
+                names = (names,)
+            if kind == 'invested_allocation':
+                scale *= self.weights.sum()
+            values = np.asarray(row.dual_value, dtype=float).ravel()
+            if values.size != len(names) or not np.isfinite(values).all():
+                logger.warning('%s: unavailable %s %s dual', self.context, kind, side)
+                continue
+            self._duals.update({(kind, str(name), side): float(value * scale)
+                                for name, value in zip(names, values)})
+
+    def constraint_diagnostics_frame(self) -> pd.DataFrame:
+        """Augment the original residuals with signed headroom and utility multipliers.
+
+        Inequality prices refer to a unit relaxation in the displayed bound's
+        units. Equalities have a separate signed RHS multiplier. Missing values
+        mean no price was captured, not zero. The aggregate long-only check
+        has no single price. Multipliers need not be unique for redundant rows.
+        """
+        frame = self.residuals_frame()
+        frame['slack_lower'] = frame.actual - frame.lower.astype(float)
+        frame['slack_upper'] = frame.upper.astype(float) - frame.actual
+        for side in ('lower', 'upper', 'equality'):
+            frame['dual_' + side] = [
+                self._duals.get((r.constraint_type, r.name, side), np.nan)
+                if side == 'equality' or getattr(r, side) is not None else np.nan
+                for r in self.constraint_residuals
+            ]
+        return frame
 
 
 _NAN_METRICS = {"sum_w": float("nan"), "budget_residual": float("nan"),
