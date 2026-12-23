@@ -13,6 +13,8 @@ myst:
 Implemented in [OptimalPortfolios](https://github.com/ArturSepp/OptimalPortfolios).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 
+[Publications and BibTeX](https://artursepp.github.io/ArturSepp/publications/?utm_source=github&utm_medium=readme&utm_campaign=OptimalPortfolios&utm_content=publications) · [Research, talks and slides](https://artursepp.com/research/?utm_source=github&utm_medium=readme&utm_campaign=OptimalPortfolios&utm_content=research)
+
 **Production multi-asset portfolio construction and rolling backtesting in Python — constrained
 optimisation from supplied alphas, covariances and constraints to dated target weights and solver
 outcomes.**
