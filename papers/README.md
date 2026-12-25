@@ -30,17 +30,14 @@ shared layer there; the former OP copy has been retired. The data, configuration
 tables, local production exporter, licensed histories and both manuscript
 workspaces remain excluded from public repositories.
 
-`data_export_for_exposure_budget_floor_2026/` is an entirely local support workspace.
-It exports the frozen production CMA comparison for Section 5.3 of FL's
-`papers/exposure_budget_floor_2026/` draft. It contains only the exporter and its
-instructions; the manuscript and analytical replication belong to FactorLasso.
+The private exporter in `projects/data_export_for_exposure_budget_floor_2026/`
+supplies the frozen production CMA comparison for Section 5.3 of the FactorLasso
+`papers/exposure_budget_floor_2026/` draft.
 The former `prior_targets_2026/` workspace was removed after retaining verified
 external backups. No manuscript, licensed input or export code is approved for redistribution.
 
-`robust_stress_optimisation_2026/` is an entirely local workspace created on 1 October 2026.
-It holds the discussion record and implementation proposal for factor-scenario loss limits and
-utility penalties in OP optimisation. No manuscript or replication exists yet and its scope is
-undecided; nothing in it is approved for redistribution.
+The private proposal for factor-scenario loss limits and utility penalties lives
+in `projects/robust_stress_optimisation_2026/` and has no distribution approval.
 
 ## Conventions
 

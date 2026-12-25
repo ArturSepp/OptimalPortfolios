@@ -35,7 +35,7 @@ sibling FactorModels/papers. Their ignored YAML CMA_DATA_PATH settings select
 that shared layer. The former OP copy was retired after a hash-verified backup
 and relocation; do not recreate it here. Preserve immutable numerical vintages
 and do not copy the shared inputs into individual papers.
-`equity_factors/` is an existing local study, not a public paper release.
+The private equity factor study lives in `projects/equity_factors/`.
 
 ## Publication and preservation
 

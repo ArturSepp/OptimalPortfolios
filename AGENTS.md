@@ -169,7 +169,7 @@ src/optimalportfolios/
   utils/, docs/, config.py, local_path.py, settings.yaml
 examples/            repository-only examples (excluded from distributions)
 projects/            untracked working papers and research projects; never staged
-papers/              code accompanying the published papers (excluded from ruff)
+papers/              manuscripts with a venue and their replication code (excluded from ruff)
 ```
 
 `src/optimalportfolios/covar_estimation/risk_labelling.py` is a deprecated compatibility shim for
