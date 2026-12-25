@@ -168,6 +168,7 @@ src/optimalportfolios/
   tests/             cross-cutting tests and their offline data fixtures
   utils/, docs/, config.py, local_path.py, settings.yaml
 examples/            repository-only examples (excluded from distributions)
+projects/            untracked working papers and research projects; never staged
 papers/              code accompanying the published papers (excluded from ruff)
 ```
 
@@ -332,6 +333,9 @@ and has no reference left in this repository. To run the examples, install what 
   public re-exports and numerical behavior. Record validation and pending checks under `agents/`.
 
 ## Paper workspaces
+
+Follow `$oss-quant-stack` A7 for the distinction between manuscripts with a venue
+and work in `projects/`, and for the boundary between repository and workspace tests.
 
 - Follow [papers/AGENTS.md](papers/AGENTS.md) for the six-section layout, publication
   defaults, approved manuscript files, replication inputs, and checks.

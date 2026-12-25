@@ -78,7 +78,7 @@ def protected(name: str) -> bool:
     """Identify private sections even if a nested ignore rule reopens them."""
     parts = PurePosixPath(name).parts
     lower = [part.casefold() for part in parts]
-    if lower[0] == "agents":
+    if lower[0] in {"agents", "projects"}:
         return True
     if lower[0] != "papers":
         return False
@@ -157,7 +157,8 @@ def check_artifacts(directory: Path) -> list[str]:
             with tarfile.open(path) as archive:
                 names = archive.getnames()
         for name in names:
-            if {part.casefold() for part in PurePosixPath(name).parts} & {"papers", "agents"}:
+            parts = {part.casefold() for part in PurePosixPath(name).parts}
+            if parts & {"papers", "agents", "projects"}:
                 errors.append(f"research workspace shipped in {path.name}: {name}")
     return errors
 
