@@ -394,8 +394,8 @@ simulation. **Producer:** the `exhibit` function of
 
 A teaching exhibit of the [strategic allocation](strategic_allocation_targets.md) page. Minimum
 variance at a target return, maximum return at a target volatility and the utility form at a
-penalty weight trace one frontier: a 5% volatility target, a 4.81% return target and a penalty
-weight of 4.46 return the same portfolio.
+penalty weight trace one frontier: a 5% volatility target, a 4.84% return target and a penalty
+weight of 4.53 return the same portfolio.
 
 ![Left: expected return against volatility, with the frontier and the solutions of the three
 routes. Right: the volatility of the utility solution against the penalty weight, crossing the 5%

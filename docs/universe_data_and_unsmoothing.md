@@ -233,8 +233,10 @@ The function does not read `pe_asset_id`; the caller builds the flag, typically 
 names to `qis.ReturnTypes` selects conventions by factor. It samples at `returns_freq`, without
 the first, empty row. With
 `demean=True` it subtracts the EWMA mean of span `span`, which includes the current return.
-`estimate_current_ewma_covar` and `EwmaCovarEstimator` build their returns with it, so this is
-where an unsmoothed copy enters estimation.
+The covariance estimators call this helper with `demean=False` on the supplied price panel.
+They pass the original returns, including the first observation, to the
+[QIS covariance kernel](covariance_estimators.md#ewma-covariance). The following identity
+describes the standalone return transform.
 
 **Proposition 3 (demeaned returns).** With $m_1 = y_1$ and
 $m_t = \lambda m_{t-1} + (1 - \lambda) y_t$, the demeaned return is

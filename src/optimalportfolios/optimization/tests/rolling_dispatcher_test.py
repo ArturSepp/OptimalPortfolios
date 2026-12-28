@@ -17,9 +17,9 @@ rebalancing frequency are separate arguments rather than one.
 
 **The investable universe is explicit and covariance-valid.** Inclusion indicators remove an
 instrument directly. Independently, every optimiser removes assets whose estimated variance is
-non-positive or NaN. A missing price is not itself an exclusion signal, but a sufficiently long
-delisting in this fixture produces zero estimated variance and therefore zero weight. Both paths
-are pinned because neither may leave an invalid asset in a solver universe.
+non-positive or NaN. A missing price alone does not exclude an instrument. The fitted-mean
+estimator retains observed history after a delisting. The raw second moment still resets to
+zero. Test eligibility and the variance filter separately.
 
 The panel is the committed `multiasset` fixture, masked by ``optimalportfolios.tests.data_masks``
 where a defect is needed. No network, no vendor data.
@@ -257,20 +257,36 @@ def test_inclusion_indicators_keep_weight_off_dead_instruments() -> None:
     np.testing.assert_allclose(weights.sum(axis=1).to_numpy(), 1.0, atol=1e-6)
 
 
-def test_zero_variance_filter_removes_dead_instruments_without_indicators() -> None:
-    """
-    a zero-filled covariance row is invalid even when no explicit universe mask is supplied.
-
-    Without inclusion indicators the covariance estimator zero-fills a delisted instrument's
-    returns. The resulting zero variance removes the asset before optimisation; this does not infer
-    eligibility from prices and callers should still pass indicators for an explicit live universe.
-    """
+def test_observed_variance_survives_delisting_without_indicators() -> None:
+    """Without eligibility indicators the last observed risks can still attract weight."""
     prices = _masked_panel()
-    weights = _run('rolling_quadratic_optimisation', prices, _covars(prices))
+    covars = _covars(prices)
+    last = max(covars)
+    dead = prices.columns.difference(instruments_alive_at(prices, last))
+    assert len(dead) == 2
+    returns = np.log(prices.loc[:last, dead]).diff()
+    expected = 12 * returns.ewm(span=SPAN).var().iloc[-1]
+    assert (expected > 0).all()
+    np.testing.assert_allclose(np.diag(covars[last].loc[dead, dead]), expected, rtol=1e-10,
+                               atol=0)
+    weights = _run('rolling_quadratic_optimisation', prices, covars)
+    assert float(weights.loc[last, dead].sum()) > 1e-8
+    assert float(weights.loc[last].sum()) == pytest.approx(1.0, abs=1e-6)
+
+
+def test_zero_variance_filter_removes_dead_instruments_without_indicators() -> None:
+    """The raw second moment resets to zero and the variance filter excludes both assets."""
+    prices = _masked_panel()
+    covars = op.estimate_rolling_ewma_covar(
+        prices=prices, time_period=qis.TimePeriod(prices.index[WARMUP], prices.index[-1]),
+        returns_freq=RETURNS_FREQ, rebalancing_freq=REBALANCING_FREQ, span=SPAN, demean=False,
+    )
+    weights = _run('rolling_quadratic_optimisation', prices, covars)
     last = weights.index[-1]
     alive = set(instruments_alive_at(prices, last))
     dead = [t for t in prices.columns if t not in alive]
     assert dead, 'the delisting mask left nothing dead at the last rebalancing date'
+    assert (np.diag(covars[last].loc[dead, dead]) == 0).all()
     dead_weight = float(weights.loc[last, dead].sum())
     assert dead_weight == pytest.approx(0.0, abs=1e-12)
     assert float(weights.loc[last].sum()) == pytest.approx(1.0, abs=1e-6)

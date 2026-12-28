@@ -757,9 +757,9 @@
     "target_vs_drifted_weights": {
       "path": "docs/images/target_vs_drifted_weights.png",
       "script": "examples/docs/rolling_backtests.py",
-      "script_sha256": "75725da6a4a540dee2879340ae941d0ae2a4846400e76ae8195352c9a8ab0e2c",
-      "image_sha256": "28e6883146d19574393aaadfbd744df160d27a2c9128066e5f662916a7887ea2",
-      "table_sha256": "39b6ec9749765254a008e47148a3d5e1d03dc13ad51df074c4ecd03f735e2742",
+      "script_sha256": "ae9dc0dc4cb94b762f1d1c9002515c9272ac8c2444ce563af29448b45a8f97ac",
+      "image_sha256": "5cc23c93084e94781abe128f09ca3d671f96a3236b8142ce4f7606e788fc2940",
+      "table_sha256": "9c17be916fc628e2d7cef6eacb0ce091b84fe078fe2f4138cf0af9bbe36f44ea",
       "parameters": {
         "EXHIBIT_ASSETS": [
           "Equity",
@@ -1242,7 +1242,7 @@
     "unsmoothing_autocorrelation": {
       "path": "docs/images/unsmoothing_autocorrelation.png",
       "script": "examples/docs/universe_data_and_unsmoothing.py",
-      "script_sha256": "0403a81e5e7e839aefae2e14b93d359b0ebb471d6dcfd3e74b4fa2c5d463f4ba",
+      "script_sha256": "1aafa0edf80f1d7e848f22fc7b43269af15749069162a355f3d0be2b161c6af7",
       "image_sha256": "355bf69e7e7d4cebb5859cab4d586f37491ac7a845ee66136d52446a92d68c0b",
       "table_sha256": "7c7588db2d6d4e1a1307e6ccfbcb18976d097c8605f72249608a9cc09fe52c80",
       "parameters": {
@@ -1525,9 +1525,9 @@
     "saa_target_duality": {
       "path": "docs/images/saa_target_duality.png",
       "script": "examples/docs/strategic_allocation_targets.py",
-      "script_sha256": "b272b95335ca04f4ce042b1573dc15c135b3c6b0e7a4779e163ef8e77a0b5987",
-      "image_sha256": "f69751ef1e1030f0932cc8de3d1c6069543627c6ef132ef36c6ec372ffaafe69",
-      "table_sha256": "28310dfc102cf46971f494eedd989822384e0b2e7f159425625397433e62995e",
+      "script_sha256": "d55872984278af8f661cec49dfea7e9418eaaf14d73cad4859882d2cd63eb908",
+      "image_sha256": "3635aefce42c3845b6214add52b9ade5cf677efadb6b456e754d89b216d09e66",
+      "table_sha256": "1c824ad9586409c641778bc5358faeb585f612e79da3828cfb42e7fce8e4ec9a",
       "parameters": {
         "RETURNS_FREQ": "ME",
         "EWMA_SPAN": 36,
@@ -1861,8 +1861,8 @@
       "path": "docs/images/crypto_allocation_by_method.png",
       "script": "examples/docs/app_crypto_allocation.py",
       "script_sha256": "59bcca2e0bd9fdf3705d7a02ed6a806e8a35200b9171cd539caae663fec61bb4",
-      "image_sha256": "27ca33468b16b31f7b252d3f92986a10ad32fdb479a91208c1bfa300b097b539",
-      "table_sha256": "63b9b9b67b706715f72e43c8f430b46930c95a60b956f0b88707169214a76723",
+      "image_sha256": "40c3f4bc4a027b6610100faf73552c2c69f4ead8bfbc414a17b3458e25956803",
+      "table_sha256": "664d4ee45a0215a2a22a0fed00b73ebb1dcdee500850bfca14d6a942efa56425",
       "parameters": {
         "METHODS": {
           "ERC": "EQUAL_RISK_CONTRIBUTION",
@@ -2158,6 +2158,50 @@
     }
   },
   "review": {
+    "crypto_allocation_recheck": {
+      "note": "Codex inspected the regenerated BTC allocation chart at 1500 x 660. Both panels show 30 quarterly observations per method. The median lines and labels agree with the recalculated weights. All six registered checks passed. The example reads the unchanged public 2023 panel. The historical paper results are unchanged.",
+      "published_at_utc": "2026-12-28T11:15:02+00:00",
+      "exhibits": [
+        "crypto_allocation_by_method"
+      ],
+      "generated_at_utc": "2026-12-28T11:14:01+00:00",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "versions": {
+        "python": "3.12.7",
+        "optimalportfolios": "10.4.0 (source)",
+        "qis": "6.6.0",
+        "factormodels": null,
+        "factorlasso": null,
+        "numpy": "2.5.2",
+        "pandas": "3.1.2",
+        "scipy": "1.18.0",
+        "cvxpy": "1.9.4",
+        "matplotlib": "3.11.2"
+      }
+    },
+    "ew_variance_recheck": {
+      "note": "Codex inspected all three regenerated charts at 1500 x 660. The holdings table supports the timing and size of the peak drift. The frontier and utility curves agree with the revised minimum volatility and shadow price. All 14 checks passed. The unsmoothing table and pixels matched the previous publication, so its PNG is unchanged. The BTC exhibit has a separate review. The other 22 exhibits retain their earlier review and generation details.",
+      "published_at_utc": "2026-12-28T10:09:15+00:00",
+      "exhibits": [
+        "target_vs_drifted_weights",
+        "unsmoothing_autocorrelation",
+        "saa_target_duality"
+      ],
+      "generated_at_utc": "2026-12-28T10:05:21+00:00",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "versions": {
+        "python": "3.12.7",
+        "optimalportfolios": "10.4.0 (source)",
+        "qis": "6.6.0",
+        "factormodels": null,
+        "factorlasso": null,
+        "numpy": "2.5.2",
+        "pandas": "3.1.2",
+        "scipy": "1.18.0",
+        "cvxpy": "1.9.4",
+        "matplotlib": "3.11.2"
+      }
+    },
     "local_runner_recheck": "2026-12-23. Regenerated all 26 teaching exhibits after migrating the local entry points. All 143 checks passed. Every image matched the published pixels. Of the 26 tables, 21 matched the original hashes. For the other five, the original and migrated scripts produced byte-identical CSVs in the same environment. Retained the published images, table hashes and generation details.",
     "citation_recheck": "2026-12-20: Regenerated the CMA decomposition and smart diversification exhibits after updating citations in the example docstrings. All ten checks passed. Both tables are byte-identical and both images match pixel for pixel at 1500 x 660 and 1800 x 780. Retained the original PNGs and generation details.",
     "constraints_field_recheck": "2026-12-19: Regenerated the hard and soft constraints exhibit after adding volatility_covar to the example's field list. All nine checks passed. The CSV is byte-identical and every pixel matches at 1500 x 660. Retained the published PNG and original generation details because the regenerated PNG records a different Matplotlib version.",

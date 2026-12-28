@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [10.4.0] - 2026-12-28
+
+**Demeaned EWMA covariance estimates change.** At span 52 the long-run scale
+of every entry in the ordinary matrix rises by a factor of 1.0596, with a larger
+correction early in a history. Individual estimates depend on the observed path.
+`demean=False` is unchanged.
+
+### Changed
+
+- `estimate_current_ewma_covar`, `EwmaCovarEstimator.fit_current_covar` and
+  `fit_rolling_covars` use QIS 6.6.0 or later. Each fit retains the first genuine
+  return, centers on the current weighted mean and uses the observed-weight
+  divisor. Assets need two returns. The review calendar is unchanged.
+- Missing returns no longer reset a fitted variance to zero. A delisted asset
+  can retain positive estimated risk and receive a target weight. Use explicit
+  inclusion indicators to enforce eligibility.
+- Volatility normalization preserves the historical correlation and uses
+  corrected marginal variances. The standalone `compute_returns_from_prices`
+  transform and the carry and momentum trading signals keep their historical
+  scales.
+
 ## [10.3.0] - 2026-12-23
 
 - Add `OptimizationOutcome.constraint_diagnostics_frame()` for signed constraint

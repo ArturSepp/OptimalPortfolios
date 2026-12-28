@@ -1744,7 +1744,7 @@ wheels = [
 
 [[package]]
 name = "optimalportfolios"
-version = "10.3.0"
+version = "10.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "cvxpy" },
@@ -1816,7 +1816,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pybloqs", marker = "extra == 'reports'", specifier = ">=1.2.13" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "qis", specifier = ">=6.4.1" },
+    { name = "qis", specifier = ">=6.6.0" },
     { name = "quadprog", marker = "extra == 'riskbudget'", specifier = ">=0.1.11" },
     { name = "scipy", specifier = ">=1.12.0" },
     { name = "scs", specifier = ">=3.2.4.post3,!=3.3.0" },
@@ -2415,7 +2415,7 @@ wheels = [
 
 [[package]]
 name = "qis"
-version = "6.4.1"
+version = "6.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "matplotlib" },
@@ -2430,9 +2430,9 @@ dependencies = [
     { name = "seaborn" },
     { name = "statsmodels" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cf/c6/4aa13265a109ff1de1850bf3ff093c870ca6c9c36b664aee1ce86bdccb97/qis-6.4.1.tar.gz", hash = "sha256:9d50cbb9c2a097c68aa80dd5642b021f7dcfd7241a7fb23b14bbecb38e114a50", size = 1750717, upload-time = "2026-12-22T23:58:01.498Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/dd/6a3133da432c30630d4ea934cbe7527d922c549ea832d3ea7e304156acc3/qis-6.6.0.tar.gz", hash = "sha256:8bf23a6fceade8d547fae042d16687d78a810da6de1b2d5097e38681671412ad", size = 1759275, upload-time = "2026-12-28T09:45:12.815Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9f/e4/9b487750ea8743a1412282ec0fe43e5a40293e44668ae6aff31f7c21f0fe/qis-6.4.1-py3-none-any.whl", hash = "sha256:d43c07443045fcc3f65909989e4ad7edfa91f20e235c02143f7073e251921781", size = 2118067, upload-time = "2026-12-22T23:57:59.802Z" },
+    { url = "https://files.pythonhosted.org/packages/5c/32/08827e5f647c3b7c022f940e0820079763493de3f79fdcdadeb9344b9e17/qis-6.6.0-py3-none-any.whl", hash = "sha256:318b733c62736db036e6626b1243f6f9ef353838f6fff1a162b961d2408e6f0b", size = 2129288, upload-time = "2026-12-28T09:45:10.759Z" },
 ]
 
 [[package]]

@@ -18,8 +18,11 @@ def compute_returns_from_prices(prices: pd.DataFrame,
                                 span: Optional[int] = 52,
                                 factor_return_types: Optional[dict] = None
                                 ) -> pd.DataFrame:
-    """
-    compute returns for covar matrix estimation
+    """Sample returns and optionally return contemporaneous EWMA deviations.
+
+    The transform drops the first deviation when drop_first is true. Its long-run
+    second moment for IID returns is (N-1)^2 / (N(N+1)) times the variance at
+    span N. For covariance estimation pass raw returns to the QIS EWMA kernel.
     """
     convert = qis.to_returns if factor_return_types is None else to_factor_returns
     options = ({"is_log_returns": is_log_returns} if factor_return_types is None else

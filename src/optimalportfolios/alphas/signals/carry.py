@@ -7,6 +7,10 @@ OF RISK removes the duration / credit-risk tilt of raw yield: the highest-yieldi
 instrument is usually the riskiest, so a raw-carry ranking overweights risk, while
 risk-adjusted carry does not.
 
+With EWMA mean adjustment, the signal retains the historical scale of
+contemporaneous deviations. For a reported volatility estimate use
+``qis.compute_ewm_vol`` on the original returns.
+
 Two public entry points share the same raw signal:
     * ``compute_ra_carry_alpha`` — scores cross-sectionally, optionally within
       fixed user-defined groups (``group_data``).
@@ -41,6 +45,11 @@ def _compute_raw_ra_carry_single_freq(prices: pd.DataFrame,
                                       ) -> pd.DataFrame:
     """Compute raw risk-adjusted carry (yield / trailing vol), before scoring."""
     returns = qis.to_returns(prices, freq=returns_freq, is_log_returns=True)
+    # Carry is a trading signal. Keep the historical scale of contemporaneous
+    # deviations, as QIS does for risk-adjusted returns used in momentum.
+    if mean_adj_type == qis.MeanAdjType.EWMA:
+        returns = qis.compute_rolling_mean_adj(returns, span=vol_span)
+        mean_adj_type = qis.MeanAdjType.NONE
     ewm_vol = qis.compute_ewm_vol(data=returns,
                                   span=vol_span,
                                   mean_adj_type=mean_adj_type,

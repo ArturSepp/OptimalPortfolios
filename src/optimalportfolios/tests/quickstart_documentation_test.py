@@ -158,7 +158,6 @@ def test_annualized_covariance_against_independent_weighted_sum(article, pipelin
     prices = pipeline["inputs"]["prices"].loc[:date]
     span = int(setting(article, "Covariance span"))
     log_returns = np.log(prices).diff().iloc[1:]
-    centered = (log_returns - log_returns.ewm(span=span, adjust=False).mean()).iloc[1:]
     decay = 1.0 - 2.0 / (span + 1.0)
     stated_decay = re.search(r"\\lambda = [^$]+ = ([0-9.]+)\$", article)
     assert stated_decay and float(stated_decay[1]) == pytest.approx(decay)
@@ -166,12 +165,11 @@ def test_annualized_covariance_against_independent_weighted_sum(article, pipelin
     assert stated_factor
     annualization = int(stated_factor[1])
     assert annualization == 12
-    coefficients = (1 - decay) * decay ** np.arange(len(centered) - 1, -1, -1)
-    # The QIS tensor is the production path under test. This test-only finite weighted sum,
-    # with pandas mean demeaning, provides a separately computed reference instead.
-    reference = annualization * np.einsum(
-        "t,ti,tj->ij", coefficients, centered.to_numpy(), centered.to_numpy()
-    )
+    # Center every observation on the mean at this decision date.
+    weights = decay ** np.arange(len(log_returns) - 1, -1, -1)
+    centered = log_returns.to_numpy() - np.average(log_returns, axis=0, weights=weights)
+    divisor = weights.sum() - weights @ weights / weights.sum()
+    reference = annualization * (centered.T * weights) @ centered / divisor
     np.testing.assert_allclose(pipeline["covars"][date], reference, rtol=2e-12, atol=2e-15)
 
 

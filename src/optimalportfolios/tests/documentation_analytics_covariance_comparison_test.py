@@ -92,22 +92,23 @@ def test_known_covariance_uses_daily_260_scale(analytics):
 
 @pytest.mark.parametrize('label', ['EWMA', 'EWMA vol norm'])
 def test_ewma_annualization_against_explicit_weekly_kernels(analytics, label):
-    """Rebuild demeaning and each covariance kernel outside the OptimalPortfolios estimator."""
+    """Check the adjusted marginals and the separate normalized correlation."""
     import qis
 
     date = analytics['tables']['decision_schedule'].index[-1]
     prices = analytics['tables']['prices'].loc[:date]
     weekly = qis.to_returns(prices, freq='W-WED', is_log_returns=True,
                             is_first_zero=False, drop_first=True)
-    demeaned = (weekly - qis.compute_ewm(weekly, span=52)).iloc[1:].to_numpy()
-    if label == 'EWMA':
-        tensor = qis.compute_ewm_covar_tensor(
-            a=demeaned, span=52, nan_backfill=qis.NanBackfill.ZERO_FILL)
-    else:
-        tensor, _, _ = qis.compute_ewm_covar_tensor_vol_norm_returns(
-            a=demeaned, span=52, nan_backfill=qis.NanBackfill.ZERO_FILL)
+    expected = weekly.ewm(span=52).cov().loc[weekly.index[-1]].to_numpy()
+    if label == 'EWMA vol norm':
+        deviations = (weekly - weekly.ewm(span=52, adjust=False).mean()).iloc[1:]
+        _, corr, _ = qis.compute_ewm_covar_tensor_vol_norm_returns(
+            a=deviations.to_numpy(), span=52, nan_backfill=qis.NanBackfill.ZERO_FILL,
+            is_corr=True)
+        vols = np.sqrt(np.diag(expected))
+        expected = corr[-1] * np.outer(vols, vols)
     np.testing.assert_allclose(
-        analytics['estimates'][label]['covars'][date], 52 * tensor[-1], rtol=1e-12, atol=1e-14)
+        analytics['estimates'][label]['covars'][date], 52 * expected, rtol=1e-12, atol=1e-14)
 
 
 @pytest.mark.parametrize('label', [

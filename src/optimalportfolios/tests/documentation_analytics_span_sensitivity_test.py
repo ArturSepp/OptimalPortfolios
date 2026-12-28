@@ -83,7 +83,7 @@ def test_span_override_does_not_mutate_the_caller_or_change_the_52_week_baseline
 
 @pytest.mark.parametrize('span', [5, 13, 26, 52, 104])
 def test_each_span_covariance_matches_explicit_weekly_kernels(producer, analytics, span):
-    """Verify both smoothing stages and the annualization scale independently of the wrapper."""
+    """Check each span against the annualized pandas covariance."""
     import qis
 
     case = analytics['cases'][f'{span} weeks']
@@ -91,9 +91,7 @@ def test_each_span_covariance_matches_explicit_weekly_kernels(producer, analytic
     prices = case['tables']['prices'].loc[:date]
     weekly = qis.to_returns(prices, freq='W-WED', is_log_returns=True,
                             is_first_zero=False, drop_first=True)
-    demeaned = (weekly - qis.compute_ewm(weekly, span=span)).iloc[1:]
-    expected = 52 * qis.compute_ewm_covar_tensor(
-        a=demeaned.to_numpy(), span=span, nan_backfill=qis.NanBackfill.ZERO_FILL)[-1]
+    expected = 52 * weekly.ewm(span=span).cov().loc[weekly.index[-1]].to_numpy()
     np.testing.assert_allclose(case['tables']['last_covariance'], expected,
                                rtol=1e-12, atol=1e-14)
 

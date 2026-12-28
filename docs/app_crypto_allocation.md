@@ -447,9 +447,10 @@ canonical script; the [analytics gallery](analytics_gallery.md) lists its proven
 - **Today's maximum Sharpe and CARA-3 differ from the paper's methods.** The package estimates
   the means of maximum Sharpe as EWMA means with span 30, not as six-year sample means, and fits
   the CARA mixture with its own EM algorithm, with three components fixed rather than chosen by
-  cross-validation. `EwmaCovarEstimator` also subtracts an EWMA mean before the second moment by
-  default (`demean=True`) and applies no spectral regularisation. The numbers of the previous
-  section are therefore the current API on the frozen 2023 panel, not the paper's results.
+  cross-validation. With the default `demean=True`, `EwmaCovarEstimator` centres all observed
+  returns on the weighted mean at each estimation date and adjusts the divisor for estimating
+  that mean. It applies no spectral regularisation. See [covariance estimators](covariance_estimators.md).
+  The previous section reports the current API on the frozen 2023 panel.
 - **A smaller universe.** Without the hedge-fund and SG index columns, each remaining asset,
   BTC included, takes a larger share, so those numbers are not comparable with the paper's
   tables either.
