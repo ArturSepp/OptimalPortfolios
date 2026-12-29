@@ -203,6 +203,7 @@ def spectrum_and_conditioning() -> tuple:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     SOLVER_NUMERICS_AND_OUTCOMES = 1
 
 

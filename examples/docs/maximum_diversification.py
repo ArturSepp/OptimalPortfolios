@@ -74,6 +74,7 @@ def simulated_prices(covar: pd.DataFrame, seed: int) -> pd.DataFrame:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     MAXIMUM_DIVERSIFICATION = 1
 
 

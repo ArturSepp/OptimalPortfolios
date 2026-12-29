@@ -94,6 +94,7 @@ def assert_raises(error: type, function, **arguments) -> None:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     INCOMPLETE_HISTORIES = 1
 
 

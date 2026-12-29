@@ -53,10 +53,12 @@ def native_evidence(method, solved):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     COMPARE_METHODS = 1
 
 
 def _cli_options():
+    """Parse time and ticket limits, trading costs and the native solver flag."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native", action="store_true", help="require licensed Exact and Kernel")
     parser.add_argument("--seconds", type=float, default=10., help="search allowance per method")

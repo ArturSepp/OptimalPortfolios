@@ -130,6 +130,7 @@ def assert_raises(error: type, function, **arguments) -> None:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     PORTFOLIO_RISK_ANALYTICS = 1
 
 

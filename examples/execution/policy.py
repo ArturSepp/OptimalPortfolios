@@ -14,6 +14,7 @@ from examples.execution.trade_list import delivery_row, trade_table
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     POLICY = 1
 
 

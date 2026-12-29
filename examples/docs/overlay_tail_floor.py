@@ -133,6 +133,7 @@ def path_risk(weights: pd.DataFrame, means: pd.Series, covar: pd.DataFrame) -> p
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     OVERLAY_TAIL_FLOOR = 1
 
 

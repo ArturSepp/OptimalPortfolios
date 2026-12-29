@@ -236,6 +236,7 @@ def assert_raises(error: type, function, *args, **kwargs) -> None:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     OPTIMIZATION_MODULE_README = 1
 
 

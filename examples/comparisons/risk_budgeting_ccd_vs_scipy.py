@@ -194,10 +194,12 @@ def run_example():
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     RISK_BUDGETING_CCD_VS_SCIPY = 1
 
 
 def run_local(local: Locals):
+    """Compare the coordinate descent and SciPy risk budgeting solutions."""
     if local is not Locals.RISK_BUDGETING_CCD_VS_SCIPY:
         raise ValueError(f'Unknown local case: {local}')
     return run_example()

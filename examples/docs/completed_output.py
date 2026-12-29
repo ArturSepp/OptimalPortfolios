@@ -98,10 +98,12 @@ def save_tables(result, outcome, output_dir):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     COMPLETED_OUTPUT = 1
 
 
 def run_local(local: Locals):
+    """Print the completed weights and diagnostics and return both solver outputs."""
     if local is not Locals.COMPLETED_OUTPUT:
         raise ValueError(f'Unknown local case: {local}')
     completed, solver_outcome = compute_output()

@@ -188,6 +188,7 @@ def btc_weights(results: dict) -> pd.DataFrame:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     APP_CRYPTO_ALLOCATION = 1
 
 

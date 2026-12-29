@@ -48,6 +48,7 @@ def perturbed_after(prices: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     COVARIANCE_ESTIMATORS = 1
 
 

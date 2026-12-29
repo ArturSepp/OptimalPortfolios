@@ -223,6 +223,7 @@ def exhibit_scores() -> pd.DataFrame:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     ALPHAS_MODULE_README = 1
 
 

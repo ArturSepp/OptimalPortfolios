@@ -281,10 +281,12 @@ def verify_factor_model(simulation_results: dict) -> dict:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     SIMULATE_FACTOR_RETURNS = 1
 
 
 def run_local(local: Locals):
+    """Simulate returns for eight assets driven by four factors."""
     if local is not Locals.SIMULATE_FACTOR_RETURNS:
         raise ValueError(f'Unknown local case: {local}')
     # Simulate factor model returns

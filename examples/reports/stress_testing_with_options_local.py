@@ -525,6 +525,7 @@ def run_example(cache_dir, output_dir=None, as_of=AS_OF, refresh=False):
 
 
 def _cli_options():
+    """Parse the report date, cache, refresh and output options."""
     parser = argparse.ArgumentParser(description=__doc__)
     cache_root = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache"))
     default_cache = cache_root / "optimalportfolios/options_stress"
@@ -536,10 +537,12 @@ def _cli_options():
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     STRESS_TESTING_WITH_OPTIONS_LOCAL = 1
 
 
 def run_local(local: Locals, *, cache_dir=None, output_dir=None, as_of=AS_OF, refresh=False):
+    """Run the options stress report with the selected date and cache settings."""
     if local is not Locals.STRESS_TESTING_WITH_OPTIONS_LOCAL:
         raise ValueError(f'Unknown local case: {local}')
     if __name__ == '__main__' and len(sys.argv) > 1:

@@ -74,6 +74,7 @@ def show_allocation(weights, benchmark, covariance, groups, scores=None):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     ONE_DATE = 1
 
 

@@ -195,6 +195,7 @@ def kkt_certificate(weights: pd.Series, covar: pd.DataFrame, means: pd.Series,
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     APP_SMART_DIVERSIFICATION_OVERLAYS = 1
 
 

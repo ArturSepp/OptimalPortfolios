@@ -220,6 +220,7 @@ def helper_weights(path: dict) -> pd.DataFrame:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     ROLLING_BACKTESTS = 1
 
 

@@ -20,10 +20,12 @@ from examples.backtests.minimal_backtest import simulate, universe
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     LONG_SHORT = 1
 
 
 def _cli_options():
+    """Parse the flag for running the long-short example on offline prices."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample", action="store_true", help="Use offline prices, no reports.")
     return parser.parse_args()

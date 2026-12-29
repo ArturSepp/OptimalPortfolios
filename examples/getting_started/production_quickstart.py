@@ -34,6 +34,7 @@ PRICE_END = "2022-12-31"
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     PRODUCTION_QUICKSTART = 1
 
 

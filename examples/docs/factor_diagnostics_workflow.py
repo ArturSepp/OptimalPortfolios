@@ -267,6 +267,7 @@ def render_report(result):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     FACTOR_DIAGNOSTICS_WORKFLOW = 1
 
 

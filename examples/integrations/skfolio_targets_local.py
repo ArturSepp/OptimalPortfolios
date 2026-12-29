@@ -239,10 +239,12 @@ def run_chronological_selection_example():
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     SKFOLIO_TARGETS_LOCAL = 1
 
 
 def run_local(local: Locals):
+    """Print the skfolio target comparison as JSON."""
     if local is not Locals.SKFOLIO_TARGETS_LOCAL:
         raise ValueError(f'Unknown local case: {local}')
     print(json.dumps(run_example(), indent=2, sort_keys=True))
