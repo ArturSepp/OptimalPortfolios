@@ -1084,10 +1084,13 @@
     },
     "matf_cma": {
       "title": "Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors",
-      "authors": "Sepp, A., Hansen, E. H. and Kastenholz, M.",
-      "status": "Accepted; forthcoming in The Journal of Portfolio Management (2027); SSRN manuscript 6785958",
-      "citation": "Sepp, A., Hansen, E. H. and Kastenholz, M. (2027). Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors. The Journal of Portfolio Management, forthcoming. SSRN manuscript 6785958.",
-      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6785958",
+      "authors": "Sepp, A., Hansen, E. and Kastenholz, M.",
+      "status": "The Journal of Portfolio Management, published online 24 December 2026",
+      "citation": "Sepp, A., Hansen, E. and Kastenholz, M. (2026). Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors. The Journal of Portfolio Management. DOI 10.3905/jpm.2026.108. SSRN supplement 6785958.",
+      "url": "https://www.pm-research.com/content/iijpormgmt/early/2026/12/24/jpm2026108",
+      "doi": "10.3905/jpm.2026.108",
+      "supplement_doi": "10.2139/ssrn.6785958",
+      "supplement": "https://ssrn.com/abstract=6785958",
       "public_scope": "Paper reference only; shared CMA data and MATF-CMA/FAJ replication workspaces are local and not redistributed.",
       "retired_titles": []
     }

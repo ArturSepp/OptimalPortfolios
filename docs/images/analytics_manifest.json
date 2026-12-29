@@ -1908,7 +1908,7 @@
     "cma_decomposition_saa": {
       "path": "docs/images/cma_decomposition_saa.png",
       "script": "examples/docs/app_cma_strategic_allocation.py",
-      "script_sha256": "87301f79a75982e7a90a478df50d345d4cb6499c698ba02fff8606df06f4478d",
+      "script_sha256": "7e8be0069c17fd21128b397f25fe2725850a70ccbc125dc7377477a056fa1188",
       "image_sha256": "091f0cb35884859123d11ad2d2248bb51f2be616f0a2cc9d91a0bff7c64df5fa",
       "table_sha256": "e3add24e7e07783f1aeba92b9abcb62ed7c0dd32d403c8f94d2a85b7c77ec898",
       "parameters": {
@@ -2158,6 +2158,7 @@
     }
   },
   "review": {
+    "jpm_citation_recheck": "2026-12-29. Regenerated the CMA decomposition exhibit after correcting the citation year in the example docstring. All five checks passed. The table is byte-identical and the image matches pixel for pixel at 1500 x 660. The original image is retained.",
     "local_runner_recheck": "2026-12-23. Regenerated all 26 teaching exhibits after migrating the local entry points. All 143 checks passed. Every image matched the published pixels. Of the 26 tables, 21 matched the original hashes. For the other five, the original and migrated scripts produced byte-identical CSVs in the same environment. Retained the published images, table hashes and generation details.",
     "citation_recheck": "2026-12-20: Regenerated the CMA decomposition and smart diversification exhibits after updating citations in the example docstrings. All ten checks passed. Both tables are byte-identical and both images match pixel for pixel at 1500 x 660 and 1800 x 780. Retained the original PNGs and generation details.",
     "constraints_field_recheck": "2026-12-19: Regenerated the hard and soft constraints exhibit after adding volatility_covar to the example's field list. All nine checks passed. The CSV is byte-identical and every pixel matches at 1500 x 660. Retained the published PNG and original generation details because the regenerated PNG records a different Matplotlib version.",

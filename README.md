@@ -39,8 +39,8 @@ reporting to QIS. OP retains explicit EWMA and signal utilities and rolling orch
 **Papers:** Sepp, A. (2023), *Optimal Allocation to Cryptocurrencies in Diversified Portfolios*,
 Risk Magazine · Sepp, A., Ossa, I. and Kastenholz, M. (2026), *Robust Optimization of Strategic
 and Tactical Asset Allocation for Multi-Asset Portfolios*, The Journal of Portfolio Management
-52(4) · Sepp, A., Hansen, E. H. and Kastenholz, M. (2027), *Capital Market Assumptions and Strategic
-Asset Allocation Using Multi-Asset Tradable Factors*, The Journal of Portfolio Management, forthcoming · Sepp, A. and Kastenholz, M. (2027), [*The
+52(4) · Sepp, A., Hansen, E. and Kastenholz, M. (2026), *Capital Market Assumptions and Strategic
+Asset Allocation Using Multi-Asset Tradable Factors*, [*The Journal of Portfolio Management*](https://www.pm-research.com/content/iijpormgmt/early/2026/12/24/jpm2026108) · Sepp, A. and Kastenholz, M. (2027), [*The
 Convexity Premium of Portfolio Overlays*](https://joim.com/article/the-convexity-premium-of-portfolio-overlays/), Journal of Investment Management, 25(1), forthcoming. See
 [Statement of need](#statement-of-need) for what each paper contributes and [Citation](#citation)
 for the BibTeX entries.
@@ -179,7 +179,7 @@ and every number on the methodology pages is asserted by a script that CI runs.
 |---|---|---|
 | Sepp, A. (2023), [*Optimal Allocation to Cryptocurrencies in Diversified Portfolios*](https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios), Risk, October 2023, 1–6, [SSRN preprint 4217841](https://ssrn.com/abstract=4217841) | The four allocation methods of the paper, run offline on the replication design | [`papers/crypto_allocation_risk_2023`](papers/crypto_allocation_risk_2023/README.md), [cryptocurrency case study](https://optimalportfolios.readthedocs.io/en/latest/app_crypto_allocation.html) |
 | Sepp, A., Ossa, I. and Kastenholz, M. (2026), *Robust Optimization of Strategic and Tactical Asset Allocation for Multi-Asset Portfolios*, [The Journal of Portfolio Management, 52(4), 86–120](https://www.pm-research.com/content/iijpormgmt/52/4/86) | The ROSAA framework: factor-model covariance, risk-budgeted strategic allocation, alpha signals, tracking-error-constrained tactical allocation and the rolling backtest on one dated roll-forward state | [`papers/robust_optimisation_jpm_2026`](papers/robust_optimisation_jpm_2026/README.md), [ROSAA case study](https://optimalportfolios.readthedocs.io/en/latest/app_rosaa_multi_asset_allocation.html) |
-| Sepp, A., Hansen, E. H. and Kastenholz, M. (2027), *Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors*, forthcoming in The Journal of Portfolio Management; [SSRN manuscript 6785958](https://ssrn.com/abstract=6785958) | Strategic allocation from capital market assumptions on a supplied factor-model covariance; the factor model itself is prepared upstream in FactorModels | [CMA strategic allocation](docs/app_cma_strategic_allocation.md), [supplied risk inputs](docs/supplied_risk_inputs.md) |
+| Sepp, A., Hansen, E. and Kastenholz, M. (2026), *Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors*, [*The Journal of Portfolio Management*](https://www.pm-research.com/content/iijpormgmt/early/2026/12/24/jpm2026108). [SSRN supplement 6785958](https://ssrn.com/abstract=6785958) | Strategic allocation from capital market assumptions on a supplied factor-model covariance; the factor model itself is prepared upstream in FactorModels | [CMA strategic allocation](docs/app_cma_strategic_allocation.md), [supplied risk inputs](docs/supplied_risk_inputs.md) |
 | Sepp, A. and Kastenholz, M. (2027), [*The Convexity Premium of Portfolio Overlays*](https://joim.com/article/the-convexity-premium-of-portfolio-overlays/), Journal of Investment Management, 25(1), forthcoming | The Section II coverage-floor allocation: fixed-core maximum Sharpe ratio with a named linear row | [`papers/smart_diversification_joim_2026`](papers/smart_diversification_joim_2026/README.md), [overlay page](https://optimalportfolios.readthedocs.io/en/latest/overlay_tail_floor.html), [smart diversification case study](https://optimalportfolios.readthedocs.io/en/latest/app_smart_diversification_overlays.html) |
 
 ## Overview
@@ -558,12 +558,13 @@ If you use optimalportfolios in your research, please cite it as:
 
 ```bibtex
 @article{sepphansenkastenholz2026,
-  title={Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors},
-  author={Sepp, Artur and Hansen, Emilie H. and Kastenholz, Mika},
-  journal={The Journal of Portfolio Management},
-  note={Forthcoming. Supplement DOI 10.2139/ssrn.6785958},
-  year={2027},
-  url={https://ssrn.com/abstract=6785958}
+  author  = {Sepp, Artur and Hansen, Emilie and Kastenholz, Mika},
+  title   = {Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors},
+  journal = {The Journal of Portfolio Management},
+  year    = {2026},
+  doi     = {10.3905/jpm.2026.108},
+  note    = {Published online 24 December 2026. Supplement DOI 10.2139/ssrn.6785958},
+  url     = {https://www.pm-research.com/content/iijpormgmt/early/2026/12/24/jpm2026108}
 }
 ```
 

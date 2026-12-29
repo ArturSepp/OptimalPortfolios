@@ -278,9 +278,9 @@ reproduce each one.
 - Sepp, A. (2023). *Optimal Allocation to Cryptocurrencies in Diversified Portfolios*.
   [Risk, October 2023](https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios);
   [SSRN 4217841](https://ssrn.com/abstract=4217841).
-- Sepp, A., Hansen, E. H. and Kastenholz, M. (2027). *Capital Market Assumptions and Strategic
-  Asset Allocation Using Multi-Asset Tradable Factors*. *The Journal of Portfolio Management*, forthcoming; manuscript:
-  [SSRN 6785958](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6785958).
+- Sepp, A., Hansen, E. and Kastenholz, M. (2026). *Capital Market Assumptions and Strategic Asset
+  Allocation Using Multi-Asset Tradable Factors*. [*The Journal of Portfolio Management*](https://www.pm-research.com/content/iijpormgmt/early/2026/12/24/jpm2026108).
+  [SSRN supplement 6785958](https://ssrn.com/abstract=6785958).
 
 Cite a paper for its method, and the software records for the packages an implementation uses:
 [optimalportfolios](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff),
