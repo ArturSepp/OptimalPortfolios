@@ -329,6 +329,7 @@ def solver_warnings_silenced():
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     CONSTRAINTS = 1
 
 

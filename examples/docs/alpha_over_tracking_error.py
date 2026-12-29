@@ -195,6 +195,7 @@ def assert_raises(error: type, function, match: str = '', **arguments) -> None:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     ALPHA_OVER_TRACKING_ERROR = 1
 
 

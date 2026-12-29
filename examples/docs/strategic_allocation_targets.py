@@ -126,6 +126,7 @@ def utility_reference(covar: pd.DataFrame, cmas: pd.Series, group_data: pd.Serie
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     STRATEGIC_ALLOCATION_TARGETS = 1
 
 

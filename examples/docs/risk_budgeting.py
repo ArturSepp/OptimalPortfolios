@@ -144,6 +144,7 @@ def logged_warnings(function, **arguments) -> tuple:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     RISK_BUDGETING = 1
 
 

@@ -194,6 +194,7 @@ def allocations(gammas: list) -> pd.DataFrame:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     CARA_GAUSSIAN_MIXTURE = 1
 
 

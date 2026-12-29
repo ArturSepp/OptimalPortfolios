@@ -124,10 +124,12 @@ def run_examples() -> None:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     INVERSE_RISK_BUDGET_BONDS = 1
 
 
 def run_local(local: Locals):
+    """Run the inverse risk budgeting examples for bonds."""
     if local is not Locals.INVERSE_RISK_BUDGET_BONDS:
         raise ValueError(f'Unknown local case: {local}')
     return run_examples()

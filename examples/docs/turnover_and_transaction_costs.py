@@ -219,6 +219,7 @@ def recorded_warnings(function, *args, **kwargs) -> tuple:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     TURNOVER_AND_TRANSACTION_COSTS = 1
 
 

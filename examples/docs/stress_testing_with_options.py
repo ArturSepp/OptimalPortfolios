@@ -192,6 +192,7 @@ def reference_denominator() -> float:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     STRESS_TESTING_WITH_OPTIONS = 1
 
 

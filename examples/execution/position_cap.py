@@ -120,10 +120,12 @@ def native_check(method, solved):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     POSITION_CAP = 1
 
 
 def _cli_options():
+    """Parse solver limits and the native solver flag for the position cap example."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native", action="store_true", help="require licensed Exact and Kernel")
     parser.add_argument("--seconds", type=float, default=10., help="search allowance per method")

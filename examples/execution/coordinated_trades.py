@@ -31,6 +31,7 @@ def pair_problem(ticket_cap):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     COORDINATED_TRADES = 1
 
 

@@ -15,6 +15,7 @@ from factormodels.gls_diagnostic import infer_factor_premia
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     GLS_FACTOR_PREMIA = 1
 
 

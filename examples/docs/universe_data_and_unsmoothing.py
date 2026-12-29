@@ -172,6 +172,7 @@ def risk_shares(weights: pd.Series, covar: pd.DataFrame) -> np.ndarray:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     UNIVERSE_DATA_AND_UNSMOOTHING = 1
 
 

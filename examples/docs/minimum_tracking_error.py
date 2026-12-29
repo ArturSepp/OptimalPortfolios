@@ -197,6 +197,7 @@ def assert_raises(error: type, function, **arguments) -> None:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     MINIMUM_TRACKING_ERROR = 1
 
 

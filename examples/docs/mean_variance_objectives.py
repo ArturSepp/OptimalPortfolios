@@ -125,6 +125,7 @@ def frontier_by_cvxpy(covar: np.ndarray, means: np.ndarray, m: float) -> float:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     MEAN_VARIANCE_OBJECTIVES = 1
 
 

@@ -101,6 +101,7 @@ def run() -> dict:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     APP_ROSAA_MULTI_ASSET_ALLOCATION = 1
 
 

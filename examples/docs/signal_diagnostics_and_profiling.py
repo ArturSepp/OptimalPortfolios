@@ -112,6 +112,7 @@ def defaults(function) -> dict:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     SIGNAL_DIAGNOSTICS_AND_PROFILING = 1
 
 

@@ -19,7 +19,7 @@
     "max_diversification_identity": {
       "path": "docs/images/max_diversification_identity.png",
       "script": "examples/docs/maximum_diversification.py",
-      "script_sha256": "38d82622574bc8f89659b849f0c5c0a1d08acacf473e624f8f1f864d75196b48",
+      "script_sha256": "5b5e1cff19ceedb20eef5fbb13e5e9a90a792309287d975b780e42a0d7254180",
       "image_sha256": "4c4ce1196c4f1f65ba2be117fe635247f70a0240a7a5fe1dc55cbd62fb1aef45",
       "table_sha256": "3031281898616f021871e7192367edef3663fe35e64aa036936873f88664661c",
       "parameters": {
@@ -104,7 +104,7 @@
     "rosaa_saa_taa_layers": {
       "path": "docs/images/rosaa_saa_taa_layers.png",
       "script": "examples/docs/app_rosaa_multi_asset_allocation.py",
-      "script_sha256": "5eaa27a6c0a9a803461253958eeef2e57de84c389a44cbe1d51f4d1010d37233",
+      "script_sha256": "e41efe5fdd0e328707740200b8ab9753a840f2aee28445ca9ab10f9f39e8f1fd",
       "image_sha256": "1411d388f3a2b55cafea7a229be22214cd1a106cf8787bf9e7d20e144e81f2a3",
       "table_sha256": "5e3a57cea653b40641c90d9a1ac1a831b635cf4708739232575525764bae8764",
       "parameters": {
@@ -228,7 +228,7 @@
     "mixed_frequency_grids": {
       "path": "docs/images/mixed_frequency_grids.png",
       "script": "examples/docs/mixed_frequency_data.py",
-      "script_sha256": "d63fed497ddc8942b4f9685583cfcb9cad11964a29bb0471ebb30619077aadfc",
+      "script_sha256": "7369361470b98f4bb18854b9b23bed7cfb9600300170f693604855c8ca02b1ce",
       "image_sha256": "1c45d191df58d071ad21cf5a7be1a1ec257ad16c35495e38ceab1ca5884131c5",
       "table_sha256": "547836425ad581fd76815528a815bb744a5a8caf696078d8deabd384cce96715",
       "parameters": {
@@ -261,7 +261,7 @@
     "incomplete_histories_price_gaps": {
       "path": "docs/images/incomplete_histories_price_gaps.png",
       "script": "examples/docs/incomplete_histories.py",
-      "script_sha256": "4eaf777d9f1d9c9882a74923b23181a6294c20648a6b990cd5c451bea418c156",
+      "script_sha256": "5dfdfb98c4e6c92fab5898e37d393e6e529f0276ae8694f0f423098cfae44d16",
       "image_sha256": "5793af934b3551fb7b82ad9bdc49f6f991867a7f0d5768577947e92768f07697",
       "table_sha256": "1fa77fb6128cf71de6476e2416b58b17bb2401724fd3077cff7c4ebcfab084df",
       "parameters": {
@@ -301,7 +301,7 @@
     "risk_budgeting_contributions": {
       "path": "docs/images/risk_budgeting_contributions.png",
       "script": "examples/docs/risk_budgeting.py",
-      "script_sha256": "140bfa550af365eb0d4df4de4884b3b251207a45301de8679fd9d9ab11cc0aa3",
+      "script_sha256": "5f4a6a3554c6b9fd28a3d198cce2694fb1582326d846a43b4a81c8bcb115c2b6",
       "image_sha256": "0f469178455316260afe018675c0a292bb00c57e11ab0f0af04a519383841f18",
       "table_sha256": "eb5d78b6c069fbc5beb3d10d31e17027031e736fd78dd930745177128b5ffd6a",
       "parameters": {
@@ -352,7 +352,7 @@
     "overlay_floor_allocation": {
       "path": "docs/images/overlay_floor_allocation.png",
       "script": "examples/docs/overlay_tail_floor.py",
-      "script_sha256": "3c83e1e33873dfc55db469b81606447b2faaad3d8fdd987e1c6ade170ecdabc7",
+      "script_sha256": "766426524bb7131686aa61e34a1bbf16d9f8af98eca21948207c4158ae6c1078",
       "image_sha256": "d550d884fe5c01523055118caa0e147334e7b3aeba49d9652537948dfc4cb4b3",
       "table_sha256": "55749ddf74838a4143007a93e5ecd01820a7a2e6e4ec5050ff576a90cfe34970",
       "parameters": {
@@ -415,7 +415,7 @@
     "tracking_error_constraint_cost": {
       "path": "docs/images/tracking_error_constraint_cost.png",
       "script": "examples/docs/minimum_tracking_error.py",
-      "script_sha256": "0ed774ad8ccaacf27f31457f6f155a7cf8348a575e33366c4363444db00ba42a",
+      "script_sha256": "d1a4f4c004250e161c6112de678b4c346bde9604fc9e8c35120ea24beecfeaa7",
       "image_sha256": "61fa65751f9be141a55af2920ed771d0957e3c9fe6d383fd905a402ae4fa761f",
       "table_sha256": "d8375105b669f92d7296d6c3a4265720a32af0e5d246660b50d374c113de54f6",
       "parameters": {
@@ -514,7 +514,7 @@
     "alpha_scoring_cross_section_vs_cluster": {
       "path": "docs/images/alpha_scoring_cross_section_vs_cluster.png",
       "script": "examples/docs/alphas_module_readme.py",
-      "script_sha256": "55467de917681f3b63388796522d8a520365b30061de72acc697df6a07e1fe56",
+      "script_sha256": "83bdfcb18b827b2da5dbe8d2ba77ecab99d23c08cd20402a5e3fc64162c215ea",
       "image_sha256": "9dced35a18fe531090674b5b266346e1c216a89347ee844b116bff0221dbca7d",
       "table_sha256": "e32465f33d2dc9b7086b8abb526b7dfe3f8911ce125102d878da3cb82388f022",
       "parameters": {
@@ -562,7 +562,7 @@
     "turnover_penalty_tradeoff": {
       "path": "docs/images/turnover_penalty_tradeoff.png",
       "script": "examples/docs/turnover_and_transaction_costs.py",
-      "script_sha256": "fbe7f4a750fe43ff441af1a285a0b4628f93c17d66c54a141bc825cc086e1543",
+      "script_sha256": "80b132583ebc7fba8a46c1021b7b01657c822678d07e1a24c97a5bb0e87afd9b",
       "image_sha256": "a16cbf44d6b64094a11ffea78a0cf6e942113983127b1d42794b07119fc5c648",
       "table_sha256": "d50308716e513cbbce786f365f2ba501315fcf2bc36ec06234cde71c6f452bec",
       "parameters": {
@@ -647,7 +647,7 @@
     "option_stress_scenarios": {
       "path": "docs/images/option_stress_scenarios.png",
       "script": "examples/docs/stress_testing_with_options.py",
-      "script_sha256": "5d0fc2e272c4d48a9e2b4dc2284917204078eedcbf3ae7757118da11525bff4e",
+      "script_sha256": "4cd235ea11816b3bbf8509ed1271002be0831ada44f721797e34a796f24831e6",
       "image_sha256": "12fa6de3ed0666b8f9de976a0d5917bd03af6c9940df9752497731aea39d908a",
       "table_sha256": "44e3bd8b90373c8163ed01e8b90d160ae0e7ef4f3d63dda7876067336cb196f9",
       "parameters": {
@@ -757,7 +757,7 @@
     "target_vs_drifted_weights": {
       "path": "docs/images/target_vs_drifted_weights.png",
       "script": "examples/docs/rolling_backtests.py",
-      "script_sha256": "75725da6a4a540dee2879340ae941d0ae2a4846400e76ae8195352c9a8ab0e2c",
+      "script_sha256": "4990c1ae125319179745d88d4ad77f30cdf62935d1e34e4ea4341f3ee7c61529",
       "image_sha256": "28e6883146d19574393aaadfbd744df160d27a2c9128066e5f662916a7887ea2",
       "table_sha256": "39b6ec9749765254a008e47148a3d5e1d03dc13ad51df074c4ecd03f735e2742",
       "parameters": {
@@ -824,7 +824,7 @@
     "constraint_enforcement_hard_vs_soft": {
       "path": "docs/images/constraint_enforcement_hard_vs_soft.png",
       "script": "examples/docs/constraints.py",
-      "script_sha256": "dd49c97d1178c522f834bea84fee3b88499105924bc1611033b9f64ad5922f5b",
+      "script_sha256": "00b019e0ef87b6b3e3a2731cf4eb42007ffff86eaa9f8f4134f0ca175a364355",
       "image_sha256": "f3f0ab870fbc651ba3fa21b7d67beaf24a1858c1147498487aa78443dbe4ea0d",
       "table_sha256": "424f51c3806866250fbab6234f65dcc95e69487dd156d42d868221db5a3d1409",
       "parameters": {
@@ -896,7 +896,7 @@
     "risk_contributions_vs_weights": {
       "path": "docs/images/risk_contributions_vs_weights.png",
       "script": "examples/docs/portfolio_risk_analytics.py",
-      "script_sha256": "b69f036f04f95a303c19df6424c101b97cf2c9fa2717bb691fc1d09c1647e0d3",
+      "script_sha256": "92386418ad0e043e9960f906515bdd5e862c9c01212be7bdfdb4e98f971a84f6",
       "image_sha256": "233eccb48e1271703a2d5b2b94edd098453dd13e76af3b8160d0a6b7241c4336",
       "table_sha256": "4825d3c35d5ca40286e4208c3309cc08802928a9c98b3de8742068338830b836",
       "parameters": {
@@ -985,7 +985,7 @@
     "covariance_conditioning": {
       "path": "docs/images/covariance_conditioning.png",
       "script": "examples/docs/solver_numerics_and_outcomes.py",
-      "script_sha256": "525770693271aa08a635a509099c683f538b1bbcc50183960f2470677282731f",
+      "script_sha256": "4d149f560ae66c9c6e3fb0d612d377b433d65da73a0b0d011011246b6ad22482",
       "image_sha256": "12940cdc3be09158e8380c8abef979d05b9cad13196f951ff6433e91457ae6b9",
       "table_sha256": "3dd5cbc96d9b7bfec37cb5be23d573ccbdce72cb251c181a0fcf7bd94f545bf5",
       "parameters": {
@@ -1093,7 +1093,7 @@
     "factor_covariance_variance_split": {
       "path": "docs/images/factor_covariance_variance_split.png",
       "script": "examples/docs/factor_covariance_hcgl.py",
-      "script_sha256": "f638b7fa51b202785f5e6f6d3140cb0daa2aaa7f81cd21f6d7654a060f89df07",
+      "script_sha256": "7dfc0dbcd3b9463c9ee00aa1b9289633c4eadacb98b041d679cc5a7c8e9bfcc2",
       "image_sha256": "df44432e853c3a95842ac3896e05458736e0c6c82ab8588eb600fb988d5ac2f0",
       "table_sha256": "cc33c07a7921bfab0123d0bffe7fe5ffedf8fa922a33bc1601e6891e1bbf3f8c",
       "parameters": {
@@ -1242,7 +1242,7 @@
     "unsmoothing_autocorrelation": {
       "path": "docs/images/unsmoothing_autocorrelation.png",
       "script": "examples/docs/universe_data_and_unsmoothing.py",
-      "script_sha256": "0403a81e5e7e839aefae2e14b93d359b0ebb471d6dcfd3e74b4fa2c5d463f4ba",
+      "script_sha256": "9848e2fde05ba15528dde55c541c1af52cae1430408e942427294b1cbc3d0b87",
       "image_sha256": "355bf69e7e7d4cebb5859cab4d586f37491ac7a845ee66136d52446a92d68c0b",
       "table_sha256": "7c7588db2d6d4e1a1307e6ccfbcb18976d097c8605f72249608a9cc09fe52c80",
       "parameters": {
@@ -1320,7 +1320,7 @@
     "implied_budgets_round_trip": {
       "path": "docs/images/implied_budgets_round_trip.png",
       "script": "examples/docs/implied_risk_budgets.py",
-      "script_sha256": "b05ae72e47e11daef4c520930876a56ebee196ac4d7e28b85fdbaf0934452d0a",
+      "script_sha256": "40bd8da4dc3715adfa90355deab9f35d10e7489ea6c6e948815b55ee202272ea",
       "image_sha256": "31a10ac37d988c7001c06b10fb40390f1582df1a847ef8a68090b0d99259f64d",
       "table_sha256": "36cf1ee96f0b4fd35427ee4a6958e8d96c0bc3e90abb03018cb660bc50190ff6",
       "parameters": {
@@ -1364,7 +1364,7 @@
     "hrp_vs_erc_weights": {
       "path": "docs/images/hrp_vs_erc_weights.png",
       "script": "examples/docs/hierarchical_risk_parity_and_cluster_budgets.py",
-      "script_sha256": "598675ac0b91aea553c68267efec715744ac919c8092219c233e14289d38756e",
+      "script_sha256": "aa58d49816580ce2605a2266b56d2bdb2f4b223cd78b5be17e4ec7fc9fae2dfd",
       "image_sha256": "75a8225a17bec7149909eb1333a62be897cd397ffc664d26d6b227ff782f9064",
       "table_sha256": "028a39b6046331460fa2197d855806819315c06d1407db7159c061c27d1dc295",
       "parameters": {
@@ -1440,7 +1440,7 @@
     "efficient_frontier_objectives": {
       "path": "docs/images/efficient_frontier_objectives.png",
       "script": "examples/docs/mean_variance_objectives.py",
-      "script_sha256": "09802799f226f08e0a7a792e24736fa19a1731128fb70e548aed6b3086a1a7bc",
+      "script_sha256": "35ab0c2e93143b10aef0cf447d7792b2dac27c444357d97a2d2268cc2434ad88",
       "image_sha256": "dfbdb1cbe50abbce590d02e2401302d119ba2fad0c0c6cbadd21fce90605c9e4",
       "table_sha256": "c185d4b5226022c99aba96e1d519de66a3e2b75c7da59854d61523c205a02bc3",
       "parameters": {
@@ -1525,7 +1525,7 @@
     "saa_target_duality": {
       "path": "docs/images/saa_target_duality.png",
       "script": "examples/docs/strategic_allocation_targets.py",
-      "script_sha256": "b272b95335ca04f4ce042b1573dc15c135b3c6b0e7a4779e163ef8e77a0b5987",
+      "script_sha256": "830e0835b53704e068e95408100e9f4f78a9c6ee7643a664aac247818c1dc742",
       "image_sha256": "f69751ef1e1030f0932cc8de3d1c6069543627c6ef132ef36c6ec372ffaafe69",
       "table_sha256": "28310dfc102cf46971f494eedd989822384e0b2e7f159425625397433e62995e",
       "parameters": {
@@ -1589,7 +1589,7 @@
     "cara_mixture_allocation": {
       "path": "docs/images/cara_mixture_allocation.png",
       "script": "examples/docs/cara_gaussian_mixture.py",
-      "script_sha256": "5d106fb7ae4a013947b1ce71c8fc132597e7d87e29c94e22f8e8815964358c13",
+      "script_sha256": "1d866f40814b8f1edab54d0283cd043c7131fa2e77c074e8054a2514c02f4677",
       "image_sha256": "46dd3d45488ce43e53a944fc66050facbd1028f1fe99a42b88c8f83c32cc0c0e",
       "table_sha256": "4eac5805db32fd3a79c6328b94b9d90fd67d0c10e858920b06f7e9a3518f833e",
       "parameters": {
@@ -1690,7 +1690,7 @@
     "alpha_rank_quantiles": {
       "path": "docs/images/alpha_rank_quantiles.png",
       "script": "examples/docs/signal_diagnostics_and_profiling.py",
-      "script_sha256": "08c505627cfe903f8a1f34834f0b9830aa2fa06b8f9badd7320c3441ae7ec20a",
+      "script_sha256": "96cc3fec1c3da18e390c5705dbf56e3a9808a0e81a408a3f72ccf1205c41c2c5",
       "image_sha256": "ef511729f2b07b5c5921549d9c815648476f4b2531e4d173ceaabea96b6fc92b",
       "table_sha256": "9af54199a7c013587f4c2f9b4b49b99820611baf861db7d62116150272b1dbbd",
       "parameters": {
@@ -1720,7 +1720,7 @@
     "alpha_over_te_active_weights": {
       "path": "docs/images/alpha_over_te_active_weights.png",
       "script": "examples/docs/alpha_over_tracking_error.py",
-      "script_sha256": "5aaa80497330fd71b6b5d9d973dadc1b5100f09b03379315d8311a9c25c8d68a",
+      "script_sha256": "3a6f45a1fcd942c49ddcb31b8da268b0227b5f78ebb4cee3f7e3df6a9a010d21",
       "image_sha256": "0ac89e0ef60c581798bc2afe31fbe734562749534990a7fc1d99f284f655bcb8",
       "table_sha256": "870aaf314a98b60991459ccd775eae120177c57301feb17a1d1e30ace79613c6",
       "parameters": {
@@ -1860,7 +1860,7 @@
     "crypto_allocation_by_method": {
       "path": "docs/images/crypto_allocation_by_method.png",
       "script": "examples/docs/app_crypto_allocation.py",
-      "script_sha256": "59bcca2e0bd9fdf3705d7a02ed6a806e8a35200b9171cd539caae663fec61bb4",
+      "script_sha256": "792b13a083a33a5f4e19141f76a04b85d2f1f73909ce9fd018042b64d0966dcd",
       "image_sha256": "27ca33468b16b31f7b252d3f92986a10ad32fdb479a91208c1bfa300b097b539",
       "table_sha256": "63b9b9b67b706715f72e43c8f430b46930c95a60b956f0b88707169214a76723",
       "parameters": {
@@ -1908,7 +1908,7 @@
     "cma_decomposition_saa": {
       "path": "docs/images/cma_decomposition_saa.png",
       "script": "examples/docs/app_cma_strategic_allocation.py",
-      "script_sha256": "87301f79a75982e7a90a478df50d345d4cb6499c698ba02fff8606df06f4478d",
+      "script_sha256": "e96b72cf174cbec373750880f9fc34b8a80fd21cf80a68bc25b684f6f865f6c4",
       "image_sha256": "091f0cb35884859123d11ad2d2248bb51f2be616f0a2cc9d91a0bff7c64df5fa",
       "table_sha256": "e3add24e7e07783f1aeba92b9abcb62ed7c0dd32d403c8f94d2a85b7c77ec898",
       "parameters": {
@@ -2088,7 +2088,7 @@
     "smart_diversification_overlays": {
       "path": "docs/images/smart_diversification_overlays.png",
       "script": "examples/docs/app_smart_diversification_overlays.py",
-      "script_sha256": "b1b653142ec890b6dff7f618de7bd808619ebc999051eb8654b9fc89cbebfc79",
+      "script_sha256": "bc071ea14f64c9b71514d3cd314d3859b8463f0c237eb8912582b3dc68ba70ec",
       "image_sha256": "3d61f76508a62fb31bd8239ad5507d9775e24ece3e11921eb92ca24b945dd58c",
       "table_sha256": "120d1b7459aa69e7e9454e22be81b95cb9786c7c1a1fbdc823f7d60519b43e91",
       "parameters": {
@@ -2158,6 +2158,7 @@
     }
   },
   "review": {
+    "selector_docstring_recheck": "2026-12-29. Regenerated all 26 exhibits after documenting example selectors. All 143 checks passed. Every image matches the published pixels at original size and 736 pixels wide. Of the tables, 24 match the published hashes. The crypto and factor covariance tables match the original scripts byte for byte in the same environment. Retained the published PNGs, table hashes and generation details.",
     "local_runner_recheck": "2026-12-23. Regenerated all 26 teaching exhibits after migrating the local entry points. All 143 checks passed. Every image matched the published pixels. Of the 26 tables, 21 matched the original hashes. For the other five, the original and migrated scripts produced byte-identical CSVs in the same environment. Retained the published images, table hashes and generation details.",
     "citation_recheck": "2026-12-20: Regenerated the CMA decomposition and smart diversification exhibits after updating citations in the example docstrings. All ten checks passed. Both tables are byte-identical and both images match pixel for pixel at 1500 x 660 and 1800 x 780. Retained the original PNGs and generation details.",
     "constraints_field_recheck": "2026-12-19: Regenerated the hard and soft constraints exhibit after adding volatility_covar to the example's field list. All nine checks passed. The CSV is byte-identical and every pixel matches at 1500 x 660. Retained the published PNG and original generation details because the regenerated PNG records a different Matplotlib version.",

@@ -125,6 +125,7 @@ def caught_warnings(function, **arguments) -> tuple:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     IMPLIED_RISK_BUDGETS = 1
 
 

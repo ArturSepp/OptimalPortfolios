@@ -103,6 +103,7 @@ def cost_comparison(prices, covars, capped):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     CORE_ANALYTICS = 1
 
 

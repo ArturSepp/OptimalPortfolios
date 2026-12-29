@@ -149,6 +149,7 @@ def certified(weights: pd.Series, alphas: pd.Series, covar, benchmark: pd.Series
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     APP_CMA_STRATEGIC_ALLOCATION = 1
 
 

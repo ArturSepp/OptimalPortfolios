@@ -71,6 +71,7 @@ def perturbed_after(frame: pd.DataFrame, cutoff: pd.Timestamp, low: float,
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     MIXED_FREQUENCY_DATA = 1
 
 

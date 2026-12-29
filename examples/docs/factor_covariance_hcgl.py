@@ -161,6 +161,7 @@ def residual_block(data: FactorModelSnapshot, rho: float) -> np.ndarray:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     FACTOR_COVARIANCE_HCGL = 1
 
 

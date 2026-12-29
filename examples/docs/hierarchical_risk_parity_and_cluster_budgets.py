@@ -180,6 +180,7 @@ def assert_raises(error: type, function, *arguments, **keywords) -> None:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     RUN = 1
 
 

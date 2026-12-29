@@ -133,6 +133,7 @@ def delivery_row(method, problem, solved, seconds):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     TRADE_LIST = 1
 
 

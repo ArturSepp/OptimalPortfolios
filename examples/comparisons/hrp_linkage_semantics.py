@@ -230,10 +230,12 @@ def run_example(check_pypfopt: bool = False) -> None:
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     HRP_LINKAGE_SEMANTICS = 1
 
 
 def _cli_options():
+    """Parse the option to compare linkage results with PyPortfolioOpt."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check-pypfopt",

@@ -47,6 +47,7 @@ def portfolio_problem(ticket_cap=3, cost=0.0):
 
 
 class Locals(Enum):
+    """Identify the example accepted by run_local."""
     PORTFOLIO_PROBLEM = 1
 
 
