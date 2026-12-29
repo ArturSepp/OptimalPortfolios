@@ -20,9 +20,9 @@ A case study of a workflow that
 
 ## Overview
 
-Sepp, Hansen and Kastenholz (2026) derive capital market assumptions (CMAs) from multi-asset
-tradable factors and use them for strategic asset allocation (SAA). The article appeared online in
-[*The Journal of Portfolio Management*](https://www.pm-research.com/content/iijpormgmt/early/2026/12/24/jpm2026108) on 24 December 2026. The [SSRN supplement 6785958](https://ssrn.com/abstract=6785958) contains the appendices.
+Sepp, Hansen and Kastenholz (2027) derive capital market assumptions (CMAs) from multi-asset
+tradable factors and use them for strategic asset allocation (SAA). The article is forthcoming in the March 2027 issue of
+[*The Journal of Portfolio Management*](https://doi.org/10.3905/jpm.2026.108). The [SSRN supplement 6785958](https://ssrn.com/abstract=6785958) contains the appendices.
 This case study uses synthetic inputs rather than the paper's empirical exhibits.
 
 The page is a case study of that workflow, built from pieces of the package that other pages
@@ -322,8 +322,8 @@ factor-history data.
 
 ## References
 
-- Sepp, A., Hansen, E. and Kastenholz, M. (2026). *Capital Market Assumptions and Strategic Asset
-  Allocation Using Multi-Asset Tradable Factors*. [*The Journal of Portfolio Management*](https://www.pm-research.com/content/iijpormgmt/early/2026/12/24/jpm2026108).
+- Sepp, A., Hansen, E. H. and Kastenholz, M. (2027). *Capital Market Assumptions and Strategic Asset
+  Allocation Using Multi-Asset Tradable Factors*. [*The Journal of Portfolio Management*](https://doi.org/10.3905/jpm.2026.108), forthcoming.
   [SSRN supplement 6785958](https://ssrn.com/abstract=6785958).
 - [OptimalPortfolios software citation](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff).
 - [FactorLasso software citation](https://github.com/ArturSepp/FactorLasso/blob/main/CITATION.cff).

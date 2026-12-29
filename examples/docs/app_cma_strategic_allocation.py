@@ -1,6 +1,6 @@
 """Canonical script of docs/app_cma_strategic_allocation.md.
 
-The case study follows the workflow that Sepp, Hansen and Kastenholz (2026) describe, from
+The case study follows the workflow that Sepp, Hansen and Kastenholz (2027) describe, from
 capital market assumptions (CMAs) built on multi-asset tradable factors to a strategic
 allocation. It reproduces none of the paper's data, numbers or results. It builds the workflow
 from the package's documented pieces on fixed synthetic inputs: one loading matrix gives both the

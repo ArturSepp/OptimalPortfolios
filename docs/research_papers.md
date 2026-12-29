@@ -90,8 +90,8 @@ and runs the four methods offline on the tracked price panel.
 
 ### Capital market assumptions from multi-asset tradable factors
 
-Sepp, A., Hansen, E. and Kastenholz, M. (2026). *Capital Market Assumptions and Strategic Asset
-Allocation Using Multi-Asset Tradable Factors*. [*The Journal of Portfolio Management*](https://www.pm-research.com/content/iijpormgmt/early/2026/12/24/jpm2026108).
+Sepp, A., Hansen, E. H. and Kastenholz, M. (2027). *Capital Market Assumptions and Strategic Asset
+Allocation Using Multi-Asset Tradable Factors*. [*The Journal of Portfolio Management*](https://doi.org/10.3905/jpm.2026.108), forthcoming.
 [SSRN supplement 6785958](https://ssrn.com/abstract=6785958).
 
 The paper derives capital market assumptions from multi-asset tradable factors and uses them for
