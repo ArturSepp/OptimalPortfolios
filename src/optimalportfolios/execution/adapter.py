@@ -1,14 +1,25 @@
-"""Explicit final-state adapter, without lifecycle reconstruction or hidden repair."""
+"""Adapt a resolved target and a separately prepared base to an ExecutionProblem.
+
+from_resolved_problem checks instrument order, current weights and group rows before
+carrying the supplied bounds in fractions of NAV into the full domain. The adapter
+neither reconstructs lifecycle events nor chooses repairs.
+"""
+
+from typing import Mapping
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from optimalportfolios.execution import schema as s
-from .types import ExecutionProblem
+from .resolved import ResolvedExecutionProblem
+from .types import ExecutionProblem, ExecutionRules
 
 
 def from_resolved_problem(
-    problem, rules, *, prepared, full_lower, full_upper, provenance=None, preparation_seconds=0.0
-):
+    problem: ResolvedExecutionProblem, rules: ExecutionRules, *, prepared: Mapping[str, object],
+    full_lower: ArrayLike, full_upper: ArrayLike, provenance: Mapping[str, object] | None = None,
+    preparation_seconds: float = 0.0,
+) -> ExecutionProblem:
     """Adapt a resolved lifecycle state and its qualified common preparation.
 
     ``prepared`` must provide names, cash, current, base, lower, upper, mandatory,

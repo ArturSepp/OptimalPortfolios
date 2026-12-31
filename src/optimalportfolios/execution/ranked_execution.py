@@ -1,4 +1,9 @@
-"""Rank and size F = (w-m)'Sigma(w-m) - 2 s'(w-c) + 2 t'|w-c|."""
+"""Rank funded trades and jointly size the selected states under the ticket limits.
+
+wrapper_ranked_execution searches a prepared CORRIDOR problem and retains audited
+weights in fractions of NAV. The objective F = (w-m)'Sigma(w-m) - 2 s'(w-c) + 2 t'|w-c|
+uses annual variance units. Bounded support search does not certify global optimality.
+"""
 
 from __future__ import annotations
 
@@ -6,17 +11,20 @@ from itertools import combinations, islice, product
 from heapq import nsmallest
 from dataclasses import asdict, replace
 from time import perf_counter
+from typing import Iterator
 import cvxpy as cp
 import numpy as np
 
-from .domain import audit_execution, compile_states, objective, result, score_terms, state_side
+from .domain import (
+    TradeState, audit_execution, compile_states, objective, result, score_terms, state_side,
+)
 from .model import build_model, solve_qp
 from .types import ExecutionProblem, ExecutionResult, RankedConfig
 from ._sizing import _FixedStateSizer
 from ._deadline import _DeadlineReached, _SearchDeadline, checkpoint, retain_audited
 
 
-def cash_geometry(problem):
+def cash_geometry(problem: ExecutionProblem) -> np.ndarray:
     """Compute funded curvature without allocating synthetic dense covariance."""
     cash = problem.cash
     if problem.covariance is not None:
@@ -29,7 +37,9 @@ def cash_geometry(problem):
     return diagonal
 
 
-def state_gain(gradient, curvature, lower, upper):
+def state_gain(
+    gradient: float, curvature: float, lower: float, upper: float,
+) -> tuple[float, float]:
     """Minimise the one-dimensional funded quadratic over its actual interval."""
     if curvature > 0:
         step = float(np.clip(-gradient / curvature, lower, upper))
@@ -38,7 +48,9 @@ def state_gain(gradient, curvature, lower, upper):
     return -(2 * gradient * step + curvature * step * step), step
 
 
-def _state_adjustment(problem, point, i, state):
+def _state_adjustment(
+    problem: ExecutionProblem, point: np.ndarray, i: int, state: TradeState,
+) -> tuple[float, float]:
     """Return the scored slope and cost constant for a destination state."""
     slope, constant = 0.0, 0.0
     if problem.weight_score is not None:
@@ -51,7 +63,10 @@ def _state_adjustment(problem, point, i, state):
     return slope, constant
 
 
-def _pair_gain(g1, g2, h1, h2, cross, lo1, hi1, lo2, hi2):
+def _pair_gain(
+    g1: float, g2: float, h1: float, h2: float, cross: float,
+    lo1: float, hi1: float, lo2: float, hi2: float,
+) -> float:
     """Minimise a PSD funded quadratic on a box by its edges and stationary point.
 
     This is a search priority, not a feasible portfolio or a bound certificate:
@@ -76,7 +91,10 @@ def _pair_gain(g1, g2, h1, h2, cross, lo1, hi1, lo2, hi2):
                 + h2 * y * y for x, y in points)
 
 
-def _constrained_pair_gain(problem, point, i, k, gradient, curvature, cross, bounds):
+def _constrained_pair_gain(
+    problem: ExecutionProblem, point: np.ndarray, i: int, k: int, gradient: tuple[float, float],
+    curvature: tuple[float, float], cross: float, bounds: tuple[float, float, float, float],
+) -> float:
     """Score a funded two-coordinate slice inside the original cash/group envelope.
 
     This analytic priority is not QIS tracking-error reporting or a new portfolio
@@ -135,7 +153,10 @@ def _constrained_pair_gain(problem, point, i, k, gradient, curvature, cross, bou
                 + h2 * y * y for x, y in points)
 
 
-def _coordinated_supports(problem, states, support, point, limit, visited, expanded=True):
+def _coordinated_supports(
+    problem: ExecutionProblem, states: tuple[tuple[TradeState, ...], ...], support: dict[int, int],
+    point: np.ndarray, limit: int, visited: set[tuple[tuple[int, int], ...]], expanded: bool = True,
+) -> Iterator[tuple[float, tuple[tuple[str, int], ...], tuple[tuple[int, int], ...]]]:
     """Yield deterministic priorities for edits and capacity-neutral pair replacements.
 
     Include single/pair edits and two admissions coupled to one or two removals.
@@ -154,7 +175,9 @@ def _coordinated_supports(problem, states, support, point, limit, visited, expan
                if (state.ticket or i in support) and j != support.get(i)]
     changes.sort(key=lambda x: (problem.names[x[0]], x[1]))
 
-    def proposal(edits):
+    def proposal(
+        edits: tuple[tuple[int, int], ...],
+    ) -> tuple[tuple[tuple[str, int], ...], tuple[tuple[int, int], ...]] | None:
         """Construct a capacity-valid, previously unvisited support and tie key."""
         candidate = dict(support)
         for i, j in edits:
@@ -250,7 +273,9 @@ def _coordinated_supports(problem, states, support, point, limit, visited, expan
                 yield (-gain, *candidate)
 
 
-def _support_possible(problem, states, support):
+def _support_possible(
+    problem: ExecutionProblem, states: tuple[tuple[TradeState, ...], ...], support: dict[int, int],
+) -> bool:
     """Reject only supports whose interval envelope cannot satisfy funding or groups.
 
     Selected coordinates and cash remain free over their original intervals;
@@ -286,7 +311,7 @@ def _support_possible(problem, states, support):
                 and np.all(maximum >= problem.group_lower - tolerance))
 
 
-def _funded_cross(problem, i, k):
+def _funded_cross(problem: ExecutionProblem, i: int, k: int) -> float:
     """Return the exact cross curvature of two distinct cash-funded coordinates."""
     cash = problem.cash
     if problem.covariance is not None:
@@ -297,7 +322,9 @@ def _funded_cross(problem, i, k):
             @ (loadings[k] - loadings[cash]) + problem.residual_variance[cash])
 
 
-def ranked_selection(problem, states, limit):
+def ranked_selection(
+    problem: ExecutionProblem, states: tuple[tuple[TradeState, ...], ...], limit: int,
+) -> tuple[dict[int, int], np.ndarray, list[dict[str, object]], float]:
     """Greedily rank unique instruments with exact incremental covariance updates."""
     started = perf_counter()
     work = problem.base.copy()
@@ -341,7 +368,10 @@ def ranked_selection(problem, states, limit):
     return selected, work, trace, perf_counter() - started
 
 
-def _guided_support(problem, states, limit, solver, decision=None):
+def _guided_support(
+    problem: ExecutionProblem, states: tuple[tuple[TradeState, ...], ...], limit: int, solver: str,
+    decision: tuple[int, int, bool] | None = None,
+) -> tuple[dict[int, int] | None, str]:
     """Round an existing perspective relaxation to a support, never to output weights.
 
     Fractional state occupancy supplies a group-aware alternative to marginal
@@ -452,7 +482,7 @@ def _search_ranked(
     sizer = _FixedStateSizer(problem, states, build_model, config.qp_solver)
     diagnostics["sizing_compilation"] = sizer.diagnostics
 
-    def size(support, phase):
+    def size(support: dict[int, int], phase: str) -> bool:
         """Enumerate a bounded mandatory state set and retain independently audited improvements."""
         nonlocal best, best_value, best_support
         if len(support) > limit:
@@ -565,7 +595,7 @@ def _search_ranked(
         for support in trials[: config.rescue_trials]:
             checkpoint('_search_ranked')
             size(support, "rescue")
-    def single_passes():
+    def single_passes() -> None:
         """Try the existing drop and exchange passes from the current accepted support."""
         initial = sorted(best_support, key=lambda i: problem.names[i])
         if config.drop:
@@ -608,7 +638,10 @@ def _search_ranked(
                 _, _, i, j = min(candidates)
                 size(support | {i: j}, "state" if i == old else "exchange")
     single_passes()
-    def improve(expanded, remaining_trials, records, screen=False):
+    def improve(
+        expanded: bool, remaining_trials: int, records: list[dict[str, object]],
+        screen: bool = False,
+    ) -> None:
         """Run bounded support passes, preserving the earlier incumbent and its search path."""
         for pass_index in range(config.improvement_passes):
             checkpoint('improve')
@@ -635,7 +668,9 @@ def _search_ranked(
                                      "exchange_sweep")
                 tick = perf_counter()
 
-            def priorities():
+            def priorities() -> Iterator[
+                tuple[float, tuple[tuple[str, int], ...], tuple[tuple[int, int], ...]]
+            ]:
                 """Count the whole neighbourhood while keeping only a bounded shortlist."""
                 for candidate in _coordinated_supports(
                     problem, states, best_support,
@@ -701,7 +736,10 @@ def _search_ranked(
             best, best_value, best_support = retained
         anchor = dict(best_support)
 
-        def restart(seed, label, native=None, records=None):
+        def restart(
+            seed: dict[int, int], label: str, native: str | None = None,
+            records: list[dict[str, object]] | None = None,
+        ) -> None:
             """Explore a separate seed, including one-swap rescue of an infeasible rounding.
 
             Cache only outcomes of the unchanged original-domain sizing QP. A

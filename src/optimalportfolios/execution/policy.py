@@ -1,17 +1,27 @@
-"""Matched CORRIDOR MIQP primary with audited Ranked fallback on one prepared domain."""
+"""Run Exact first and fall back to Ranked on the same prepared CORRIDOR problem.
+
+solve_execution_portfolio resolves the trade table and prepares a common base.
+wrapper_execution_policy accepts a prepared problem directly. The audit checks
+weights in fractions of NAV under the original limits. Neither engine can change
+the product constraints to obtain a delivery.
+"""
 
 from dataclasses import dataclass
 from time import perf_counter
 
 import cvxpy as cp
 import numpy as np
+import pandas as pd
 
+from optimalportfolios.optimization import Constraints
 from .domain import audit_execution, result
+from .instrument_bounds import ExecutionOptimizationResult
 from .exact_execution import wrapper_exact_execution
 from .position_cap import _cap_production_problem
 from .preparation import prepare_common_execution
 from .production import RankedExecutionPolicyConfig, _production_result, resolve_production_problem
 from .ranked_execution import wrapper_ranked_execution
+from .types import ExecutionProblem, ExecutionResult
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -28,11 +38,11 @@ class MatchedExecutionPolicyConfig(RankedExecutionPolicyConfig):
     primary_gap_rel: float = 1e-4
 
     @property
-    def execution_method(self):
+    def execution_method(self) -> str:
         """Name the Exact-primary policy distinctly from standalone Exact and Ranked."""
         return 'exact_primary_ranked_fallback'
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Validate finite native budgets without changing feasibility tolerances."""
         super().__post_init__()
         if (not np.isfinite(self.primary_time_limit_s) or self.primary_time_limit_s <= 0
@@ -43,7 +53,9 @@ class MatchedExecutionPolicyConfig(RankedExecutionPolicyConfig):
             raise ValueError('Invalid Exact Execution budget or solver controls')
 
 
-def wrapper_execution_policy(problem, config):
+def wrapper_execution_policy(
+    problem: ExecutionProblem, config: MatchedExecutionPolicyConfig,
+) -> ExecutionResult:
     """Solve one immutable prepared problem, auditing every possible delivery.
 
     Native failure, unavailability, callback errors, absent native witnesses,
@@ -103,8 +115,10 @@ def wrapper_execution_policy(problem, config):
     return result(problem, solved.weights, 'audited_incumbent', diagnostics)
 
 
-def solve_execution_portfolio(trade_table, base_constraints, covariance, config, *,
-                                      context=''):
+def solve_execution_portfolio(
+    trade_table: pd.DataFrame, base_constraints: Constraints, covariance: pd.DataFrame,
+    config: MatchedExecutionPolicyConfig, *, context: str = '',
+) -> ExecutionOptimizationResult:
     """Resolve and prepare once, then apply matched primary and audited Ranked fallback.
 
     A configured position cap is applied to the prepared problem, and an

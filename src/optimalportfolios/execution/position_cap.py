@@ -1,9 +1,9 @@
-"""Apply an optional cap on noncash holdings to a prepared execution problem.
+"""Limit the number of noncash holdings after common preparation.
 
-Common preparation never sees the cap. The production functions prepare the
-uncapped problem, apply the cap here and check, before any solve, that enough
-exits exist to reach it: mandatory exits on their reserved tickets and optional
-exits within the optional tickets. Excess holdings are never compulsory repairs.
+apply_position_cap uses zero states in the NAV weight intervals to identify
+possible exits. Mandatory exits use reserved tickets and optional exits use
+the remaining allowance. The cap does not turn excess holdings into compulsory
+repairs or change the prepared base.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from dataclasses import replace
 import numpy as np
 
 from .domain import compile_states, held_state
+from .lifecycle import ExecutionPolicyConfig
 from .types import ExecutionProblem, checked_position_cap
 
 ENCODING = 'zero_lower_bound_with_corridor_floor'
@@ -94,7 +95,9 @@ def apply_position_cap(problem: ExecutionProblem, cap: int) -> ExecutionProblem:
     return replace(capped, provenance=dict(problem.provenance, position_cap=record))
 
 
-def _cap_production_problem(problem, config, diagnostics):
+def _cap_production_problem(
+    problem: ExecutionProblem, config: ExecutionPolicyConfig, diagnostics: dict[str, object],
+) -> ExecutionProblem:
     """Apply a configured cap and fail closed, before any solve, if it is unreachable.
 
     With n holdings, cap P, B optional tickets and held names with a zero state,

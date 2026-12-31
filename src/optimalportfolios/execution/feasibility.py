@@ -1,9 +1,8 @@
-"""Core interval diagnostics for model-execution group-bound feasibility.
+"""Measure gaps between executable instrument intervals and hard group bounds.
 
-The helpers in this module diagnose executable linear ranges only. They never
-widen product bounds or modify a portfolio. Target construction and rescue use
-the same arithmetic so a reported bridge has one stable meaning throughout the
-execution pipeline.
+compute_group_bound_bridges uses the sign of each loading to obtain the lowest
+and highest group exposures attainable from the box of NAV weights. The gaps
+diagnose individual rows. They neither widen bounds nor prove joint feasibility.
 """
 
 import numpy as np

@@ -1,8 +1,8 @@
-"""Typed, copied inputs for one resolved execution decision.
+"""Validate and copy the inputs for one execution decision.
 
-Callers own lifecycle, cadence and instruction resolution. These contracts keep
-the raw model, post-mandatory base and current portfolio distinct, and retain the
-column vocabulary needed to compare engines without changing policy semantics.
+ResolvedExecutionProblem aligns the raw model, current holdings and post-mandatory
+base in fractions of NAV with the supplied covariance and ranking inputs. The caller
+resolves the calendar and instructions and supplies covariance in annual units.
 """
 from copy import deepcopy
 from dataclasses import dataclass, field

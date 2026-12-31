@@ -1,4 +1,9 @@
-"""Execution-constrained rebalancing with matched Exact and Ranked engines."""
+"""Build and audit cash-funded trades from portfolio weights expressed as fractions of NAV.
+
+Use build_execution_target for one decision date and solve_execution_portfolio for
+Exact execution with Ranked fallback. The caller supplies the model and annual covariance
+and owns the backtest across dates.
+"""
 from optimalportfolios.execution.types import (
     ExecutionProblem, ExecutionRules, RankedConfig, ExecutionResult,
 )

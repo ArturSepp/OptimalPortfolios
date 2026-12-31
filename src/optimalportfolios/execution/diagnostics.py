@@ -1,8 +1,9 @@
-"""Legacy cash-funded alpha/TRE ranking over an already resolved target.
+"""Rank cash-funded trades against a resolved target for the legacy selection policy.
 
-The per-candidate finite trade calculation is algorithmic scoring, not reported
-portfolio analytics. qis.RiskModel reports portfolio risk but does not expose
-this selection kernel; retain the reference arithmetic until parity is measured.
+score_execution_trades pairs each change in NAV weight with the opposite cash
+trade and measures the change in tracking error against the raw model. The score
+is a selection diagnostic. Portfolio risk reporting belongs to qis.RiskModel and
+the execution engines make their own state selections.
 """
 from typing import Optional
 

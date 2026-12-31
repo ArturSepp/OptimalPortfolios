@@ -1,4 +1,9 @@
-"""Conservative supporting-plane certificates for matched continuous relaxations."""
+"""Bound the CORRIDOR objective with plain and perspective continuous relaxations.
+
+compute_perspective_lower_bound reports the primal values and conservative lower
+bounds in the annual variance units of the scored objective. A fractional solution
+does not establish an executable portfolio.
+"""
 
 from __future__ import annotations
 
@@ -8,12 +13,12 @@ import numpy as np
 from scipy.optimize import linprog
 
 from .domain import domain_bounds
-from .model import SCALE, build_model
+from .model import SCALE, ConicModel, build_model
 from .types import ExecutionProblem
 from ._deadline import _DeadlineReached, checkpoint
 
 
-def _objective_floor(problem):
+def _objective_floor(problem: ExecutionProblem) -> float:
     """Bound the signed linear score on the box, using nonnegative risk and costs."""
     if problem.weight_score is None:
         return 0.0
@@ -23,7 +28,7 @@ def _objective_floor(problem):
                             -2 * score * (hi - problem.current)).sum())
 
 
-def supporting_certificate(problem, model):
+def supporting_certificate(problem: ExecutionProblem, model: ConicModel) -> tuple[float, str]:
     """Minimise a valid supporting plane using an LP dual and box residual correction.
 
     The conic primal objective is never returned as a lower bound. A tangent can

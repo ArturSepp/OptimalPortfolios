@@ -1,6 +1,11 @@
-"""Same-date target retry under unchanged product constraints."""
+"""Retry target construction on the same date under unchanged product constraints.
+
+solve_with_group_retry disables the group mechanism on the second attempt and
+reports the residual bridge as a fraction of NAV and in basis points. The caller
+provides both target construction and the portfolio solve.
+"""
 from dataclasses import replace
-from typing import Optional
+from typing import Callable, Optional
 import pandas as pd
 from optimalportfolios.execution.instrument_bounds import ExecutionOptimizationResult
 from optimalportfolios.execution.lifecycle import CUTOFF_RESIDUAL_BRIDGE
@@ -33,7 +38,10 @@ class ExecutionGroupFallbackFailure(RuntimeError):
         self.bridges = pd.DataFrame() if bridges is None else bridges.copy()
 
 
-def solve_with_group_retry(build_table, solve_table) -> ExecutionOptimizationResult:
+def solve_with_group_retry(
+    build_table: Callable[[bool], pd.DataFrame],
+    solve_table: Callable[[pd.DataFrame], ExecutionOptimizationResult],
+) -> ExecutionOptimizationResult:
     """Retry target preparation once, preserving the original hard constraints."""
     def attempt(
             group_mechanism_enabled: bool,

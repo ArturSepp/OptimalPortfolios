@@ -1,14 +1,22 @@
-"""Matched conic integer formulations with verified native MOSEK start receipt."""
+"""Solve a prepared CORRIDOR or FULL problem with the Exact mixed-integer formulation.
+
+wrapper_exact_execution maps solver displacements in basis points back to NAV
+weights and audits candidates against the supplied domain. The time limit is in
+seconds. A retained incumbent alone does not certify optimality, and the production
+policy decides whether to fall back to Ranked.
+"""
 
 from __future__ import annotations
 
 from copy import copy
 from time import perf_counter
+from typing import Annotated, Callable, Sequence
 import cvxpy as cp
 import numpy as np
+from cvxpy.reductions.solvers.solving_chain import SolvingChain
 
 from .domain import audit_execution, compile_states, objective, result, variance
-from .model import SCALE, _GROUP_MARGIN_BP, build_model, group_envelope
+from .model import SCALE, _GROUP_MARGIN_BP, ConicModel, build_model, group_envelope
 from .types import ExecutionProblem, ExecutionResult, RankedConfig
 
 _NATIVE_FEASIBILITY_TOLERANCE = 1e-9
@@ -26,7 +34,10 @@ QUALIFIED_CVXPY = ("1.9.2", "1.9.4")
 QUALIFIED_MOSEK_API = (11, 2)
 
 
-def invert_native(model, chain, inverse, native_x, native_objective):
+def invert_native(
+    model: ConicModel, chain: SolvingChain, inverse: list[object],
+    native_x: Sequence[float] | np.ndarray, native_objective: float,
+) -> tuple[np.ndarray, float]:
     """Invert the primal canonical map and objective offset using the solver chain."""
     from cvxpy.reductions.solution import Solution
     from cvxpy.reductions.cone2cone.affine2direct import FREE
@@ -40,7 +51,10 @@ def invert_native(model, chain, inverse, native_x, native_objective):
     return model.reference + model.direction @ displacement / SCALE, solved.opt_val / SCALE
 
 
-def lift_start(task, data, model, weights, deadline):
+def lift_start(
+    task: Annotated[object, "mosek.Task"], data: dict[str, object], model: ConicModel,
+    weights: np.ndarray, deadline: float,
+) -> dict[str, object]:
     """Solve a continuous fixed-portfolio lift before supplying every native variable."""
     import mosek
 
@@ -71,7 +85,10 @@ def lift_start(task, data, model, weights, deadline):
     return record
 
 
-def native_mosek(problem, model, initial, deadline, threads, gap_rel, retain):
+def native_mosek(
+    problem: ExecutionProblem, model: ConicModel, initial: np.ndarray | None, deadline: float,
+    threads: int, gap_rel: float, retain: Callable[[np.ndarray, str], None],
+) -> dict[str, object]:
     """Use the explicitly qualified CVXPY canonical interface without upgrading it."""
     import mosek
     from cvxpy.reductions.solvers.conic_solvers.mosek_conif import MOSEK
@@ -136,7 +153,9 @@ def native_mosek(problem, model, initial, deadline, threads, gap_rel, retain):
             record["initial_start"] = lift_start(task, data, model, initial, deadline)
         callback_errors = []
 
-        def callback(code, doubles, integers, longs):
+        def callback(
+            code: int, doubles: Sequence[float], integers: Sequence[int], longs: Sequence[int],
+        ) -> int:
             """Read primal vectors only at the documented integer-incumbent event."""
             try:
                 if code == mosek.callbackcode.new_int_mio:
@@ -187,7 +206,9 @@ def native_mosek(problem, model, initial, deadline, threads, gap_rel, retain):
     return record
 
 
-def _refine_group_candidate(problem, weights, formulation, deadline):
+def _refine_group_candidate(
+    problem: ExecutionProblem, weights: np.ndarray, formulation: str, deadline: float,
+) -> tuple[np.ndarray | None, dict[str, object]]:
     """Re-solve one rejected candidate's nearest states under a separate repair deadline.
 
     The native vector remains rejected. This fresh fixed-state QP uses the same
@@ -279,7 +300,7 @@ def wrapper_exact_execution(
         boundary_refinement=dict(requested=False, attempted=False, status="not_needed"),
     )
 
-    def retain(weights, source):
+    def retain(weights: np.ndarray, source: str) -> None:
         """Retain only audited incumbents, including externally supplied witnesses."""
         nonlocal best, best_value, best_source, rejected_group
         audit = audit_execution(problem, weights, formulation)

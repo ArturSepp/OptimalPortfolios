@@ -1,8 +1,9 @@
-"""Resolve workbook policy into the shared declared execution domain.
+"""Translate a resolved lifecycle table into the shared execution domain.
 
-Lifecycle resolution remains in the shared target builder. This bridge reuses
-its instrument-bound compiler, preserves the original group rows, performs the
-common risk-neutral preparation and returns the standard production audit table.
+resolve_production_problem preserves the original group rows and aligns annual
+covariance with the table of NAV weights. solve_ranked_execution_portfolio prepares
+the base and returns an audited result with its trade table. Workbook parsing and
+calendar decisions precede this step.
 """
 from dataclasses import dataclass, field, replace
 
@@ -12,7 +13,9 @@ import pandas as pd
 from optimalportfolios.execution import schema as s
 from optimalportfolios.execution import instrument_bounds as shared
 from optimalportfolios.execution.lifecycle import ExecutionLifecycleConfig
-from optimalportfolios.optimization import ConstraintEnforcementType, OptimizationOutcome
+from optimalportfolios.optimization import (
+    Constraints, ConstraintEnforcementType, OptimizationOutcome,
+)
 from optimalportfolios.optimization.constraints.analytics import (
     ConstraintResidual, evaluate_constraint_residuals,
 )
@@ -39,11 +42,11 @@ class RankedExecutionPolicyConfig(ExecutionLifecycleConfig):
     expand_for_feasibility: bool = True
 
     @property
-    def execution_method(self):
+    def execution_method(self) -> str:
         """Distinguish the Ranked policy from the legacy ranked selection."""
         return 'ranked_execution'
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Reject ambiguous mixtures of V1 score controls and Ranked state search."""
         super().__post_init__()
         if (self.minimum_trade_score is not None or self.sequential_greedy_selection
@@ -57,7 +60,7 @@ class RankedExecutionPolicyConfig(ExecutionLifecycleConfig):
             raise ValueError('Preparation budget must be finite and positive')
 
 
-def _execution_constraints(base):
+def _execution_constraints(base: Constraints) -> Constraints:
     """Apply the existing ranked execution scope and reject unsupported hard rules."""
     # V1 explicitly excludes these inherited model optimisation controls from
     # execution. Preserve that existing scope, with original group bounds intact.
@@ -83,7 +86,10 @@ def _execution_constraints(base):
     return scoped
 
 
-def resolve_production_problem(trade_table, base_constraints, covariance, config):
+def resolve_production_problem(
+    trade_table: pd.DataFrame, base_constraints: Constraints, covariance: pd.DataFrame,
+    config: RankedExecutionPolicyConfig,
+) -> tuple[ExecutionProblem, Constraints]:
     """Compile calendar-resolved lifecycle bounds without applying V1 score selection.
 
     Return the raw Ranked problem and the scoped original execution constraints.
@@ -159,7 +165,10 @@ def resolve_production_problem(trade_table, base_constraints, covariance, config
     return problem, constraints
 
 
-def _production_result(problem, weights, table, constraints, engine, diagnostics, context):
+def _production_result(
+    problem: ExecutionProblem, weights: np.ndarray, table: pd.DataFrame, constraints: Constraints,
+    engine: str, diagnostics: dict[str, object], context: str,
+) -> shared.ExecutionOptimizationResult:
     """Return production fields with both convex residuals and the strict Ranked gate."""
     index = table.index
     weights = pd.Series(weights, index=index, name='execution')
@@ -228,8 +237,10 @@ def _production_result(problem, weights, table, constraints, engine, diagnostics
     return shared.ExecutionOptimizationResult(weights=weights, outcome=outcome, trade_table=result)
 
 
-def solve_ranked_execution_portfolio(trade_table, base_constraints, covariance, config, *,
-                                 context=''):
+def solve_ranked_execution_portfolio(
+    trade_table: pd.DataFrame, base_constraints: Constraints, covariance: pd.DataFrame,
+    config: RankedExecutionPolicyConfig, *, context: str = '',
+) -> shared.ExecutionOptimizationResult:
     """Prepare and solve Ranked Execution, preserving explicit failure on abstention.
 
     The retired V1 fallback is not part of this interface. Failure retains

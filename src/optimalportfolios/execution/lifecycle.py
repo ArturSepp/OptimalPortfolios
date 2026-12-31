@@ -1,26 +1,10 @@
-"""
-Execution-policy specification, target preparation and trade prioritisation.
+"""Prepare a trade table for one decision date from model and implemented weights.
 
-This module is deliberately independent of the model backtest. It consumes
-one stored model cross-section plus the previously implemented portfolio and
-produces a deterministic ranked trade table. The later execution optimiser
-will consume only the selected rows and enforce the product constraints.
-
-Policy mechanics implemented here are:
-
-* fix zero-model holdings, model entries/exits and dated instructions first;
-* expose held sub-cutoff positions through sell-down corridors when their
-  capacity is needed by a hard group minimum;
-* fund those mandatory non-cash trades through one settlement-cash asset;
-* honour each instrument's workbook rebalancing frequency;
-* drift the prior implementation weights using realised prices;
-* rank only the remaining current-to-model trades using cash-aware marginal
-  alpha and marginal tracking error from the full covariance matrix;
-* optionally re-score the remaining candidates after each selected trade;
-* select a configurable number of trades under either a total-ticket cap or
-  an optional discretionary allowance that adds active mandatory tickets.
-
-No optimisation, workbook I/O or reporting lives here.
+build_execution_target applies calendar eligibility, instructions and cutoffs
+to weights in fractions of NAV. It funds mandatory trades through settlement cash
+and keeps the raw model for tracking risk. The table records the post-mandatory
+base, discretionary corridors and legacy ranking decisions. Consumers supply
+the workbook inputs and the execution engines size the trades.
 """
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple

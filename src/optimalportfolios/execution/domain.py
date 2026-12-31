@@ -1,4 +1,9 @@
-"""Compile actual endpoint states and independently audit original-space delivery."""
+"""Compile trade states and audit delivered weights against the original execution rules.
+
+compile_states builds closed intervals in fractions of NAV for CORRIDOR or FULL.
+audit_execution checks actual movements from current holdings, ticket counts and
+group exposures in original units. The engines select and size the trades.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +22,7 @@ class TradeState:
     ticket: bool
 
 
-def held_state(state, zero_tolerance):
+def held_state(state: TradeState, zero_tolerance: float) -> bool:
     """Label a state held when its upper endpoint exceeds the zero convention.
 
     The label is exact for the point zero. An interval containing zero and
@@ -28,7 +33,9 @@ def held_state(state, zero_tolerance):
     return state.upper > zero_tolerance
 
 
-def domain_bounds(problem, formulation="CORRIDOR"):
+def domain_bounds(
+    problem: ExecutionProblem, formulation: str = "CORRIDOR",
+) -> tuple[np.ndarray, np.ndarray]:
     """Select an explicitly supplied domain, without deriving or widening corridors."""
     if formulation == "CORRIDOR":
         return problem.lower, problem.upper
@@ -37,7 +44,7 @@ def domain_bounds(problem, formulation="CORRIDOR"):
     raise ValueError("Formulation must be FULL or CORRIDOR")
 
 
-def floor_intervals(lower, upper, floor):
+def floor_intervals(lower: float, upper: float, floor: float) -> list[tuple[float, float]]:
     """Intersect a closed long-only interval with zero or a valid held position."""
     if lower > upper:
         return []
@@ -89,13 +96,13 @@ def compile_states(
     return tuple(states)
 
 
-def _zero_states(branches, zero_tolerance):
+def _zero_states(branches: list[TradeState], zero_tolerance: float) -> list[TradeState]:
     """Add the point zero of each interval that contains zero and positive weights."""
     return branches + [TradeState(max(state.lower, 0.), max(state.lower, 0.), state.ticket)
                        for state in branches if state.lower <= zero_tolerance < state.upper]
 
 
-def _cost_states(branches, current):
+def _cost_states(branches: list[TradeState], current: float) -> list[TradeState]:
     """Split crossing intervals without changing endpoints or instrument ticket labels."""
     split = []
     for state in branches:
@@ -176,13 +183,13 @@ def audit_execution(
 
 # QIS RiskModel supplies reporting analytics, but cannot define the solver's
 # conditional quadratic objective or the independent original-space return gate.
-def variance(problem, weights):
+def variance(problem: ExecutionProblem, weights: np.ndarray) -> float:
     """Evaluate pure tracking variance in unchanged annual covariance units."""
     active = np.asarray(weights) - problem.target
     return float(active @ problem.matvec(active))
 
 
-def score_terms(problem, weights):
+def score_terms(problem: ExecutionProblem, weights: np.ndarray) -> tuple[float, float]:
     """Return the signed weight contribution and proportional cost at original holdings."""
     movement = np.asarray(weights) - problem.current
     score = 0.0 if problem.weight_score is None else float(problem.weight_score @ movement)
@@ -190,7 +197,7 @@ def score_terms(problem, weights):
     return score, cost
 
 
-def objective(problem, weights):
+def objective(problem: ExecutionProblem, weights: np.ndarray) -> float:
     """Evaluate F = tracking variance - 2 score + 2 proportional cost."""
     value = variance(problem, weights)
     if problem.weight_score is None and problem.trade_cost is None:
@@ -199,7 +206,7 @@ def objective(problem, weights):
     return value - 2 * score + 2 * cost
 
 
-def state_side(state, current):
+def state_side(state: TradeState, current: float) -> float:
     """Return the side of a sign-consistent interval relative to original holdings."""
     if state.lower == state.upper == current:
         return 0.0
@@ -210,7 +217,10 @@ def state_side(state, current):
     raise ValueError("A cost-bearing state crosses original holdings")
 
 
-def result(problem, weights, status, diagnostics, formulation="CORRIDOR"):
+def result(
+    problem: ExecutionProblem, weights: np.ndarray | None, status: str,
+    diagnostics: dict[str, object], formulation: str = "CORRIDOR",
+) -> ExecutionResult:
     """Construct delivery only through the common independent audit."""
     audit = audit_execution(problem, weights, formulation) if weights is not None else None
     if audit is not None and not audit["passed"]:

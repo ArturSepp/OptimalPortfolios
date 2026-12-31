@@ -1,7 +1,8 @@
-"""Stable column names for resolved execution inputs and decision audits.
+"""Define the column labels shared by lifecycle targets and execution audits.
 
-These labels carry numerical semantics only; product instructions are resolved by
-the caller. Retaining the existing labels permits independent engine comparison.
+CURRENT_WEIGHT and RAW_MODEL_WEIGHT identify fractions of NAV. WEIGHT_ZERO_TOLERANCE
+applies to actual movement. The schema assigns no product instructions or model
+support rules.
 """
 
 WEIGHT_ZERO_TOLERANCE = 1e-8

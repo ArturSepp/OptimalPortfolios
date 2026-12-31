@@ -1,4 +1,9 @@
-"""Shared execution result fields and original lifecycle instrument bounds."""
+"""Translate a lifecycle trade table into instrument bounds in fractions of NAV.
+
+_build_selected_execution_bound_series combines policy limits with the selected
+corridors and mandatory instructions. ExecutionOptimizationResult pairs the
+delivered weights with the outcome and trade table. The engines own trade sizing.
+"""
 from dataclasses import dataclass
 from typing import Optional
 import numpy as np

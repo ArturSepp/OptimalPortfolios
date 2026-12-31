@@ -1,10 +1,14 @@
-"""Kernel Execution on the supplied, audited execution domain.
+"""Search restricted CORRIDOR problems with Kernel Execution.
+
+wrapper_kernel_execution ranks optional instruments by fractional ticket occupancy
+and audits each candidate in NAV weights against both domains. The time budget in
+seconds includes guidance. A restricted bound cannot certify the full problem.
 
 Adapted from the Kernel Search framework of Guastaroba and Speranza (2012),
 doi:10.1016/j.ejor.2011.09.004, and their general scheme (2014),
 doi:10.1016/j.ejor.2014.04.007, Section 2, Algorithm 1. This convex-quadratic
 adaptation orders fractional ticket occupancy instead of LP reduced costs and
-makes one pass of equal-size buckets. It is not their index-tracking MILP.
+makes one pass of equal-size buckets.
 """
 
 from __future__ import annotations
@@ -35,7 +39,7 @@ class KernelConfig:
     minimum_kernel: int = 24
     kernel_per_ticket: int = 2
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Reject invalid allowances and nonpositive integer kernel settings."""
         if not np.isfinite(self.time_limit_s) or self.time_limit_s <= 0:
             raise ValueError("Positive finite Kernel Execution allowance required")
@@ -45,7 +49,7 @@ class KernelConfig:
                 raise ValueError("Kernel sizes must be positive integers")
 
 
-def _restricted_problem(problem, allowed):
+def _restricted_problem(problem: ExecutionProblem, allowed: set[int]) -> ExecutionProblem:
     """Pin excluded optional names without changing risk, target or hard rows."""
     lower, upper = problem.lower.copy(), problem.upper.copy()
     for i in range(len(lower)):
@@ -54,7 +58,10 @@ def _restricted_problem(problem, allowed):
     return replace(problem, lower=lower, upper=upper)
 
 
-def _search_partition(candidates, occupancies, budget, names, config):
+def _search_partition(
+    candidates: list[int], occupancies: dict[int, float], budget: int, names: tuple[str, ...],
+    config: KernelConfig,
+) -> tuple[set[int], list[list[int]]]:
     """Order fractional occupancy with stable name ties and disjoint buckets."""
     order = sorted(candidates, key=lambda i: (-occupancies.get(i, 0.0), names[i]))
     size = min(len(order), max(config.minimum_kernel, config.kernel_per_ticket * budget))
@@ -139,7 +146,7 @@ def wrapper_kernel_execution(
                       construction_seconds=perf_counter() - model_start)
         stage_best, stage_value = None, np.inf
 
-        def retain(weights, source):
+        def retain(weights: np.ndarray, source: str) -> None:
             """Check both domains and bucket participation before comparing F."""
             nonlocal best, value, stage_best, stage_value
             audit = audit_execution(problem, weights)

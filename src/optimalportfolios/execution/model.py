@@ -1,4 +1,9 @@
-"""State hulls for F = (w-m)'Sigma(w-m) - 2 s'(w-c) + 2 t'|w-c|."""
+"""Build the state hull for F = (w-m)'Sigma(w-m) - 2 s'(w-c) + 2 t'|w-c|.
+
+build_model uses basis points for funded displacements and fractions of NAV for
+portfolio weights. With investment fixed, settlement cash funds the other positions.
+solve_qp returns raw sizing weights. The caller audits them in the original domain.
+"""
 
 from __future__ import annotations
 
@@ -6,8 +11,9 @@ from dataclasses import dataclass, field
 import cvxpy as cp
 import numpy as np
 
+import optimalportfolios.execution as _execution
 from .domain import compile_states, domain_bounds, held_state, state_side
-from .types import check_psd
+from .types import ExecutionProblem, check_psd
 from ._deadline import checkpoint
 
 SCALE = 1e4
@@ -16,7 +22,9 @@ SCALE = 1e4
 _GROUP_MARGIN_BP = 1e-6
 
 
-def group_envelope(problem, reference):
+def group_envelope(
+    problem: ExecutionProblem, reference: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
     """Inset audit endpoints without excluding a tolerance-admitted reference row.
 
     The prepared book is an economic witness. A fixed-state graph can also have a
@@ -40,7 +48,7 @@ def group_envelope(problem, reference):
     return lo, hi
 
 
-def diagonal_split(matrix):
+def diagonal_split(matrix: np.ndarray) -> np.ndarray:
     """Return a conservative verified diagonal split, including the singular case."""
     diagonal = np.diag(matrix)
     active = diagonal > 0
@@ -76,7 +84,7 @@ class ConicModel:
     score_expression: cp.Expression | None = None
     qp_diagnostics: dict = field(default_factory=dict, init=False)
 
-    def initial_values(self, weights):
+    def initial_values(self, weights: np.ndarray) -> dict[int, np.ndarray]:
         """Map an audited original-space vector into the complete state assignment."""
         initial = {}
         if self.displacement_bp is not None:
@@ -96,7 +104,10 @@ class ConicModel:
         return initial
 
 
-def _interval_rows(values, directions, constant, lower, upper, reduce_fixed):
+def _interval_rows(
+    values: cp.Expression, directions: np.ndarray, constant: np.ndarray, lower: np.ndarray,
+    upper: np.ndarray, reduce_fixed: bool,
+) -> list[cp.Constraint]:
     """Omit only satisfied constant intervals from a fixed-state sizing graph.
 
     Zero coefficients are tested exactly, without a numerical threshold. Keep
@@ -116,9 +127,10 @@ def _interval_rows(values, directions, constant, lower, upper, reduce_fixed):
 
 
 def build_model(
-    problem, formulation="CORRIDOR", perspective=False, continuous=False, fixed_states=None,
-    *, group_row_units=1.0,
-):
+    problem: ExecutionProblem, formulation: str = "CORRIDOR", perspective: bool = False,
+    continuous: bool = False, fixed_states: dict[int, int] | None = None,
+    *, group_row_units: float = 1.0,
+) -> ConicModel:
     """Build a state hull or fixed-state QP using the declared group audit envelope.
 
     All coordinates fixed by original bounds are eliminated algebraically. Fixed
@@ -282,7 +294,9 @@ def build_model(
     )
 
 
-def solve_qp(model, solver="CLARABEL"):
+def solve_qp(
+    model: ConicModel | _execution._sizing._CachedSizingModel, solver: str = "CLARABEL",
+) -> np.ndarray | None:
     """Return raw sizing weights, with one equivalent CLARABEL numerical retry.
 
     Automatic equilibration can stall on a heavily fixed funded-coordinate QP.

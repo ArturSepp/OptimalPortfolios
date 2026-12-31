@@ -1,17 +1,25 @@
-"""Reuse CVXPY's fixed-QP layout without changing numerical sizing or search."""
+"""Reuse a verified CVXPY layout for Ranked sizing on a fixed set of trade states.
+
+_FixedStateSizer compares canonical coefficients with the full graph before reusing
+a layout. Displacements are in basis points and the returned weights are fractions
+of NAV. Support selection and the final portfolio audit belong to the caller.
+"""
 
 from collections import OrderedDict
+from typing import Callable
 
 import numpy as np
 import scipy.sparse as sp
+from cvxpy.reductions.solvers.solving_chain import SolvingChain
 
-from .model import SCALE, group_envelope
-from .domain import state_side
+from .model import SCALE, ConicModel, group_envelope
+from .domain import TradeState, state_side
+from .types import ExecutionProblem
 
 _LAYOUT_LIMIT = 64
 
 
-def _same_data(compiled, supplied):
+def _same_data(compiled: dict[str, object], supplied: dict[str, np.ndarray | sp.csc_array]) -> bool:
     """Require identical canonical coefficients and sparse structure before reuse."""
     for name, expected in supplied.items():
         actual = compiled.get(name)
@@ -35,7 +43,10 @@ class _CachedSizingModel:
     Each call creates a fresh native solver, including the existing numerical retry.
     """
 
-    def __init__(self, template, data, reference, direction):
+    def __init__(
+        self, template: tuple[ConicModel, dict[str, object], SolvingChain, list[object]],
+        data: dict[str, object], reference: np.ndarray, direction: np.ndarray,
+    ) -> None:
         """Bind fresh coefficients to a cached inverse map of the same dimensions."""
         self.template, self.data = template, data
         self.reference, self.direction = reference, direction
@@ -44,19 +55,19 @@ class _CachedSizingModel:
         self.qp_diagnostics = {}
 
     @property
-    def status(self):
+    def status(self) -> str | None:
         """Return CVXPY's native status after its ordinary inverse mapping."""
         return self.template[0].optimisation.status
 
     @property
-    def value(self):
+    def value(self) -> np.ndarray | None:
         """Recover funded weights in the original compiler's evaluation order."""
         displacement = self.template[0].displacement_bp.value
         if displacement is None:
             return None
         return (SCALE * self.reference + self.direction @ displacement) / SCALE
 
-    def solve(self, solver, warm_start=False, **solver_options):
+    def solve(self, solver: str, warm_start: bool = False, **solver_options: float | bool) -> None:
         """Use CVXPY's solver interface with unchanged options and no native reuse."""
         if solver != 'CLARABEL':
             raise ValueError('Cached sizing requires CLARABEL')
@@ -76,14 +87,17 @@ class _FixedStateSizer:
     The cache is bounded, local to one ranked call, and stores no search decisions.
     """
 
-    def __init__(self, problem, states, builder, solver):
+    def __init__(
+        self, problem: ExecutionProblem, states: tuple[tuple[TradeState, ...], ...],
+        builder: Callable[..., ConicModel], solver: str,
+    ) -> None:
         """Retain immutable inputs and the existing compiler/solver selection."""
         self.problem, self.states = problem, states
         self.builder, self.solver = builder, solver
         self.layouts = OrderedDict()
         self.diagnostics = dict(layouts=0, reuses=0, fallbacks=0)
 
-    def __call__(self, fixed_states):
+    def __call__(self, fixed_states: dict[int, int]) -> ConicModel | _CachedSizingModel:
         """Build one equivalent sizing model without changing its state assignment."""
         problem = self.problem
         if self.solver != 'CLARABEL' or problem.minimum_investment is not None:
@@ -106,7 +120,10 @@ class _FixedStateSizer:
         direction[problem.cash, :] = -1.0
         matrices, endpoints = [], []
 
-        def interval_rows(matrix, constant, lo, hi, canonical=None):
+        def interval_rows(
+            matrix: np.ndarray, constant: np.ndarray, lo: np.ndarray, hi: np.ndarray,
+            canonical: np.ndarray | None = None,
+        ) -> None:
             """Keep the same rows, with CVXPY's sparse constant-evaluation order."""
             keep = np.any(matrix != 0.0, axis=1) | (constant < lo) | (constant > hi)
             if keep.any():

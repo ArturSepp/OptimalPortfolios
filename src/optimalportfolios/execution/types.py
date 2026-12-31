@@ -1,4 +1,10 @@
-"""Immutable inputs for conditional, cash-funded execution optimisation."""
+"""Define the prepared execution problem, trading rules and delivery contract.
+
+ExecutionProblem keeps current, base and target weights in fractions of equity NAV
+and accepts annual covariance in dense or factor form. ExecutionRules separates
+ticket limits from the count of noncash holdings. The engines choose the trades
+and the domain audit checks the delivered weights.
+"""
 
 from __future__ import annotations
 
@@ -6,12 +12,15 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 from types import MappingProxyType
-from typing import Mapping
+from typing import Any, Mapping
 
 import numpy as np
+from numpy.typing import ArrayLike, DTypeLike
 
 
-def frozen_array(value, shape=None, dtype=float):
+def frozen_array(
+    value: ArrayLike, shape: tuple[int, ...] | None = None, dtype: DTypeLike = float,
+) -> np.ndarray:
     """Copy into a bytes-backed array whose write flag cannot be re-enabled."""
     raw = np.asarray(value)
     if not np.isfinite(raw).all():
@@ -24,7 +33,7 @@ def frozen_array(value, shape=None, dtype=float):
     return np.frombuffer(array.tobytes(), dtype=array.dtype).reshape(array.shape)
 
 
-def checked_cap(value):
+def checked_cap(value: int | np.integer | None) -> int | None:
     """Validate an integer capacity, with None denoting unlimited."""
     if value is not None and (
         isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value < 0
@@ -33,7 +42,7 @@ def checked_cap(value):
     return None if value is None else int(value)
 
 
-def checked_position_cap(value):
+def checked_position_cap(value: int | np.integer | None) -> int | None:
     """Validate a cap on noncash holdings, with None denoting no cap."""
     if value is not None and (
         isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value < 1
@@ -42,7 +51,7 @@ def checked_position_cap(value):
     return None if value is None else int(value)
 
 
-def immutable_metadata(value):
+def immutable_metadata(value: Any) -> Any:
     """Deep-freeze JSON-compatible provenance, rejecting nonfinite numbers."""
     if isinstance(value, Mapping):
         return MappingProxyType({str(k): immutable_metadata(v) for k, v in value.items()})
@@ -72,7 +81,7 @@ class ExecutionRules:
     audit_tolerance: float = 1e-7
     position_cap: int | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Validate scalar conventions without inferring any exemptions."""
         checked_cap(self.ticket_cap)
         checked_cap(self.discretionary_allowance)
@@ -134,7 +143,7 @@ class ExecutionProblem:
     trade_cost: np.ndarray | None = None
     minimum_investment: float | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Validate inputs without clipping weights, bounds or covariance."""
         names, n = tuple(self.names), len(self.names)
         if (
@@ -246,7 +255,9 @@ class ExecutionProblem:
             raise ValueError("Missing covariance")
         object.__setattr__(self, "provenance", immutable_metadata(dict(self.provenance)))
 
-    def funding_coordinates(self, lower, upper, reference):
+    def funding_coordinates(
+        self, lower: np.ndarray, upper: np.ndarray, reference: np.ndarray,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Parameterise all free holdings, eliminating settlement cash only at fixed investment."""
         independent = np.ones(len(lower), dtype=bool)
         if self.minimum_investment is None:
@@ -263,24 +274,24 @@ class ExecutionProblem:
         return indices, point, directions
 
     @property
-    def mandatory_count(self):
+    def mandatory_count(self) -> int:
         """Return the frozen reservation, independent of returned numerical tickets."""
         return int(np.sum(self.mandatory))
 
     @property
-    def exemption_hash(self):
+    def exemption_hash(self) -> str:
         """Identify the explicit per-instrument minimum-ticket exemption mask."""
         mask = np.broadcast_to(self.rules.exemption_mask, self.current.shape)
         return hashlib.sha256(mask.tobytes()).hexdigest()
 
-    def matvec(self, vector):
+    def matvec(self, vector: np.ndarray) -> np.ndarray:
         """Apply authoritative covariance without a synthetic dense expansion."""
         if self.covariance is not None:
             return self.covariance @ vector
         b = self.factor_loadings
         return b @ (self.factor_covariance @ (b.T @ vector)) + self.residual_variance * vector
 
-    def dense_covariance(self):
+    def dense_covariance(self) -> np.ndarray:
         """Materialise exact covariance only when a conic formulation requires it."""
         if self.covariance is not None:
             return self.covariance
@@ -288,7 +299,7 @@ class ExecutionProblem:
         return b @ self.factor_covariance @ b.T + np.diag(self.residual_variance)
 
 
-def check_psd(matrix):
+def check_psd(matrix: np.ndarray) -> None:
     """Reject asymmetric or materially indefinite input without changing its bytes."""
     if not np.allclose(matrix, matrix.T, atol=1e-12, rtol=0):
         raise ValueError("Covariance must be symmetric")
@@ -351,7 +362,7 @@ class RankedConfig:
     improvement_passes: int = 3
     time_limit_s: float | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Reject unbounded or invalid numerical search controls."""
         if self.time_limit_s is not None and (
             isinstance(self.time_limit_s, bool) or not np.isfinite(self.time_limit_s)
@@ -373,7 +384,7 @@ class ExecutionResult:
     status: str
     diagnostics: dict
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Detach accepted weights from mutable solver buffers."""
         if self.weights is not None:
             object.__setattr__(self, "weights", frozen_array(self.weights))

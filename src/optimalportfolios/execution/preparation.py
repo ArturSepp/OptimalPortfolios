@@ -1,11 +1,10 @@
-"""Risk-neutral common preparation before ranked or matched Exact execution.
+"""Prepare a common funded base before the engines optimise tracking risk.
 
-Preparation preserves the supplied original book and hard domain. It first
-repairs inside the corridor; a hard-domain attempt explicitly minimises corridor
-excursion before turnover and additional repair tickets. Tied repair supports
-are ordered by instrument identity before fixed-state sizing. Genuine new repairs
-are pinned, counted and declared before any tracking-risk search. Numerical base
-anchors inside the supplied corridor retain its discretionary trade intervals.
+prepare_common_execution checks the base in fractions of NAV, then tries repairs
+inside CORRIDOR before considering FULL. The repair graph measures corridor
+excursion and turnover in basis points. It resolves ties by instrument identity
+and reserves compulsory tickets. Model returns and covariance play no part in
+choosing repairs.
 """
 from dataclasses import replace
 from time import perf_counter
@@ -14,12 +13,15 @@ import cvxpy as cp
 import numpy as np
 
 from .domain import audit_execution, domain_bounds, floor_intervals
+from .types import ExecutionProblem
 
 _SCALE = 1e4
 _OBJECTIVE_GUARD_BP = 1e-7
 
 
-def _holding_intervals(problem, i, lower, upper, floor):
+def _holding_intervals(
+    problem: ExecutionProblem, i: int, lower: float, upper: float, floor: float,
+) -> list[tuple[float, float]]:
     """Retain an audit-zero incoming hold inside a strictly positive corridor."""
     intervals = floor_intervals(lower, upper, floor)
     base = problem.base[i]
@@ -31,7 +33,9 @@ def _holding_intervals(problem, i, lower, upper, floor):
     return intervals
 
 
-def _no_repair_bounds(problem, lo, hi):
+def _no_repair_bounds(
+    problem: ExecutionProblem, lo: np.ndarray, hi: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
     """Represent numerical corridor movements without opening a material repair.
 
     Only a whole numerical corridor, or the nearest legal endpoint, may replace
@@ -70,7 +74,13 @@ def _no_repair_bounds(problem, lo, hi):
     return anchors, upper_anchors
 
 
-def _graph(problem, mode, choices=None):
+def _graph(
+    problem: ExecutionProblem, mode: str,
+    choices: dict[str, list[int] | dict[int, float]] | None = None,
+) -> tuple[
+    cp.Expression, list[cp.Constraint], dict[str, tuple[cp.Variable, list[int] | np.ndarray]],
+    cp.Expression, cp.Expression, cp.Expression, np.ndarray, np.ndarray,
+]:
     """Compile risk-neutral floor and repair-support disjunctions in bp units."""
     lo, hi = (x.copy() for x in domain_bounds(problem, mode))
     n, cash = len(lo), problem.cash
@@ -167,7 +177,10 @@ def _graph(problem, mode, choices=None):
     return weights, rows, variables, count, turnover, excursion, reference, movable
 
 
-def _solve(objective, rows, solver, deadline, log, label):
+def _solve(
+    objective: cp.Expression, rows: list[cp.Constraint], solver: str, deadline: float,
+    log: list[dict[str, object]], label: str,
+) -> bool:
     """Spend only the remaining common budget and preserve every native status."""
     remaining = deadline-perf_counter()
     if remaining <= 0:
@@ -212,7 +225,9 @@ def _solve(objective, rows, solver, deadline, log, label):
         return False
 
 
-def _binary_values(variable, log, label):
+def _binary_values(
+    variable: cp.Variable, log: list[dict[str, object]], label: str,
+) -> np.ndarray | None:
     """Validate a native discrete choice before using it to restrict the graph."""
     value = np.asarray(variable.value, dtype=float)
     if not np.isfinite(value).all() or np.max(np.abs(value-np.rint(value))) > 1e-7:
@@ -221,7 +236,11 @@ def _binary_values(variable, log, label):
     return np.rint(value).astype(int)
 
 
-def _canonical_choices(problem, variables, rows, count, solver, deadline, log, mode):
+def _canonical_choices(
+    problem: ExecutionProblem, variables: dict[str, tuple[cp.Variable, list[int] | np.ndarray]],
+    rows: list[cp.Constraint], count: cp.Expression, solver: str, deadline: float,
+    log: list[dict[str, object]], mode: str,
+) -> dict[str, list[int] | dict[int, float]] | None:
     """Choose lexicographic repair identities, then prefer retained holding states.
 
     The primary objective caps are already in ``rows``. Selecting the next
@@ -287,7 +306,10 @@ def _canonical_choices(problem, variables, rows, count, solver, deadline, log, m
     return choices
 
 
-def _retry_repair_choices(problem, mode, limits, deadline, log):
+def _retry_repair_choices(
+    problem: ExecutionProblem, mode: str, limits: dict[str, float], deadline: float,
+    log: list[dict[str, object]],
+) -> dict[str, list[int] | dict[int, float]] | None:
     """Re-prove a contradictory discrete optimum within unchanged primary caps.
 
     Near-integral native flags can admit tiny flows that disappear when a
@@ -309,7 +331,10 @@ def _retry_repair_choices(problem, mode, limits, deadline, log):
         problem, variables, rows, count, 'SCIPY_REPAIR', deadline, log, mode)
 
 
-def _repair(problem, mode, solver, deadline, log):
+def _repair(
+    problem: ExecutionProblem, mode: str, solver: str, deadline: float,
+    log: list[dict[str, object]],
+) -> np.ndarray | None:
     """Minimise primary repairs, canonically select tied states, then size them."""
     try:
         weights, rows, variables, count, turnover, excursion, _, _ = _graph(problem, mode)
@@ -368,7 +393,9 @@ def _repair(problem, mode, solver, deadline, log):
     return None
 
 
-def _declare(problem, weights, mode):
+def _declare(
+    problem: ExecutionProblem, weights: np.ndarray, mode: str,
+) -> tuple[ExecutionProblem, dict[str, object]]:
     """Pin genuine interventions while retaining legal numerical-anchor intervals."""
     lo, hi = problem.lower.copy(), problem.upper.copy()
     full_lo, full_hi = problem.full_lower.copy(), problem.full_upper.copy()
@@ -417,7 +444,9 @@ def _declare(problem, weights, mode):
                           corridor_exceptions=exceptions)
 
 
-def prepare_common_execution(problem, *, time_limit_s=30., solver='MOSEK'):
+def prepare_common_execution(
+    problem: ExecutionProblem, *, time_limit_s: float = 30., solver: str = 'MOSEK',
+) -> tuple[ExecutionProblem | None, dict[str, object]]:
     """Return a common audited problem and preparation record, or explicit failure.
 
     The same preparation belongs to ranked and Exact callers. It uses no target,
