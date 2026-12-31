@@ -19,6 +19,7 @@ recorded output. ``closed_form_optima_test.py`` already does this for the solver
 here it is used only to confirm the wrapper passes its arguments through unmangled.
 """
 # packages
+import inspect
 from typing import Dict
 import numpy as np
 import pandas as pd
@@ -427,6 +428,14 @@ def test_the_single_date_quadratic_solve_rejects_an_objective_it_cannot_form() -
         cvx_quadratic_optimisation(
             portfolio_objective=PortfolioObjective.MAX_DIVERSIFICATION,
             covar=COVAR, constraints=long_only())
+
+
+def test_mixture_window_defaults_agree() -> None:
+    """The dispatcher, backtest adapter and direct fit use six years of weekly returns."""
+    routes = (compute_rolling_optimal_weights, backtest_rolling_optimal_portfolio,
+              rolling_maximize_cara_mixture)
+    windows = [inspect.signature(route).parameters['roll_window'].default for route in routes]
+    assert windows == [312, 312, 312]
 
 
 def test_compute_rolling_optimal_weights_routes_the_mixture_objective() -> None:

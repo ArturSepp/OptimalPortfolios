@@ -381,17 +381,16 @@ def run_local(local: Locals) -> None:
             signature['rebalancing_freq'].default) == (312, 'W-WED', 0.5, 3, 'QE')
     assert signature['time_period'].default is inspect.Parameter.empty
     routing = inspect.signature(op.compute_rolling_optimal_weights).parameters
-    assert (routing['roll_window'].default, routing['n_mixures'].default,
-            routing['carra'].default) == (20, 3, 0.5)
-    assert inspect.signature(op.backtest_rolling_optimal_portfolio).parameters[
-        'roll_window'].default == 312
+    assert (routing['n_mixures'].default, routing['carra'].default) == (3, 0.5)
+    adapter = inspect.signature(op.backtest_rolling_optimal_portfolio).parameters
+    assert [route['roll_window'].default for route in (routing, adapter, signature)] == [
+        312, 312, 312]
     assert op.PortfolioObjective.MAX_CARA_MIXTURE.value == 'MaxCarraMixture'
     assert inspect.signature(op.fit_gaussian_mixture).parameters['n_components'].default == 2
-    short = op.compute_rolling_optimal_weights(
+    default_fit = op.compute_rolling_optimal_weights(
         prices=prices, constraints=op.Constraints(is_long_only=True), covar_dict={},
         portfolio_objective=op.PortfolioObjective.MAX_CARA_MIXTURE)
-    assert short.index[0] == expected_rebalancing_dates(weekly_returns.index, 20)[0]
-    assert short.index[0] == pd.Timestamp('2016-07-06')
+    pd.testing.assert_frame_equal(default_fit, routed, check_exact=True)
 
     # A missing return drops the asset from every window that contains it.
     gapped = prices.copy()

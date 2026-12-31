@@ -339,17 +339,18 @@ cara_route = dict(prices=prices[ASSETS[1:]], constraints=op.Constraints(),
                   time_period=qis.TimePeriod(REPORT_START, REPORT_END), returns_freq='ME')
 same = op.compute_rolling_optimal_weights(covar_dict={}, roll_window=ROLL_WINDOW, **cara_route)
 assert same.equals(alts['CARA-3'])  # the covariance dictionary is not read
-short = op.compute_rolling_optimal_weights(covar_dict={}, **cara_route)
-defaults = inspect.signature(op.compute_rolling_optimal_weights).parameters
-assert defaults['roll_window'].default == 20 and defaults['returns_freq'].default == 'W-WED'
-assert (short - same).abs().to_numpy().max() > 0.2
+routes = (op.compute_rolling_optimal_weights, op.backtest_rolling_optimal_portfolio,
+          op.rolling_maximize_cara_mixture)
+windows = [inspect.signature(route).parameters['roll_window'].default for route in routes]
+assert windows == [312, 312, 312]
+assert inspect.signature(routes[0]).parameters['returns_freq'].default == 'W-WED'
 ```
 
-> **Pitfall.** The CARA route of `compute_rolling_optimal_weights` reads neither `covar_dict` nor
-> `span`: an empty dictionary gives the same weights. Its window is `roll_window` observations at
-> `returns_freq`, and the dispatcher's defaults are 20 and `'W-WED'`, not the study's 60 monthly
-> returns. On the synthetic panel, omitting `roll_window` changes some CARA-3 weights by more
-> than 20 percentage points.
+> **Match the window to the frequency.** The CARA route ignores `covar_dict` and `span`.
+> The dispatcher, backtest adapter and direct fit default to 312 observations, six years
+> at the default weekly frequency (`'W-WED'`). This study uses `returns_freq='ME'` and
+> `roll_window=60` for five years of monthly returns. Changing only the frequency would
+> require 312 months of history, more than the synthetic panel contains.
 
 ## Results
 

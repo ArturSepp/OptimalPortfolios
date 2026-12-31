@@ -77,7 +77,7 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
                                     returns_freq: Optional[str] = 'W-WED',
                                     rebalancing_freq: str = 'QE',
                                     span: int = 52,
-                                    roll_window: int = 20,
+                                    roll_window: int = 6*52,
                                     carra: float = 0.5,
                                     n_mixures: int = 3,
                                     optimiser_config: OptimiserConfig = OptimiserConfig(
@@ -102,11 +102,9 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
         span: EWMA span for mean estimation (MAXIMUM_SHARPE_RATIO,
             QUADRATIC_UTILITY).
         roll_window: Number of returns at ``returns_freq`` in each mixture-fit
-            window (MAX_CARA_MIXTURE only). The default 20 is 20 weekly returns
-            with the default ``returns_freq='W-WED'``, whereas
-            ``rolling_maximize_cara_mixture`` and
-            ``backtest_rolling_optimal_portfolio`` default to 312, six years of
-            weekly returns; pass it explicitly.
+            window (MAX_CARA_MIXTURE only). The dispatcher, backtest adapter
+            and direct rolling fit default to 312 returns, six years at the
+            weekly frequency ``returns_freq='W-WED'``.
         carra: CARA risk aversion parameter γ.
         n_mixures: Number of mixture components K.
         optimiser_config: Solver configuration passed through to all solvers.

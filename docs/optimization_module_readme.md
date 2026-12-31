@@ -187,8 +187,8 @@ Quadratic utility and maximum Sharpe estimate annualised EWMA log-return means t
 `estimate_rolling_ewma_means` (`returns_freq="W-WED"`, `span=52` by default).
 They do not accept a separate forecast panel through this dispatcher. Use their direct rolling
 functions for supplied CMAs. The dispatcher uses `carra=0.5`; direct quadratic functions default
-to `carra=1.0`. The dispatcher's CARA `roll_window` default is 20 observations, while the backtest
-adapter and direct CARA rolling function default to 312. State those choices explicitly.
+to `carra=1.0`. For CARA mixtures the dispatcher, backtest adapter and direct rolling fit
+all default to `roll_window=312`, six years of weekly returns.
 
 ## Three-layer solver pattern
 

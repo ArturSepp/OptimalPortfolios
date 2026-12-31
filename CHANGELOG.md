@@ -10,6 +10,11 @@ longer raises `ImportError` when `quadprog` is absent. On the 12-, 40- and
 120-asset comparisons, each weight changes by less than 1e-12. Tighter
 instrument bounds or group constraints still require `optimalportfolios[riskbudget]`.
 
+**The CARA mixture dispatcher uses 312 returns by default.** With
+`MAX_CARA_MIXTURE`, `compute_rolling_optimal_weights` now fits each mixture
+on 312 returns instead of 20, matching the backtest adapter and direct rolling
+fit. Pass `roll_window=20` to reproduce the earlier results.
+
 ## [10.4.0] - 2026-12-28
 
 **Demeaned EWMA covariance estimates change.** At span 52 the long-run scale

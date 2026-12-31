@@ -326,12 +326,12 @@ def run_local(local: Locals) -> None:
     assert dispatch["portfolio_objective"] == opt.PortfolioObjective.MAX_DIVERSIFICATION
     assert adapter["portfolio_objective"] == opt.PortfolioObjective.MAX_DIVERSIFICATION
     assert dispatch["returns_freq"] == "W-WED" and dispatch["span"] == 52
-    assert dispatch["carra"] == 0.5 and dispatch["roll_window"] == 20
+    assert dispatch["carra"] == 0.5
     assert dispatch["n_mixures"] == 3 and "n_components" not in dispatch
     assert defaults(opt.wrapper_quadratic_optimisation)["carra"] == 1.0
     assert defaults(opt.rolling_quadratic_optimisation)["carra"] == 1.0
-    assert adapter["roll_window"] == 312 == 6 * 52
-    assert defaults(opt.rolling_maximize_cara_mixture)["roll_window"] == 312
+    direct = defaults(opt.rolling_maximize_cara_mixture)
+    assert dispatch["roll_window"] == adapter["roll_window"] == direct["roll_window"] == 312
     assert adapter["rebalancing_costs"] == 0.0010
     assert adapter["weight_implementation_lag"] is None
     # apply_total_to_good_ratio: the page's lists, complete over every public entry point

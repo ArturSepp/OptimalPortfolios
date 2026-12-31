@@ -1589,7 +1589,7 @@
     "cara_mixture_allocation": {
       "path": "docs/images/cara_mixture_allocation.png",
       "script": "examples/docs/cara_gaussian_mixture.py",
-      "script_sha256": "1d866f40814b8f1edab54d0283cd043c7131fa2e77c074e8054a2514c02f4677",
+      "script_sha256": "c6d35cbfef68993f3371afb12e1fbb1d92834d4cbbfcccfe9ea4a5fa1871e00d",
       "image_sha256": "46dd3d45488ce43e53a944fc66050facbd1028f1fe99a42b88c8f83c32cc0c0e",
       "table_sha256": "4eac5805db32fd3a79c6328b94b9d90fd67d0c10e858920b06f7e9a3518f833e",
       "parameters": {
@@ -1860,7 +1860,7 @@
     "crypto_allocation_by_method": {
       "path": "docs/images/crypto_allocation_by_method.png",
       "script": "examples/docs/app_crypto_allocation.py",
-      "script_sha256": "792b13a083a33a5f4e19141f76a04b85d2f1f73909ce9fd018042b64d0966dcd",
+      "script_sha256": "c4a731752c5ac622d9652bee3bb0e47051abe46dce631d10e54a5f81ea297da2",
       "image_sha256": "40c3f4bc4a027b6610100faf73552c2c69f4ead8bfbc414a17b3458e25956803",
       "table_sha256": "664d4ee45a0215a2a22a0fed00b73ebb1dcdee500850bfca14d6a942efa56425",
       "parameters": {
@@ -2158,6 +2158,7 @@
     }
   },
   "review": {
+    "rolling_window_recheck": "2026-12-31. The mixture window changes only the local runner assertions in two teaching scripts. Regenerated 26 exhibits with 143 passing checks. All published pixels match. The crypto chart and its table match the recorded hashes after refitting the public panel with the explicit 60-month window. The four table hashes that differ from the historical records match the parent commit byte for byte in the same environment. Retain the original generation records, table hashes and PNGs.",
     "selector_docstring_recheck": "2026-12-29. Regenerated all 26 exhibits after documenting example selectors. All 143 checks passed. Every image matches the published pixels at original size and 736 pixels wide. Of the tables, 24 match the published hashes. The crypto and factor covariance tables match the original scripts byte for byte in the same environment. Retained the published PNGs, table hashes and generation details.",
     "crypto_allocation_recheck": {
       "note": "Codex inspected the regenerated BTC allocation chart at 1500 x 660. Both panels show 30 quarterly observations per method. The median lines and labels agree with the recalculated weights. All six registered checks passed. The example reads the unchanged public 2023 panel. The historical paper results are unchanged.",

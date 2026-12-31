@@ -443,11 +443,11 @@ The rolling dispatcher `compute_rolling_optimal_weights` routes
 `PortfolioObjective.MAX_CARA_MIXTURE`, whose value is `'MaxCarraMixture'`, to
 `rolling_maximize_cara_mixture`. It passes `time_period`, `returns_freq`, `rebalancing_freq`,
 `carra`, `roll_window` and the configuration, and forwards `n_mixures`, default 3, as
-`n_components`. It does not pass `covar_dict`, which the route ignores. Its own `roll_window`
-defaults to 20, which the rolling function reads as 20 weekly returns, under five months: with
-the dispatcher's defaults the first weights in the example appear on 6 July 2016, half a year
-after the data start, instead of after six years. `backtest_rolling_optimal_portfolio` defaults
-`roll_window` to 312. Pass it explicitly to the dispatcher.
+`n_components`. It does not pass `covar_dict`, which the route ignores. The dispatcher,
+`backtest_rolling_optimal_portfolio` and the direct rolling fit all use `roll_window=312`
+by default. At the weekly frequency this gives six years of returns. The first weights
+in this example appear on 5 January 2022, and all eight allocations match the explicit
+312-return fit.
 
 The solver minimises the expected disutility itself, not its logarithm, and SLSQP's stopping
 tolerance `ftol` is absolute. The scale of the objective grows like $e^{q_k(w)}$: at
