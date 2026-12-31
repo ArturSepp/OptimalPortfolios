@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [10.5.0] - 2026-12-31
+
+**Plain long-only risk budgeting runs on the base installation.** With weights
+in [0, 1] and no group constraints, the solver skips both projections and no
+longer raises `ImportError` when `quadprog` is absent. On the 12-, 40- and
+120-asset comparisons, each weight changes by less than 1e-12. Tighter
+instrument bounds or group constraints still require `optimalportfolios[riskbudget]`.
+
 ## [10.4.0] - 2026-12-28
 
 **Demeaned EWMA covariance estimates change.** At span 52 the long-run scale

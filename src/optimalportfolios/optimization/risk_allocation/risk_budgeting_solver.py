@@ -22,7 +22,9 @@ https://arxiv.org/abs/1902.05710. Their absolute-bound constrained table values 
 not numerical references for this homogeneous formulation.
 
 CCD solves the quadratic/log proximal objective by exact coordinate updates.
-ADMM projects onto the homogeneous instrument/group faces via quadprog.
+The default [0, 1] box without group rows needs no projection or optional
+backend. Tighter instrument bounds or group rows need the riskbudget extra
+for feasibility checks and ADMM projections via quadprog.
 Only a converged feasible iterate is returned; no SLSQP fallback or mandate
 relaxation is used. The public entry point remains opt_risk_budgeting.
 
@@ -197,6 +199,9 @@ def solve_constrained_risk_budgeting(covar: np.ndarray,
                                      c_lhs: np.ndarray = None) -> Tuple[np.ndarray, float]:
     """Compute risk-budgeted weights on the jointly fully invested feasible set.
 
+    The base installation solves the long-only [0, 1] box without group rows.
+    Tighter instrument bounds or group rows require the riskbudget extra.
+
     Args:
         covar: Finite covariance matrix with strictly positive diagonal.
         budgets: Nonnegative risk budgets; None selects equal budgets.
@@ -209,7 +214,7 @@ def solve_constrained_risk_budgeting(covar: np.ndarray,
         volatility/log multiplier); NaN multiplier for a completely pinned box.
 
     Raises:
-        ImportError: The optional ``optimalportfolios[riskbudget]`` backend is absent.
+        ImportError: A constrained projection requires the missing ``riskbudget`` extra.
         ValueError: Invalid inputs, infeasible joint constraints or nonconvergence.
     """
     covar = np.ascontiguousarray(covar, dtype=float)
@@ -236,13 +241,16 @@ def solve_constrained_risk_budgeting(covar: np.ndarray,
         lhs = np.hstack([lhs, c_lhs])
     inv_vol = 1.0 / np.sqrt(np.diag(covar))
     start = inv_vol / inv_vol.sum()
-    # Check the ACTUAL weight feasible set, including 100%, before a cone solve.
-    try:
-        feasible = _project_polyhedron(start, rows, lhs, full_investment=True)
-    except ValueError as error:
-        raise ValueError(f"infeasible fully invested risk-budget constraints: {error}") from error
-    if np.all(np.abs(lower - upper) <= PINNED_BOX_ATOL):
-        return feasible, np.nan
+    plain_long_only = np.all(lower == 0.0) and np.all(upper == 1.0) and c_rows is None
+    if not plain_long_only:
+        # Check whether the extra faces admit a fully invested portfolio.
+        try:
+            feasible = _project_polyhedron(start, rows, lhs, full_investment=True)
+        except ValueError as error:
+            raise ValueError(
+                f"infeasible fully invested risk-budget constraints: {error}") from error
+        if np.all(np.abs(lower - upper) <= PINNED_BOX_ATOL):
+            return feasible, np.nan
 
     # Fixed zero positions have no free risk budget, as in zero-budget exclusion.
     # Do not fabricate positive positions to make the logarithm finite.
@@ -252,7 +260,7 @@ def solve_constrained_risk_budgeting(covar: np.ndarray,
     budgets /= budgets.sum()
     scaled_covar = covar / np.max(np.diag(covar))
     lambda_log = float(start @ scaled_covar @ start)
-    if np.all(lower == 0.0) and np.all(upper == 1.0) and c_rows is None:
+    if plain_long_only:
         solution = _ccd_solve(scaled_covar, budgets, lambda_log, start)
     else:
         # A w <= d, w = y/sum(y)  <=>  (A - d 1') y <= 0.
@@ -267,8 +275,9 @@ def solve_constrained_risk_budgeting(covar: np.ndarray,
     if not np.isfinite(total) or total <= 0.0:
         raise ValueError(f"degenerate risk-budgeting scale: sum(y)={total!r}")
     weights = solution / total
-    # This projection removes roundoff only; material violations remain failures.
     if np.max(rows @ weights - lhs) > FEASIBILITY_ATOL:
         raise ValueError("risk-budgeting solution violates the original portfolio bounds")
-    weights = _project_polyhedron(weights, rows, lhs, full_investment=True)
+    if not plain_long_only:
+        # Remove roundoff on constrained faces after rejecting material violations.
+        weights = _project_polyhedron(weights, rows, lhs, full_investment=True)
     return weights, float(np.sqrt(weights @ covar @ weights))

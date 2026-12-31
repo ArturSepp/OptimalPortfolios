@@ -50,14 +50,14 @@ Do not create or use a Python environment under OneDrive.
 
 ## Choose optional integrations
 
-Choose from five optional extras. To run the [risk-budgeting solver](risk_budgeting.md),
-install `optimalportfolios[riskbudget]`. Its feasibility check uses `quadprog` even
-with default bounds. Other optimisers can run without this extra.
+Choose from five optional extras. Plain long-only [risk budgeting](risk_budgeting.md)
+runs on the base installation with weights in [0, 1] and no group constraints.
+For tighter instrument bounds or group constraints, install `optimalportfolios[riskbudget]`.
 
 | Extra | Adds | When to select it |
 |---|---|---|
 | `exact` | MOSEK Python interface | Optional prepared-execution integer solver, with a separately available solver licence. |
-| `riskbudget` | `quadprog` | Feasibility checks and projections in the risk-budgeting solver. |
+| `riskbudget` | `quadprog` | Feasibility checks and projections for constrained risk budgeting. |
 | `data` | `yfinance` | Examples or loaders that download Yahoo Finance data. |
 | `reports` | `pybloqs` | The dedicated HTML/PDF report backend. |
 | `docs` | Sphinx, Furo, MyST and the Mermaid extension | Building the documentation from a checkout. |

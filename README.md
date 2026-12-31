@@ -137,14 +137,14 @@ Optional extras keep network-data and reporting integrations out of the core ins
 | --- | --- |
 | `data` | `yfinance` for free-data example loaders. |
 | `reports` | `pybloqs` for HTML/PDF report backends. |
-| `riskbudget` | `quadprog` projection backend for risk-budgeting solves. |
+| `riskbudget` | `quadprog` projections for risk budgeting with instrument or group limits. |
 | `docs` | Sphinx, Furo and MyST for documentation builds. |
 
-For both runtime integrations, install `optimalportfolios[data,reports]`. Risk-budgeting solves require
-`pip install "optimalportfolios[riskbudget]"`. This installs the existing GPL-licensed
-`quadprog` projection backend; OP's first-party source remains MIT. Ordinary imports,
-supplied-input optimisation with other solvers, and the offline quickstart use the base
-installation. See [installation and dependency licences](docs/installation.md). There is no
+For both runtime integrations, install `optimalportfolios[data,reports]`. The base
+installation supports the offline quickstart and plain long-only risk budgeting
+with weights in [0, 1] and no group constraints. For tighter instrument bounds or
+group constraints, run `pip install "optimalportfolios[riskbudget]"`. The extra
+provides the GPL-licensed `quadprog` backend. OP's first-party source remains MIT. See [installation and dependency licences](docs/installation.md). There is no
 `jupyter` or `dev` extra; tests and static checks are the PEP 735 `test` and `lint` dependency
 groups described under [Testing](#testing).
 
@@ -524,7 +524,7 @@ If you use optimalportfolios in your research, please cite it as:
   author={Sepp, Artur},
   title={optimalportfolios: Production multi-asset portfolio construction and rolling backtesting in Python},
   year={2026},
-  version={10.4.0},
+  version={10.5.0},
   url={https://github.com/ArturSepp/OptimalPortfolios}
 }
 ```

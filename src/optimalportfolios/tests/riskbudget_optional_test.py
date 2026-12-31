@@ -7,6 +7,7 @@ import sys
 from types import SimpleNamespace
 
 import numpy as np
+import pandas as pd
 import pytest
 
 import optimalportfolios as op
@@ -14,6 +15,7 @@ from optimalportfolios.optimization.risk_allocation.risk_budgeting_solver import
     _project_polyhedron,
     solve_constrained_risk_budgeting,
 )
+from optimalportfolios.tests.data.multiasset import load_multiasset_data
 
 
 def test_quadprog_is_only_a_riskbudget_extra():
@@ -45,25 +47,62 @@ assert 'quadprog' not in sys.modules
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("entry", ["projection", "solver", "public_wrapper"])
-def test_missing_quadprog_has_actionable_error(monkeypatch, entry):
-    """The missing extra propagates through the public API rather than returning fallbacks."""
+@pytest.fixture
+def no_quadprog(monkeypatch):
+    """Block the optional backend and record any attempts to import it."""
+    attempts = []
     original = builtins.__import__
 
     def absent_backend(name, *args, **kwargs):
         """Model precisely the unavailable optional module, regardless of installed extras."""
         if name == "quadprog":
+            attempts.append(name)
             raise ModuleNotFoundError("No module named 'quadprog'", name="quadprog")
         return original(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", absent_backend)
+    return attempts
+
+
+def test_plain_risk_budgeting_without_quadprog(no_quadprog):
+    """Plain solves reproduce the requested risk shares at all three entry points."""
+    prices = load_multiasset_data().prices.iloc[-120:, :4]
+    returns = prices.pct_change().dropna()
+    dates = prices.index[[-4, -1]]
+    covars = {date: returns.loc[:date].cov() for date in dates}
+    budget = pd.Series([0.1, 0.2, 0.3, 0.4], index=prices.columns)
+    constraints = op.Constraints(is_long_only=True)
+    target = budget.to_numpy()
+    direct = []
+    for covar in covars.values():
+        matrix = covar.to_numpy()
+        weights, _ = solve_constrained_risk_budgeting(matrix, budgets=target)
+        direct.append(weights)
+        assert (weights > 0).all()
+        np.testing.assert_allclose(weights.sum(), 1.0, atol=1e-12, rtol=0)
+        shares = weights * (matrix @ weights) / (weights @ matrix @ weights)
+        np.testing.assert_allclose(shares, target, atol=1e-8, rtol=0)
+        public = op.opt_risk_budgeting(matrix, constraints, risk_budget=target)
+        np.testing.assert_allclose(public, weights, atol=1e-12, rtol=0)
+
+    rolling = op.rolling_risk_budgeting(prices, constraints, budget, covars)
+    assert rolling.index.equals(dates)
+    assert rolling.columns.equals(prices.columns)
+    np.testing.assert_allclose(rolling.to_numpy(), direct, atol=1e-12, rtol=0)
+    assert not no_quadprog
+
+
+@pytest.mark.parametrize("entry", ["projection", "solver", "public_wrapper"])
+def test_missing_quadprog_has_actionable_error(no_quadprog, entry):
+    """Bounded solves propagate the missing extra through the public API."""
     with pytest.raises(ImportError, match=r'pip install "optimalportfolios\[riskbudget\]"'):
         if entry == "projection":
             _project_polyhedron(np.array([.5, .5]), -np.eye(2), np.zeros(2))
         elif entry == "solver":
-            solve_constrained_risk_budgeting(np.eye(2))
+            solve_constrained_risk_budgeting(np.eye(2), bounds=np.array([[0., .75], [0., 1.]]))
         else:
-            op.opt_risk_budgeting(np.eye(2), op.Constraints(is_long_only=True))
+            limits = op.Constraints(is_long_only=True, max_weights=pd.Series([.75, 1.]))
+            op.opt_risk_budgeting(np.eye(2), limits)
 
 
 def test_broken_backend_dependency_is_not_reported_as_missing_extra(monkeypatch):

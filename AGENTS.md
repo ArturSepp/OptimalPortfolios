@@ -107,9 +107,10 @@ separate composed wheel suite without skips. No OP factor extra or compatibility
 
 ## L3 optional risk-budgeting backend (2026-10-19)
 
-`quadprog` is installed only through `[riskbudget]`.
-Keep it guarded inside the projection function: ordinary imports and base optimisation
-must work without it, and missing-backend errors must propagate through public wrappers.
+Plain long-only risk budgeting with the [0, 1] box and no group rows runs on the base
+installation without projections. Tighter instrument bounds or group rows require
+`[riskbudget]`. Keep the `quadprog` import inside the projection function and propagate
+missing-backend errors through public wrappers for those constrained solves.
 Do not replace the algorithm or change numerical tolerances. Mark only tests that execute
 the backend with `riskbudget`; validation and missing-extra tests remain base tests.
 `OP_REQUIRE_RISKBUDGET=1` makes a missing extra fail the dedicated source/wheel lane.

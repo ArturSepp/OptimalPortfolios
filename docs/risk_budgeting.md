@@ -17,10 +17,10 @@ Risk budgeting allocates capital to target shares of portfolio risk. A 30% risk 
 target contribution to total risk; it does not specify a 30% capital weight. Asset volatilities,
 correlations and binding constraints determine the resulting allocation.
 
-Install the `riskbudget` extra before running the examples below. The solver uses
-`quadprog` to check that a fully invested portfolio can satisfy the constraints,
-even when the bounds are left at their defaults. With custom bounds or group
-constraints, the solver also uses it for projections during optimisation.
+The base installation solves long-only risk budgeting with weights in [0, 1]
+and no group constraints. For tighter instrument bounds or group constraints,
+install the `riskbudget` extra. It provides `quadprog` for feasibility checks
+and projections during optimisation.
 
 ```console
 python -m pip install "optimalportfolios[riskbudget]"

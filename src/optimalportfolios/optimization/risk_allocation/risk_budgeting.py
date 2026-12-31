@@ -311,9 +311,10 @@ def opt_risk_budgeting(covar: np.ndarray,
     """
     Solve constrained risk budgeting using the internal solver.
 
-    ``solve_constrained_risk_budgeting`` runs cyclical coordinate descent (CCD)
-    with the default [0, 1] box and no group rows, and otherwise ADMM, which
-    alternates a CCD step with a ``quadprog`` projection onto the constraint faces.
+    The base installation uses cyclical coordinate descent (CCD) for the
+    default [0, 1] box without group rows. Tighter instrument bounds or group
+    rows require ``optimalportfolios[riskbudget]`` for feasibility checks and
+    ADMM projections. A missing backend raises ImportError.
 
     Args:
         covar: Covariance matrix (N x N).
