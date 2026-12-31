@@ -91,12 +91,11 @@ and runs the four methods offline on the tracked price panel.
 ### Capital market assumptions from multi-asset tradable factors
 
 Sepp, A., Hansen, E. H. and Kastenholz, M. (2027). *Capital Market Assumptions and Strategic Asset
-Allocation Using Multi-Asset Tradable Factors*. *The Journal of Portfolio Management*, forthcoming; manuscript:
-[SSRN 6785958](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6785958).
+Allocation Using Multi-Asset Tradable Factors*. [*The Journal of Portfolio Management*](https://doi.org/10.3905/jpm.2026.108), forthcoming.
+[SSRN supplement 6785958](https://ssrn.com/abstract=6785958).
 
 The paper derives capital market assumptions from multi-asset tradable factors and uses them for
-strategic asset allocation. It is accepted and forthcoming in *The Journal of Portfolio Management*
-(2027); the link above provides the SSRN manuscript. The
+strategic asset allocation. The
 [MATF-CMA case study](app_cma_strategic_allocation.md) builds the workflow from CMAs to a strategic allocation
 with the package on synthetic inputs; it reproduces none of the paper's results.
 
