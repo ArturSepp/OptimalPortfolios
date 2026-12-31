@@ -271,8 +271,8 @@ to an increase in the right-hand side.
 Use slack to identify tight limits. Redundant limits can share a price, and a
 tight limit can have a zero price. A missing multiplier means unavailable, not
 zero. Examples include the aggregate long-only check, fallback weights and
-solvers that return only the residual audit. The rolling wrapper returns weights,
-not a history of outcomes.
+solvers that return only the residual audit. A rolling call can store each
+solve in the [outcome collector](#rolling-outcomes).
 
 ### Diagnostics around the solve
 
@@ -322,11 +322,33 @@ attaches handlers that tally these records over a run: `SolverRejectionSummary`,
 returns a `RunDiagnostics` with `summary()`, `to_frame()` and `check_fallback_gate`, whose default
 `max_fraction` is 5%.
 
-A rolling result keeps the outcomes only in `rolling_maximise_alpha_with_target_return`: its
-weight table carries `attrs['optimization_outcomes']`, a list with one dictionary per rebalance
-holding `date`, `accepted`, `status`, `solver`, `reason`, `fallback_source` and `compliant`. The
-other rolling functions and the dispatcher return plain weight tables; keep outcomes through the
-single-date wrappers or the logging handlers.
+### Rolling outcomes
+
+Pass an empty dictionary as `outcomes` to any rolling optimiser,
+`compute_rolling_optimal_weights` or `backtest_rolling_optimal_portfolio`. Each solve
+adds an `OptimizationOutcome` keyed by decision date. The function still returns
+its usual weights or portfolio. Use a fresh dictionary for each run. A new solve on
+an existing date replaces that entry.
+
+The collected weights follow the price columns and include restored frozen holdings
+and zeros for excluded assets. The constraints, residuals and multipliers describe
+the aligned problem that was solved. A shortcut without a solve produces no entry.
+A reporting-period filter can trim the displayed targets after decisions are recorded.
+`rolling_maximise_alpha_with_target_return` also keeps its existing list of status
+records in `attrs['optimization_outcomes']`.
+
+`summarise_rolling_outcomes(outcomes, weights=None, prices=None)` returns a table
+in solve order. Read `accepted`, `solver` and `status` alongside `fallback_source` and
+`reason`. The largest hard residual violation is `max_hard_violation`. The
+`compliant` flag says whether every hard row passes its tolerance. Both fields are
+missing when the solve supplies no hard residuals. A risk-budgeting or SciPy solve
+can therefore be accepted without a compliance measurement.
+
+Supply both panels to add `weight_on_unpriced`. At each decision, take the last
+price row at or before that date and sum the absolute targets on assets whose
+prices are missing or infinite. A missing quote stays missing even if the asset
+traded earlier. Before the first price row all assets are unpriced. A solve
+outside the supplied weight table has no exposure measurement.
 
 ## Worked example
 
@@ -558,7 +580,7 @@ record. Filtering removes gold, which empties the commodities group; that group 
 recorded. The solve is accepted and compliant against the relaxed cap and the 5% tracking-error
 limit.
 
-Last, a rolling tactical allocation keeps one outcome per date. At the third quarter end the
+A rolling tactical allocation keeps one outcome per date. At the third quarter end the
 target return of 9% exceeds every yield:
 
 ```python
@@ -590,9 +612,33 @@ The accepted dates hold 50% in equity and 50% in gold, the vertex with the highe
 caps. The rejected date returns the June portfolio drifted to September with the price ratios,
 which carries equity above its 50% cap and is therefore not compliant.
 
+### Inspect a rolling risk budget
+
+Use the shipped monthly panel for four decisions. Each covariance uses only
+returns available through the decision date. The equal-risk targets are accepted
+and every holding has a quote. The risk-budgeting validator supplies no residual
+table, so both compliance fields stay missing.
+
+```python
+from optimalportfolios.tests.data.multiasset import load_multiasset_data
+
+panel = load_multiasset_data().prices.iloc[-72:, :4]
+monthly = np.log(panel).diff()
+matrices = {day: 12 * monthly.loc[:day].cov() for day in panel.index[-12::3]}
+outcomes = {}
+targets = op.rolling_risk_budgeting(
+    prices=panel, constraints=op.Constraints(is_long_only=True),
+    risk_budget=None, covar_dict=matrices, outcomes=outcomes)
+audit = op.summarise_rolling_outcomes(outcomes, weights=targets, prices=panel)
+assert audit.index.equals(targets.index)
+assert audit['accepted'].all()
+assert audit['weight_on_unpriced'].eq(0).all()
+assert audit[['max_hard_violation', 'compliant']].isna().all().all()
+```
+
 ## Implementation in optimalportfolios
 
-All six objects are importable from `optimalportfolios`.
+The following public objects are importable from `optimalportfolios`.
 
 - `factorize_covariance(covar, eigenvalue_floor=1e-10, negative_eigenvalue_tolerance=1e-10)` in
   [`covar_factorization.py`](../src/optimalportfolios/optimization/covar_factorization.py)
@@ -602,7 +648,7 @@ All six objects are importable from `optimalportfolios`.
   variance_floor=None, drop_non_finite_vectors=False)` in
   [`filter_nans.py`](../src/optimalportfolios/utils/filter_nans.py) is called before the solve
   by the single-date wrapper of every solver that takes a labelled covariance.
-- `OptimizationOutcome` and `validate_solution` are in
+- `OptimizationOutcome`, `summarise_rolling_outcomes` and `validate_solution` are in
   [`solver_diagnostics.py`](../src/optimalportfolios/optimization/solver_diagnostics.py), with
   the SciPy and risk-budgeting validators, the input contract `validate_solver_inputs`, the
   diagnosis `diagnose_solver_failure` and the run-level handlers.

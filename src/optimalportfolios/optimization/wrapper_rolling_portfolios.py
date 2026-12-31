@@ -55,6 +55,7 @@ from typing import Optional, Dict, Union
 from optimalportfolios.alphas.signals.rolling_ewma_mean import estimate_rolling_ewma_means
 from optimalportfolios.optimization.constraints import Constraints
 from optimalportfolios.optimization.config import OptimiserConfig
+from optimalportfolios.optimization.solver_diagnostics import OptimizationOutcome
 from optimalportfolios.optimization.general.carra_mixture import rolling_maximize_cara_mixture
 from optimalportfolios.optimization.general.max_diversification import (
     rolling_maximise_diversification,
@@ -81,7 +82,10 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
                                     carra: float = 0.5,
                                     n_mixures: int = 3,
                                     optimiser_config: OptimiserConfig = OptimiserConfig(
-                                        apply_total_to_good_ratio=True)
+                                        apply_total_to_good_ratio=True),
+                                    outcomes: Optional[
+                                        Dict[pd.Timestamp, OptimizationOutcome]
+                                    ] = None,
                                     ) -> pd.DataFrame:
     """
     Compute rolling optimal portfolio weights for any supported objective.
@@ -108,6 +112,8 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
         carra: CARA risk aversion parameter γ.
         n_mixures: Number of mixture components K.
         optimiser_config: Solver configuration passed through to all solvers.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
+            Includes solves before any reporting-period filter.
 
     Returns:
         DataFrame of portfolio weights.
@@ -117,13 +123,15 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
                                              constraints=constraints,
                                              covar_dict=covar_dict,
                                              risk_budget=risk_budget,
-                                             optimiser_config=optimiser_config)
+                                             optimiser_config=optimiser_config,
+                                             outcomes=outcomes)
 
     elif portfolio_objective == PortfolioObjective.MAX_DIVERSIFICATION:
         weights = rolling_maximise_diversification(prices=prices,
                                                        constraints=constraints,
                                                        covar_dict=covar_dict,
-                                                       optimiser_config=optimiser_config)
+                                                       optimiser_config=optimiser_config,
+                                                       outcomes=outcomes)
 
     elif portfolio_objective == PortfolioObjective.MIN_VARIANCE:
         weights = rolling_quadratic_optimisation(prices=prices,
@@ -131,7 +139,8 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
                                                      portfolio_objective=portfolio_objective,
                                                      covar_dict=covar_dict,
                                                      carra=carra,
-                                                     optimiser_config=optimiser_config)
+                                                     optimiser_config=optimiser_config,
+                                                     outcomes=outcomes)
 
     elif portfolio_objective == PortfolioObjective.QUADRATIC_UTILITY:
         expected_returns = estimate_rolling_ewma_means(prices=prices,
@@ -144,7 +153,8 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
                                                      covar_dict=covar_dict,
                                                      expected_returns=expected_returns,
                                                      carra=carra,
-                                                     optimiser_config=optimiser_config)
+                                                     optimiser_config=optimiser_config,
+                                                     outcomes=outcomes)
 
     elif portfolio_objective == PortfolioObjective.MAXIMUM_SHARPE_RATIO:
         expected_returns = estimate_rolling_ewma_means(prices=prices,
@@ -155,7 +165,8 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
                                                         expected_returns=expected_returns,
                                                         constraints=constraints,
                                                         covar_dict=covar_dict,
-                                                        optimiser_config=optimiser_config)
+                                                        optimiser_config=optimiser_config,
+                                                        outcomes=outcomes)
 
     elif portfolio_objective == PortfolioObjective.MAX_CARA_MIXTURE:
         weights = rolling_maximize_cara_mixture(prices=prices,
@@ -166,7 +177,8 @@ def compute_rolling_optimal_weights(prices: pd.DataFrame,
                                                     carra=carra,
                                                     n_components=n_mixures,
                                                     roll_window=roll_window,
-                                                    optimiser_config=optimiser_config)
+                                                    optimiser_config=optimiser_config,
+                                                    outcomes=outcomes)
 
     else:
         raise NotImplementedError(f"{portfolio_objective}")
@@ -191,7 +203,10 @@ def backtest_rolling_optimal_portfolio(prices: pd.DataFrame,
                                        rebalancing_costs: float = 0.0010,
                                        weight_implementation_lag: Optional[int] = None,
                                        optimiser_config: OptimiserConfig = OptimiserConfig(
-                                           apply_total_to_good_ratio=True)
+                                           apply_total_to_good_ratio=True),
+                                       outcomes: Optional[
+                                           Dict[pd.Timestamp, OptimizationOutcome]
+                                       ] = None,
                                        ) -> qis.PortfolioData:
     """
     Compute optimal weights and run a backtest in one call.
@@ -217,6 +232,8 @@ def backtest_rolling_optimal_portfolio(prices: pd.DataFrame,
         weight_implementation_lag: Number of periods to delay weight
             implementation. None for no lag.
         optimiser_config: Solver configuration passed through to all solvers.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
+            Includes solves before any reporting-period filter.
 
     Returns:
         qis.PortfolioData with NAV, returns, weights history, and turnover.
@@ -232,7 +249,8 @@ def backtest_rolling_optimal_portfolio(prices: pd.DataFrame,
                                               carra=carra,
                                               roll_window=roll_window,
                                               n_mixures=n_mixures,
-                                              optimiser_config=optimiser_config)
+                                              optimiser_config=optimiser_config,
+                                              outcomes=outcomes)
 
     if perf_time_period is not None:
         weights = perf_time_period.locate(weights)

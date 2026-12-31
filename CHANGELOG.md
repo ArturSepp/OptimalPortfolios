@@ -15,6 +15,15 @@ instrument bounds or group constraints still require `optimalportfolios[riskbudg
 on 312 returns instead of 20, matching the backtest adapter and direct rolling
 fit. Pass `roll_window=20` to reproduce the earlier results.
 
+### Added
+
+- The ten rolling optimisers, `compute_rolling_optimal_weights` and
+  `backtest_rolling_optimal_portfolio` accept an `outcomes` dictionary.
+  Each solve records its decision and the target weights. The new
+  `summarise_rolling_outcomes` table reports acceptance, fallback sources
+  and hard constraint violations. With prices and targets it also reports
+  the absolute weight on assets without a finite quote.
+
 ## [10.4.0] - 2026-12-28
 
 **Demeaned EWMA covariance estimates change.** At span 52 the long-run scale

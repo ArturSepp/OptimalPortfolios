@@ -34,13 +34,15 @@ import numpy as np
 import pandas as pd
 import qis as qis
 from scipy.optimize import minimize
-from typing import List
+from typing import List, Dict, Optional
 
 from optimalportfolios.utils.gaussian_mixture import fit_gaussian_mixture
 from optimalportfolios.utils.portfolio_funcs import compute_portfolio_variance
 from optimalportfolios.optimization.constraints import (Constraints, total_weight_constraint,
                                                         long_only_constraint)
-from optimalportfolios.optimization.solver_diagnostics import validate_scipy_solution
+from optimalportfolios.optimization.solver_diagnostics import (
+    OptimizationOutcome, _store_rolling_outcome, _validate_scipy_outcome,
+)
 from optimalportfolios.optimization.config import OptimiserConfig
 from optimalportfolios.utils.weights_drift import apply_drift_to_weights_0
 
@@ -56,7 +58,10 @@ def rolling_maximize_cara_mixture(prices: pd.DataFrame,
                                   carra: float = 0.5,
                                   n_components: int = 3,
                                   optimiser_config: OptimiserConfig = OptimiserConfig(
-                                      apply_total_to_good_ratio=True)
+                                      apply_total_to_good_ratio=True),
+                                  outcomes: Optional[
+                                      Dict[pd.Timestamp, OptimizationOutcome]
+                                  ] = None,
                                   ) -> pd.DataFrame:
     """
     Compute rolling CARA-optimal portfolios under a Gaussian mixture model.
@@ -71,6 +76,8 @@ def rolling_maximize_cara_mixture(prices: pd.DataFrame,
         carra: CARA risk aversion parameter γ.
         n_components: Number of Gaussian mixture components K.
         optimiser_config: Solver configuration.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
+            Includes solves before any reporting-period filter.
 
     Returns:
         DataFrame of portfolio weights.
@@ -102,18 +109,24 @@ def rolling_maximize_cara_mixture(prices: pd.DataFrame,
                 total_to_good_ratio=len(tickers)/len(rets_.columns),
                 weights_0=weights_0)
 
-            weights_ = wrapper_maximize_cara_mixture(means=params.means,
-                                                     covars=params.covars,
-                                                     probs=params.probs,
-                                                     constraints=constraints1,
-                                                     tickers=rets_.columns.to_list(),
-                                                     carra=carra,
-                                                     optimiser_config=optimiser_config,
-                                                     context=str(pd.Timestamp(date).date()))
+            context = str(pd.Timestamp(date).date())
+            if outcomes is None:
+                outcome = None
+                weights_ = wrapper_maximize_cara_mixture(
+                    means=params.means, covars=params.covars, probs=params.probs,
+                    constraints=constraints1, tickers=rets_.columns.to_list(),
+                    carra=carra, optimiser_config=optimiser_config, context=context)
+            else:
+                outcome = _solve_cara_mixture(
+                    means=params.means, covars=params.covars, probs=params.probs,
+                    constraints=constraints1, carra=carra, verbose=optimiser_config.verbose,
+                    context=context)
+                weights_ = pd.Series(outcome.weights, index=rets_.columns)
             weights_ = weights_.reindex(index=tickers).fillna(0.0)
             weights_0 = weights_
             prev_date = date
             weights[date] = weights_
+            _store_rolling_outcome(outcomes, date, outcome, weights_, prices.columns)
     weights = pd.DataFrame.from_dict(weights, orient='index')
     weights = weights.reindex(columns=tickers).fillna(0.0)
     if time_period is not None:
@@ -187,6 +200,19 @@ def opt_maximize_cara_mixture(means: List[np.ndarray],
         result, the fallback is ``constraints.weights_0``, else the benchmark
         weights, else zeros.
     """
+    return _solve_cara_mixture(means, covars, probs, constraints, carra, verbose, context).weights
+
+
+def _solve_cara_mixture(
+        means: List[np.ndarray],
+        covars: List[np.ndarray],
+        probs: np.ndarray,
+        constraints: Constraints,
+        carra: float,
+        verbose: bool,
+        context: str,
+) -> OptimizationOutcome:
+    """Retain the validation decision for a fitted mixture."""
     n = covars[0].shape[0]
     if constraints.weights_0 is not None:
         x0 = np.array(constraints.weights_0.to_numpy(), dtype=float)
@@ -198,10 +224,8 @@ def opt_maximize_cara_mixture(means: List[np.ndarray],
                    constraints=constraints_,
                    bounds=bounds,
                    options={'disp': verbose, 'ftol': 1e-8})
-    optimal_weights, _is_valid = validate_scipy_solution(
+    return _validate_scipy_outcome(
         res.x, res, constraints, n, solver='SLSQP', context=context)
-
-    return optimal_weights
 
 
 def opt_maximize_cara(means: np.ndarray,

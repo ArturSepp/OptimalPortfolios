@@ -49,7 +49,7 @@ import numpy as np
 import pandas as pd
 import qis as qis
 from scipy.optimize import minimize
-from typing import Dict, Optional, Sequence, Union
+from typing import Dict, Optional, Sequence, Union, Tuple
 
 from optimalportfolios.utils.portfolio_funcs import (compute_portfolio_variance,
                                                      compute_portfolio_risk_contribution_outputs)
@@ -60,7 +60,8 @@ from optimalportfolios.optimization.config import OptimiserConfig
 from optimalportfolios.optimization.risk_allocation.risk_budgeting_solver import (
     solve_constrained_risk_budgeting)
 from optimalportfolios.optimization.solver_diagnostics import (
-    validate_scipy_solution, validate_rb_solution)
+    OptimizationOutcome, _store_rolling_outcome, _validate_rb_outcome, validate_scipy_solution,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +72,8 @@ def rolling_risk_budgeting(prices: pd.DataFrame,
                            covar_dict: Dict[pd.Timestamp, pd.DataFrame],
                            rebalancing_indicators: pd.DataFrame = None,
                            optimiser_config: OptimiserConfig = OptimiserConfig(
-                               apply_total_to_good_ratio=True)
+                               apply_total_to_good_ratio=True),
+                           outcomes: Optional[Dict[pd.Timestamp, OptimizationOutcome]] = None,
                            ) -> pd.DataFrame:
     """
     Compute rolling risk-budgeted portfolios at each rebalancing date.
@@ -91,6 +93,7 @@ def rolling_risk_budgeting(prices: pd.DataFrame,
         covar_dict: Pre-computed covariance matrices keyed by rebalancing date.
         rebalancing_indicators: Optional binary DataFrame for position freezing.
         optimiser_config: Solver configuration.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
 
     Returns:
         DataFrame of portfolio weights.
@@ -147,16 +150,15 @@ def rolling_risk_budgeting(prices: pd.DataFrame,
             prev_date=prev_date, date=date,
             use_drifted_weights_0=optimiser_config.use_drifted_weights_0,
         )
-        weights_ = wrapper_risk_budgeting(pd_covar=pd_covar,
-                                          constraints=constraints,
-                                          weights_0=weights_0,
-                                          risk_budget=risk_budget_t,
-                                          rebalancing_indicators=rebalancing_indicators_t,
-                                          optimiser_config=optimiser_config,
-                                          context=str(pd.Timestamp(date).date()))
+        weights_, outcome = _risk_budgeting_with_outcome(
+            pd_covar=pd_covar, constraints=constraints, weights_0=weights_0,
+            risk_budget=risk_budget_t, rebalancing_indicators=rebalancing_indicators_t,
+            optimiser_config=optimiser_config, detailed_output=False,
+            context=str(pd.Timestamp(date).date()), collect=outcomes is not None)
         weights_0 = weights_  # next date's weights_0: freezing and fallback, not a solver start
         prev_date = date
         weights[date] = weights_
+        _store_rolling_outcome(outcomes, date, outcome, weights_, prices.columns)
     weights = pd.DataFrame.from_dict(weights, orient='index')
     weights = weights.reindex(columns=prices.columns.to_list()).fillna(0.0)
     return weights
@@ -200,6 +202,24 @@ def wrapper_risk_budgeting(pd_covar: pd.DataFrame,
     Returns:
         Portfolio weights as pd.Series (or DataFrame if detailed_output=True).
     """
+    weights, _ = _risk_budgeting_with_outcome(
+        pd_covar, constraints, weights_0, risk_budget, rebalancing_indicators,
+        optimiser_config, detailed_output, context, collect=False)
+    return weights
+
+
+def _risk_budgeting_with_outcome(
+        pd_covar: pd.DataFrame,
+        constraints: Constraints,
+        weights_0: Optional[pd.Series],
+        risk_budget: Optional[Union[pd.Series, Dict[str, float]]],
+        rebalancing_indicators: Optional[pd.Series],
+        optimiser_config: OptimiserConfig,
+        detailed_output: bool,
+        context: str,
+        collect: bool,
+) -> Tuple[Union[pd.Series, pd.DataFrame], Optional[OptimizationOutcome]]:
+    """Align risk budgets and restore frozen holdings, retaining a solve when requested."""
     # A positive exact instrument pin overrides zero-budget exclusion. Keep the
     # pinned asset in the same covariance solve so its cross-covariances affect
     # the freely allocated assets; a rebalancing freeze would not do this.
@@ -248,7 +268,7 @@ def wrapper_risk_budgeting(pd_covar: pd.DataFrame,
         warnings.warn(
             "wrapper_risk_budgeting: no valid assets in covariance matrix, returning zero weights"
         )
-        return pd.Series(0.0, index=pd_covar.index)
+        return pd.Series(0.0, index=pd_covar.index), None
 
     # rescale risk budgets for reduced universe
     if optimiser_config.apply_total_to_good_ratio:
@@ -275,11 +295,15 @@ def wrapper_risk_budgeting(pd_covar: pd.DataFrame,
         rebalancing_indicators=None,
     )
 
-    weights0 = opt_risk_budgeting(covar=clean_covar.to_numpy(),
-                                  constraints=constraints1,
-                                  risk_budget=risk_budget_np,
-                                  verbose=optimiser_config.verbose,
-                                  context=context)
+    if collect:
+        outcome = _solve_risk_budgeting(
+            clean_covar.to_numpy(), constraints1, risk_budget_np, optimiser_config.verbose, context)
+        weights0 = outcome.weights
+    else:
+        outcome = None
+        weights0 = opt_risk_budgeting(
+            covar=clean_covar.to_numpy(), constraints=constraints1, risk_budget=risk_budget_np,
+            verbose=optimiser_config.verbose, context=context)
     weights0[np.isinf(weights0)] = 0.0
     weights = pd.Series(weights0, index=clean_covar.index)
     weights = weights.reindex(index=pd_covar.index).fillna(0.0)
@@ -299,7 +323,7 @@ def wrapper_risk_budgeting(pd_covar: pd.DataFrame,
     else:
         df = weights
 
-    return df
+    return df, outcome
 
 
 def opt_risk_budgeting(covar: np.ndarray,
@@ -327,6 +351,17 @@ def opt_risk_budgeting(covar: np.ndarray,
         rejects its result, the fallback is ``constraints.weights_0``, else the
         benchmark weights, else zeros.
     """
+    return _solve_risk_budgeting(covar, constraints, risk_budget, verbose, context).weights
+
+
+def _solve_risk_budgeting(
+        covar: np.ndarray,
+        constraints: Constraints,
+        risk_budget: Optional[np.ndarray],
+        verbose: bool,
+        context: str,
+) -> OptimizationOutcome:
+    """Solve once and keep the exact validation decision for the aligned assets."""
     n = covar.shape[0]
     if risk_budget is None:
         risk_budget = np.ones(n) / n
@@ -348,11 +383,9 @@ def opt_risk_budgeting(covar: np.ndarray,
         slack = c_rows @ optimal_weights - c_lhs
         print(f"slack={slack}")
 
-    optimal_weights, _is_valid = validate_rb_solution(
+    return _validate_rb_outcome(
         optimal_weights, constraints, n,
         c_rows=c_rows, c_lhs=c_lhs, context=context)
-
-    return optimal_weights
 
 
 def opt_risk_budgeting_scipy(covar: np.ndarray,

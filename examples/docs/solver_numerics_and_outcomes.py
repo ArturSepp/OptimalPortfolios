@@ -6,7 +6,7 @@ asserted after them against a reference computed a different way: eigenvalues fr
 Cholesky factor, the minimum-variance portfolio from the Moore-Penrose pseudo-inverse, residuals
 from the weights and bounds by hand, weight drift from the price ratios, and recording stand-ins
 for the configuration fields that reach the solvers. The script runs offline after
-``pip install optimalportfolios`` and needs no data file or random seed:
+``pip install optimalportfolios`` using the shipped panel and deterministic inputs.
 
     python -m examples.docs.solver_numerics_and_outcomes
 
@@ -482,10 +482,13 @@ def run_local(local: Locals) -> None:
     assert failed.status == 'solver_error' and not failed.accepted
     # The SciPy and risk-budgeting validators share the budget and box check and the fallback.
     from optimalportfolios.optimization import solver_diagnostics
-    for validator in (solver_diagnostics.validate_scipy_solution,
-                      solver_diagnostics.validate_rb_solution,
-                      solver_diagnostics.validate_solution):
-        source = inspect.getsource(validator)
+    for validator, decision in (
+        (solver_diagnostics.validate_scipy_solution, solver_diagnostics._validate_scipy_outcome),
+        (solver_diagnostics.validate_rb_solution, solver_diagnostics._validate_rb_outcome)):
+        assert decision.__name__ + '(' in inspect.getsource(validator)
+    for decision in (solver_diagnostics._validate_scipy_outcome,
+                     solver_diagnostics._validate_rb_outcome, solver_diagnostics.validate_solution):
+        source = inspect.getsource(decision)
         assert '_validate_weight_vector(' in source and '_compute_fallback(' in source
     # The legacy quad_form path, factorize_covar=False, stores no factorisation; here it returns
     # the same portfolio.
@@ -788,11 +791,32 @@ def run_local(local: Locals) -> None:
     expected = drifted(rolling.iloc[1], prices, dates[1], dates[2])
     np.testing.assert_allclose(rolling.iloc[2], expected, rtol=0.0, atol=1e-12)
     assert rolling.iloc[2]['Equity'] > 0.5
-    # Other rolling functions return plain weight tables.
+    # The collector leaves the default weight table unchanged.
     plain = op.rolling_quadratic_optimisation(prices, op.Constraints(is_long_only=True),
                                               {date: distinct for date in dates},
                                               optimiser_config=config)
     assert 'optimization_outcomes' not in plain.attrs
+
+    from optimalportfolios.tests.data.multiasset import load_multiasset_data
+
+    panel = load_multiasset_data().prices.iloc[-72:, :4]
+    monthly = np.log(panel).diff()
+    matrices = {day: 12 * monthly.loc[:day].cov() for day in panel.index[-12::3]}
+    outcomes = {}
+    targets = op.rolling_risk_budgeting(
+        prices=panel, constraints=op.Constraints(is_long_only=True),
+        risk_budget=None, covar_dict=matrices, outcomes=outcomes)
+    audit = op.summarise_rolling_outcomes(outcomes, weights=targets, prices=panel)
+    assert audit.index.equals(targets.index)
+    assert audit['accepted'].all()
+    assert audit['weight_on_unpriced'].eq(0).all()
+    assert audit[['max_hard_violation', 'compliant']].isna().all().all()
+    assert len(audit) == 4
+    for day, allocation in targets.iterrows():
+        np.testing.assert_array_equal(allocation.to_numpy(), outcomes[day].weights)
+        marginal = matrices[day] @ allocation
+        np.testing.assert_allclose(allocation * marginal / (allocation @ marginal),
+                                   .25, rtol=0, atol=1e-8)
 
     # Pitfall: the default solve refuses a materially indefinite covariance with ValueError
     # before any fallback, while the legacy quad_form path accepts it as if it were convex.

@@ -33,6 +33,7 @@ from optimalportfolios.config import PortfolioObjective
 from optimalportfolios.optimization.constraints import Constraints, cvx_covar_variance
 from optimalportfolios.optimization.covar_factorization import factorize_covariance
 from optimalportfolios.optimization.solver_diagnostics import (
+    _store_rolling_outcome,
     OptimizationOutcome,
     validate_solution,
 )
@@ -50,7 +51,10 @@ def rolling_quadratic_optimisation(prices: pd.DataFrame,
                                    expected_returns: pd.DataFrame = None,  # QUADRATIC_UTILITY only
                                    carra: float = 1.0,
                                    optimiser_config: OptimiserConfig = OptimiserConfig(
-                                       apply_total_to_good_ratio=True)
+                                       apply_total_to_good_ratio=True),
+                                   outcomes: Optional[
+                                       Dict[pd.Timestamp, OptimizationOutcome]
+                                   ] = None,
                                    ) -> pd.DataFrame:
     """
     Compute rolling quadratic portfolio optimisation at each rebalancing date.
@@ -67,6 +71,7 @@ def rolling_quadratic_optimisation(prices: pd.DataFrame,
         carra: Risk aversion coefficient γ for QUADRATIC_UTILITY.
         optimiser_config: Solver configuration, including covariance
             factorization policy for each single-date solve.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
 
     Returns:
         DataFrame of portfolio weights.
@@ -100,7 +105,7 @@ def rolling_quadratic_optimisation(prices: pd.DataFrame,
             means = expected_returns.loc[date, :]
         else:
             means = None
-        weights_, _ = wrapper_quadratic_optimisation(
+        weights_, outcome = wrapper_quadratic_optimisation(
             pd_covar=pd_covar,
             constraints=constraints,
             weights_0=weights_0,
@@ -114,6 +119,7 @@ def rolling_quadratic_optimisation(prices: pd.DataFrame,
         weights_0 = weights_
         prev_date = date
         weights[date] = weights_
+        _store_rolling_outcome(outcomes, date, outcome, weights_, prices.columns)
 
     weights = pd.DataFrame.from_dict(weights, orient='index')
     weights = weights.reindex(columns=tickers).fillna(0.0)

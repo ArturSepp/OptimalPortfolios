@@ -985,7 +985,7 @@
     "covariance_conditioning": {
       "path": "docs/images/covariance_conditioning.png",
       "script": "examples/docs/solver_numerics_and_outcomes.py",
-      "script_sha256": "4d149f560ae66c9c6e3fb0d612d377b433d65da73a0b0d011011246b6ad22482",
+      "script_sha256": "14902f544fcea9be3f69fd7100dc0aa77692245bf75addb1a2d384a00b09373f",
       "image_sha256": "12940cdc3be09158e8380c8abef979d05b9cad13196f951ff6433e91457ae6b9",
       "table_sha256": "3dd5cbc96d9b7bfec37cb5be23d573ccbdce72cb251c181a0fcf7bd94f545bf5",
       "parameters": {
@@ -2158,6 +2158,7 @@
     }
   },
   "review": {
+    "rolling_outcomes_recheck": "2026-12-31. The rolling outcomes example leaves the covariance-conditioning figure unchanged. Regenerating the figure before and after the edit produced identical tables and images with six passing checks. The axes, eigenvalue floor and condition number plateau match the published chart pixel for pixel.",
     "rolling_window_recheck": "2026-12-31. The mixture window changes only the local runner assertions in two teaching scripts. Regenerated 26 exhibits with 143 passing checks. All published pixels match. The crypto chart and its table match the recorded hashes after refitting the public panel with the explicit 60-month window. The four table hashes that differ from the historical records match the parent commit byte for byte in the same environment. Retain the original generation records, table hashes and PNGs.",
     "selector_docstring_recheck": "2026-12-29. Regenerated all 26 exhibits after documenting example selectors. All 143 checks passed. Every image matches the published pixels at original size and 736 pixels wide. Of the tables, 24 match the published hashes. The crypto and factor covariance tables match the original scripts byte for byte in the same environment. Retained the published PNGs, table hashes and generation details.",
     "crypto_allocation_recheck": {

@@ -402,10 +402,11 @@ of consuming these covariance matrices. Objective-specific requirements remain i
 > later period while preserving prior holdings, simulate the full intended path and select the
 > reporting period afterwards.
 
-Rolling construction returns weights without a per-date `OptimizationOutcome` table.
-For a review requiring structured solve diagnostics, inspect the lower-level wrapper outcomes
-or use an audited producer such as the [analytics pipeline](documentation_standard.md#analytical-conventions-and-figures).
-Weight sums alone cannot establish solver acceptance or absence of fallback.
+Pass a dictionary as `outcomes` to collect each decision alongside the rolling weights.
+The [rolling outcomes example](solver_numerics_and_outcomes.md#rolling-outcomes) shows
+how `summarise_rolling_outcomes` reports solver acceptance, fallback sources, constraint
+violations and the absolute weight on assets without a finite price. Weight sums alone
+cannot establish solver acceptance.
 
 ### Chronological portfolio model selection
 

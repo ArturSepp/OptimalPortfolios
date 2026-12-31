@@ -28,6 +28,7 @@ from optimalportfolios.optimization._tracking_error_program import _get_program,
 from optimalportfolios.optimization.constraints import Constraints, cvx_covar_variance
 from optimalportfolios.optimization.covar_factorization import factorize_covariance
 from optimalportfolios.optimization.solver_diagnostics import (
+    _store_rolling_outcome,
     OptimizationOutcome,
     validate_solution,
 )
@@ -42,6 +43,7 @@ def rolling_minimise_tracking_error(
         covar_dict: Dict[pd.Timestamp, pd.DataFrame],
         inclusion_indicators: Optional[pd.DataFrame] = None,
         optimiser_config: OptimiserConfig = OptimiserConfig(),
+        outcomes: Optional[Dict[pd.Timestamp, OptimizationOutcome]] = None,
 ) -> pd.DataFrame:
     """Compute rolling minimum-tracking-error portfolio weights.
 
@@ -52,6 +54,7 @@ def rolling_minimise_tracking_error(
         covar_dict: Covariance matrices keyed by rebalancing date.
         inclusion_indicators: Optional binary asset-eligibility panel.
         optimiser_config: Solver and rolling-weight configuration.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
 
     Returns:
         Portfolio weights indexed by the covariance rebalancing dates.
@@ -96,7 +99,7 @@ def rolling_minimise_tracking_error(
             date=date,
             use_drifted_weights_0=optimiser_config.use_drifted_weights_0,
         )
-        weights_t, _ = wrapper_minimise_tracking_error(
+        weights_t, outcome = wrapper_minimise_tracking_error(
             pd_covar=pd_covar,
             benchmark_weights=benchmarks.loc[date],
             constraints=constraints,
@@ -106,6 +109,7 @@ def rolling_minimise_tracking_error(
             context=str(pd.Timestamp(date).date()),
         )
         weights[date] = weights_t
+        _store_rolling_outcome(outcomes, date, outcome, weights_t, prices.columns)
         weights_0 = weights_t
         prev_date = date
 

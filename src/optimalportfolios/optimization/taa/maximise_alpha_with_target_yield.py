@@ -57,6 +57,7 @@ from optimalportfolios.optimization.constraints.backends import (
 )
 from optimalportfolios.optimization.covar_factorization import factorize_covariance
 from optimalportfolios.optimization.solver_diagnostics import (
+    _store_rolling_outcome,
     OptimizationOutcome,
     validate_solution,
 )
@@ -75,7 +76,10 @@ def rolling_maximise_alpha_with_target_return(prices: pd.DataFrame,
                                               ] = None,
                                               soft_tracking_error: bool = False,
                                               optimiser_config: OptimiserConfig = OptimiserConfig(
-                                                  apply_total_to_good_ratio=True)
+                                                  apply_total_to_good_ratio=True),
+                                              outcomes: Optional[
+                                                  Dict[pd.Timestamp, OptimizationOutcome]
+                                              ] = None,
                                               ) -> pd.DataFrame:
     """
     Compute rolling alpha-maximising portfolios with a target return constraint.
@@ -109,6 +113,7 @@ def rolling_maximise_alpha_with_target_return(prices: pd.DataFrame,
             a tight TE budget. When False, TE is a hard constraint if a budget
             is set on ``constraints``.
         optimiser_config: Solver configuration.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
 
     Returns:
         DataFrame of portfolio weights. ``attrs['optimization_outcomes']`` contains
@@ -131,7 +136,7 @@ def rolling_maximise_alpha_with_target_return(prices: pd.DataFrame,
                 index=rebalancing_schedule, method='ffill').fillna(0.0)
 
     weights = {}
-    outcomes = []
+    status_records = []
     weights_0 = None
     prev_date = None
     for date, pd_covar in covar_dict.items():
@@ -163,7 +168,7 @@ def rolling_maximise_alpha_with_target_return(prices: pd.DataFrame,
             optimiser_config=optimiser_config,
             context=str(pd.Timestamp(date).date())
         )
-        outcomes.append(dict(
+        status_records.append(dict(
             date=str(pd.Timestamp(date).date()), accepted=bool(outcome.accepted),
             status=outcome.status, solver=outcome.solver, reason=outcome.reason,
             fallback_source=outcome.fallback_source, compliant=bool(outcome.compliant),
@@ -176,10 +181,11 @@ def rolling_maximise_alpha_with_target_return(prices: pd.DataFrame,
             weights_0 = weights_
             prev_date = date
         weights[date] = weights_
+        _store_rolling_outcome(outcomes, date, outcome, weights_, prices.columns)
 
     weights = pd.DataFrame.from_dict(weights, orient='index')
     weights = weights.reindex(columns=prices.columns.to_list()).fillna(0.0)
-    weights.attrs['optimization_outcomes'] = outcomes
+    weights.attrs['optimization_outcomes'] = status_records
 
     return weights
 

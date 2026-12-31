@@ -51,12 +51,13 @@ design, and reporting are outside this solver.
 import numpy as np
 import pandas as pd
 import cvxpy as cvx
-from typing import Dict, Tuple
+from typing import Dict, Tuple, Optional
 
 from optimalportfolios.utils.filter_nans import filter_covar_and_vectors_for_nans
 from optimalportfolios.optimization.constraints import Constraints, cvx_covar_variance
 from optimalportfolios.optimization.covar_factorization import factorize_covariance
 from optimalportfolios.optimization.solver_diagnostics import (
+    _store_rolling_outcome,
     OptimizationOutcome,
     validate_solution,
 )
@@ -69,7 +70,10 @@ def rolling_maximize_portfolio_sharpe(prices: pd.DataFrame,
                                       constraints: Constraints,
                                       covar_dict: Dict[pd.Timestamp, pd.DataFrame],
                                       optimiser_config: OptimiserConfig = OptimiserConfig(
-                                          apply_total_to_good_ratio=True)
+                                          apply_total_to_good_ratio=True),
+                                      outcomes: Optional[
+                                          Dict[pd.Timestamp, OptimizationOutcome]
+                                      ] = None,
                                       ) -> pd.DataFrame:
     """
     Maximise portfolio Sharpe ratio at each rebalancing date.
@@ -82,6 +86,7 @@ def rolling_maximize_portfolio_sharpe(prices: pd.DataFrame,
         constraints: Portfolio constraints.
         covar_dict: Pre-computed covariance matrices keyed by rebalancing date.
         optimiser_config: Solver configuration.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
 
     Returns:
         DataFrame of portfolio weights.
@@ -99,7 +104,7 @@ def rolling_maximize_portfolio_sharpe(prices: pd.DataFrame,
             prev_date=prev_date, date=date,
             use_drifted_weights_0=optimiser_config.use_drifted_weights_0,
         )
-        weights_, _ = wrapper_maximize_portfolio_sharpe(
+        weights_, outcome = wrapper_maximize_portfolio_sharpe(
             pd_covar=pd_covar,
             means=expected_returns.loc[date, :],
             constraints=constraints,
@@ -109,6 +114,7 @@ def rolling_maximize_portfolio_sharpe(prices: pd.DataFrame,
         weights_0 = weights_
         prev_date = date
         weights[date] = weights_
+        _store_rolling_outcome(outcomes, date, outcome, weights_, prices.columns)
 
     weights = pd.DataFrame.from_dict(weights, orient='index')
     weights = weights.reindex(columns=tickers).fillna(0.0)

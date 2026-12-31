@@ -49,7 +49,7 @@ solver and estimator modules, not here.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -286,6 +286,62 @@ class OptimizationOutcome:
 
 _NAN_METRICS = {"sum_w": float("nan"), "budget_residual": float("nan"),
                 "max_box_violation": float("nan")}
+
+
+def _store_rolling_outcome(
+        outcomes: Optional[Dict[pd.Timestamp, OptimizationOutcome]],
+        date: pd.Timestamp,
+        outcome: Optional[OptimizationOutcome],
+        weights: pd.Series,
+        columns: pd.Index,
+) -> None:
+    """Snapshot the delivered row, keeping the residuals and duals of the actual solve."""
+    if outcomes is None or outcome is None:
+        return
+    target = weights.reindex(columns).fillna(0.0).to_numpy(copy=True)
+    snapshot = replace(outcome, weights=target)
+    # dataclasses.replace does not copy fields with init=False.
+    snapshot._duals.update(outcome._duals)
+    outcomes[pd.Timestamp(date)] = snapshot
+
+
+def summarise_rolling_outcomes(
+        outcomes: Dict[pd.Timestamp, OptimizationOutcome],
+        weights: Optional[pd.DataFrame] = None,
+        prices: Optional[pd.DataFrame] = None,
+) -> pd.DataFrame:
+    """Summarise solver decisions and optional exposure to unavailable prices.
+
+    Args:
+        outcomes: Collector populated by a rolling optimiser, in solve order.
+        weights: Optional date-by-asset targets in the original universe.
+        prices: Optional observed prices. For each target use the last price row
+            at or before its date, preserving missing quotes within that row.
+
+    Returns:
+        One row per solve, indexed by date. Acceptance describes the solver
+        decision. Violation and compliance are missing without hard residuals.
+        With both panels, weight_on_unpriced sums absolute target weights on
+        assets without a finite quote. Dates outside the target table have no
+        exposure measurement.
+    """
+    columns = ['accepted', 'solver', 'status', 'fallback_source', 'reason',
+               'max_hard_violation', 'compliant']
+    rows = []
+    for result in outcomes.values():
+        hard = [row for row in result.constraint_residuals if row.hard]
+        rows.append((result.accepted, result.solver, result.status, result.fallback_source,
+                     result.reason, max((row.violation for row in hard), default=np.nan),
+                     result.compliant if hard else pd.NA))
+    dates = pd.DatetimeIndex(list(outcomes), name='date')
+    summary = pd.DataFrame(rows, index=dates, columns=columns)
+    summary['compliant'] = summary['compliant'].astype('boolean')
+    if weights is not None and prices is not None:
+        observed = prices.loc[~prices.index.duplicated(keep='last')].sort_index()
+        quotes = observed.reindex(columns=weights.columns).reindex(weights.index, method='ffill')
+        unavailable = ~np.isfinite(quotes.to_numpy(dtype=float, na_value=np.nan))
+        summary['weight_on_unpriced'] = weights.abs().where(unavailable, 0.).sum(axis=1)
+    return summary
 
 
 def _weight_metrics(w: Optional[np.ndarray], constraints: Constraints,
@@ -547,6 +603,22 @@ def validate_scipy_solution(
     Returns:
         (weights, is_valid) — ``weights`` is always finite and length ``n``.
     """
+    result = _validate_scipy_outcome(
+        optimal_weights, res, constraints, n, solver, context, budget_atol, bound_atol)
+    return result.weights, result.accepted
+
+
+def _validate_scipy_outcome(
+    optimal_weights: Optional[np.ndarray],
+    res: Any,
+    constraints: Constraints,
+    n: int,
+    solver: str = "SLSQP",
+    context: str = "",
+    budget_atol: float = 1e-4,
+    bound_atol: float = 1e-6,
+) -> OptimizationOutcome:
+    """Keep the validation decision and the exact fallback selected for this solve."""
     tickers = list(_resolve_asset_index(constraints, n_assets=n))
     tag = f"[{context}] " if context else ""
     success = getattr(res, "success", None)
@@ -554,15 +626,17 @@ def validate_scipy_solution(
     message = str(getattr(res, "message", "") or "")
 
     def _reject(reason: str, level: int = logging.ERROR,
-                w: Optional[np.ndarray] = None) -> Tuple[np.ndarray, bool]:
-        """Log the rejection and return ``(fallback, False)`` for ``reason``."""
+                w: Optional[np.ndarray] = None) -> OptimizationOutcome:
+        """Return the fallback and record the reason for rejecting the candidate."""
         fallback, source = _compute_fallback(constraints, tickers, n)
         msg = (f"{tag}solver={solver} success={success} status={status}: "
                f"REJECTED solution ({reason}; scipy: {message}); "
                f"falling back to {source}.")
         _emit_diag(level, msg, context, solver, str(status), "rejected", False,
                    reason, source, w, constraints, tickers, n)
-        return fallback, False
+        return OptimizationOutcome(
+            fallback, False, solver, str(status), context, reason=reason,
+            fallback_source=source, constraints=constraints)
 
     if optimal_weights is None:
         return _reject("scipy returned no weights", logging.WARNING)
@@ -590,7 +664,7 @@ def validate_scipy_solution(
                f"(sum(w)={float(np.sum(w)):.6g}).",
                context, solver, str(status), "accepted", True,
                "", None, w, constraints, tickers, n)
-    return w, True
+    return OptimizationOutcome(w, True, solver, str(status), context, constraints=constraints)
 
 
 def validate_rb_solution(
@@ -637,18 +711,40 @@ def validate_rb_solution(
     Returns:
         (weights, is_valid) — ``weights`` is always finite and length ``n``.
     """
+    result = _validate_rb_outcome(
+        optimal_weights, constraints, n, solver, context, converged, budget_atol, bound_atol,
+        c_rows, c_lhs, group_atol)
+    return result.weights, result.accepted
+
+
+def _validate_rb_outcome(
+    optimal_weights: Optional[np.ndarray],
+    constraints: Constraints,
+    n: int,
+    solver: str = "risk_budgeting",
+    context: str = "",
+    converged: Optional[bool] = None,
+    budget_atol: float = 1e-4,
+    bound_atol: float = 1e-6,
+    c_rows: Optional[np.ndarray] = None,
+    c_lhs: Optional[np.ndarray] = None,
+    group_atol: float = 1e-4,
+) -> OptimizationOutcome:
+    """Keep the validation decision and the exact fallback selected for this solve."""
     tickers = list(_resolve_asset_index(constraints, n_assets=n))
     tag = f"[{context}] " if context else ""
 
     def _reject(reason: str, level: int = logging.ERROR,
-                w: Optional[np.ndarray] = None) -> Tuple[np.ndarray, bool]:
-        """Log the rejection and return ``(fallback, False)`` for ``reason``."""
+                w: Optional[np.ndarray] = None) -> OptimizationOutcome:
+        """Return the fallback and record the reason for rejecting the candidate."""
         fallback, source = _compute_fallback(constraints, tickers, n)
         msg = (f"{tag}solver={solver}: REJECTED solution ({reason}); "
                f"falling back to {source}.")
         _emit_diag(level, msg, context, solver, None, "rejected", False,
                    reason, source, w, constraints, tickers, n)
-        return fallback, False
+        return OptimizationOutcome(
+            fallback, False, solver, None, context, reason=reason,
+            fallback_source=source, constraints=constraints)
 
     if optimal_weights is None:
         return _reject("risk-budgeting solver returned no solution", logging.WARNING)
@@ -671,7 +767,7 @@ def validate_rb_solution(
                f"{tag}solver={solver}: accepted (sum(w)={float(np.sum(w)):.6g}).",
                context, solver, None, "accepted", True,
                "", None, w, constraints, tickers, n)
-    return w, True
+    return OptimizationOutcome(w, True, solver, None, context, constraints=constraints)
 
 
 def check_covar_conditioning(

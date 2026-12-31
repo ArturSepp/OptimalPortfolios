@@ -25,6 +25,7 @@ from optimalportfolios.optimization.solver_diagnostics import (
     ConstraintResidual,
     OptimizationOutcome,
     evaluate_constraint_residuals,
+    summarise_rolling_outcomes,
 )
 
 # constraints

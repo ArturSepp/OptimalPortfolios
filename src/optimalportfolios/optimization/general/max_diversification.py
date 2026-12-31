@@ -31,13 +31,15 @@ estimation, policy definition, and reporting are external.
 import numpy as np
 import pandas as pd
 from scipy.optimize import OptimizeResult, minimize
-from typing import List, Dict
+from typing import List, Dict, Optional, Tuple
 
 # optimalportfolios
 from optimalportfolios.utils.portfolio_funcs import calculate_diversification_ratio
 from optimalportfolios.utils.filter_nans import filter_covar_and_vectors_for_nans
 from optimalportfolios.optimization.constraints import Constraints
-from optimalportfolios.optimization.solver_diagnostics import validate_scipy_solution
+from optimalportfolios.optimization.solver_diagnostics import (
+    OptimizationOutcome, _store_rolling_outcome, _validate_scipy_outcome,
+)
 from optimalportfolios.optimization.config import OptimiserConfig
 from optimalportfolios.utils.weights_drift import apply_drift_to_weights_0
 
@@ -46,7 +48,8 @@ def rolling_maximise_diversification(
         prices: pd.DataFrame,
         constraints: Constraints,
         covar_dict: Dict[pd.Timestamp, pd.DataFrame],
-        optimiser_config: OptimiserConfig = OptimiserConfig(apply_total_to_good_ratio=True)
+        optimiser_config: OptimiserConfig = OptimiserConfig(apply_total_to_good_ratio=True),
+        outcomes: Optional[Dict[pd.Timestamp, OptimizationOutcome]] = None,
 ) -> pd.DataFrame:
     """
     Compute rolling maximum diversification portfolios.
@@ -57,6 +60,7 @@ def rolling_maximise_diversification(
         constraints: Portfolio constraints.
         covar_dict: Pre-computed covariance matrices keyed by rebalancing date.
         optimiser_config: Solver configuration.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
 
     Returns:
         DataFrame of portfolio weights.
@@ -70,14 +74,13 @@ def rolling_maximise_diversification(
             prev_date=prev_date, date=date,
             use_drifted_weights_0=optimiser_config.use_drifted_weights_0,
         )
-        weights_ = wrapper_maximise_diversification(pd_covar=pd_covar,
-                                                    constraints=constraints,
-                                                    weights_0=weights_0,
-                                                    optimiser_config=optimiser_config,
-                                                    context=str(pd.Timestamp(date).date()))
+        weights_, outcome = _diversification_with_outcome(
+            pd_covar=pd_covar, constraints=constraints, weights_0=weights_0,
+            optimiser_config=optimiser_config, context=str(pd.Timestamp(date).date()))
         weights_0 = weights_
         prev_date = date
         weights[date] = weights_
+        _store_rolling_outcome(outcomes, date, outcome, weights_, prices.columns)
 
     weights = pd.DataFrame.from_dict(weights, orient='index')
     weights = weights.reindex(columns=prices.columns).fillna(0.0)
@@ -103,6 +106,19 @@ def wrapper_maximise_diversification(
     Returns:
         Portfolio weights as pd.Series aligned to pd_covar.index.
     """
+    weights, _ = _diversification_with_outcome(
+        pd_covar, constraints, weights_0, optimiser_config, context)
+    return weights
+
+
+def _diversification_with_outcome(
+        pd_covar: pd.DataFrame,
+        constraints: Constraints,
+        weights_0: Optional[pd.Series],
+        optimiser_config: OptimiserConfig,
+        context: str,
+) -> Tuple[pd.Series, OptimizationOutcome]:
+    """Filter the covariance, solve once and restore the original asset order."""
     vectors = None
     clean_covar, good_vectors = filter_covar_and_vectors_for_nans(pd_covar=pd_covar,
                                                                   vectors=vectors)
@@ -117,13 +133,10 @@ def wrapper_maximise_diversification(
                                                          total_to_good_ratio=total_to_good_ratio,
                                                          weights_0=weights_0)
 
-    weights = opt_maximise_diversification(covar=clean_covar.to_numpy(),
-                                           constraints=constraints1,
-                                           verbose=optimiser_config.verbose,
-                                           context=context)
-    weights = pd.Series(weights, index=clean_covar.columns)
-    weights = weights.reindex(index=pd_covar.columns).fillna(0.0)
-    return weights
+    outcome = _solve_diversification(
+        clean_covar.to_numpy(), constraints1, verbose=optimiser_config.verbose, context=context)
+    weights = pd.Series(outcome.weights, index=clean_covar.columns)
+    return weights.reindex(index=pd_covar.columns).fillna(0.0), outcome
 
 
 def opt_maximise_diversification(covar: np.ndarray,
@@ -150,6 +163,18 @@ def opt_maximise_diversification(covar: np.ndarray,
     Returns:
         Optimal weights (N,). Falls back to weights_0 or zeros on failure.
     """
+    return _solve_diversification(covar, constraints, verbose, ftol, maxiter, context).weights
+
+
+def _solve_diversification(
+        covar: np.ndarray,
+        constraints: Constraints,
+        verbose: bool,
+        ftol: float = 1e-8,
+        maxiter: int = 500,
+        context: str = '',
+) -> OptimizationOutcome:
+    """Retain the SLSQP decision and the fallback source selected by validation."""
     n = covar.shape[0]
     x0 = np.ones(n) / n
 
@@ -170,10 +195,8 @@ def opt_maximise_diversification(covar: np.ndarray,
     if res.success and optimal_weights is not None and constraints.is_long_only:
         # SLSQP can leave tiny negative weights; clip before validating
         optimal_weights = np.where(optimal_weights > 0.0, optimal_weights, 0.0)
-    optimal_weights, _is_valid = validate_scipy_solution(
+    return _validate_scipy_outcome(
         optimal_weights, res, constraints, n, solver='SLSQP', context=context)
-
-    return optimal_weights
 
 
 def max_diversification_objective(w: np.ndarray, pars: List[np.ndarray]) -> float:

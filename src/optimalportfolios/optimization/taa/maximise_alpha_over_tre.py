@@ -42,6 +42,7 @@ from typing import Dict, Optional, Tuple, Union
 from optimalportfolios.optimization.constraints import Constraints, ConstraintEnforcementType
 from optimalportfolios.optimization.covar_factorization import factorize_covariance
 from optimalportfolios.optimization.solver_diagnostics import (
+    _store_rolling_outcome,
     OptimizationOutcome,
     diagnose_solver_failure,
     validate_solution,
@@ -62,6 +63,9 @@ def rolling_maximise_alpha_over_tre(prices: pd.DataFrame,
                                     benchmark_beta_loadings: Optional[pd.DataFrame] = None,
                                     volatility_covar_dict: Optional[
                                         Dict[pd.Timestamp, pd.DataFrame]
+                                    ] = None,
+                                    outcomes: Optional[
+                                        Dict[pd.Timestamp, OptimizationOutcome]
                                     ] = None,
                                     ) -> pd.DataFrame:
     """
@@ -85,6 +89,7 @@ def rolling_maximise_alpha_over_tre(prices: pd.DataFrame,
             ``covar_dict`` dates with as-of lookback.
         volatility_covar_dict: Optional dated covariance overrides for the absolute
             volatility cap only. Each rebalance requires an exact date match.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
 
     Returns:
         DataFrame of portfolio weights.
@@ -140,7 +145,7 @@ def rolling_maximise_alpha_over_tre(prices: pd.DataFrame,
             if not isinstance(matrix, pd.DataFrame):
                 raise ValueError(f"Missing volatility_covar for {date}")
             constraints_t = constraints_t.copy(volatility_covar=matrix)
-        weights_, _ = wrapper_maximise_alpha_over_tre(
+        weights_, outcome = wrapper_maximise_alpha_over_tre(
             pd_covar=pd_covar,
             alphas=alphas_t,
             benchmark_weights=benchmark_weights.loc[date, :],
@@ -158,6 +163,7 @@ def rolling_maximise_alpha_over_tre(prices: pd.DataFrame,
             weights_0 = weights_
             prev_date = date
         weights[date] = weights_
+        _store_rolling_outcome(outcomes, date, outcome, weights_, prices.columns)
 
     weights = pd.DataFrame.from_dict(weights, orient='index')
     weights = weights.reindex(columns=prices.columns.to_list()).fillna(0.0)

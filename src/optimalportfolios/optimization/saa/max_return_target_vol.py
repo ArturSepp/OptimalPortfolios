@@ -41,7 +41,7 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 import cvxpy as cvx
-from typing import Union, Dict, Tuple
+from typing import Union, Dict, Tuple, Optional
 
 from optimalportfolios.optimization.constraints import (
     ConstraintEnforcementType,
@@ -54,6 +54,7 @@ from optimalportfolios.optimization.constraints.backends import (
 )
 from optimalportfolios.optimization.covar_factorization import factorize_covariance
 from optimalportfolios.optimization.solver_diagnostics import (
+    _store_rolling_outcome,
     OptimizationOutcome,
     validate_solution,
 )
@@ -69,7 +70,10 @@ def rolling_max_return_target_vol(prices: pd.DataFrame,
                                   benchmark_weights: Union[pd.Series, pd.DataFrame, None],
                                   covar_dict: Dict[pd.Timestamp, pd.DataFrame],
                                   rebalancing_indicators: pd.DataFrame = None,
-                                  optimiser_config: OptimiserConfig = OptimiserConfig()
+                                  optimiser_config: OptimiserConfig = OptimiserConfig(),
+                                  outcomes: Optional[
+                                      Dict[pd.Timestamp, OptimizationOutcome]
+                                  ] = None,
                                   ) -> pd.DataFrame:
     """
     Compute rolling return-maximising portfolios with a volatility budget.
@@ -92,6 +96,7 @@ def rolling_max_return_target_vol(prices: pd.DataFrame,
         rebalancing_indicators: Optional binary DataFrame for position freezing.
         optimiser_config: Solver configuration, including covariance
             factorization policy for each single-date solve.
+        outcomes: Optional dictionary to fill with solver outcomes by decision date.
 
     Returns:
         DataFrame of portfolio weights.
@@ -128,7 +133,7 @@ def rolling_max_return_target_vol(prices: pd.DataFrame,
             prev_date=prev_date, date=date,
             use_drifted_weights_0=optimiser_config.use_drifted_weights_0,
         )
-        weights_, _ = wrapper_max_return_target_vol(
+        weights_, outcome = wrapper_max_return_target_vol(
             pd_covar=pd_covar,
             expected_returns=expected_returns.loc[date, :],
             target_vol=target_vols[date],
@@ -146,6 +151,7 @@ def rolling_max_return_target_vol(prices: pd.DataFrame,
             weights_0 = weights_
             prev_date = date
         weights[date] = weights_
+        _store_rolling_outcome(outcomes, date, outcome, weights_, prices.columns)
 
     weights = pd.DataFrame.from_dict(weights, orient='index')
     weights = weights.reindex(columns=prices.columns).fillna(0.0)

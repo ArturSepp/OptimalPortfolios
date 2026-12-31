@@ -700,6 +700,7 @@
       "factorize_covariance",
       "filter_covar_and_vectors_for_nans",
       "OptimizationOutcome",
+      "summarise_rolling_outcomes",
       "ConstraintResidual",
       "evaluate_constraint_residuals"
     ],
