@@ -49,6 +49,14 @@ for the BibTeX entries.
 [analytics gallery](https://optimalportfolios.readthedocs.io/en/latest/analytics_gallery.html) ·
 [production quickstart](examples/getting_started/production_quickstart.py)
 
+| Task | Where to start |
+|---|---|
+| Find the right call for your inputs | [Start here](https://optimalportfolios.readthedocs.io/en/latest/#start-here) |
+| Set a strategic allocation by risk budgets | [Risk budgeting](https://optimalportfolios.readthedocs.io/en/latest/risk_budgeting.html) |
+| Tilt a tactical allocation within a tracking-error budget | [Alpha over tracking error](https://optimalportfolios.readthedocs.io/en/latest/alpha_over_tracking_error.html) |
+| Plan trades under ticket and cash limits | [Execution examples](https://optimalportfolios.readthedocs.io/en/latest/execution_examples.html) |
+| Find papers and replication code | [Research papers](https://optimalportfolios.readthedocs.io/en/latest/research_papers.html) |
+
 ---
 
 ## Why optimalportfolios
@@ -109,6 +117,100 @@ plugs into the rolling backtester through one dispatch function; the
 [software-design guide](https://optimalportfolios.readthedocs.io/en/latest/software_design.html)
 explains these boundaries.
 
+<a id="quick-start-offline-rolling-backtest"></a>
+
+## Five-minute quickstart
+
+The [production quickstart](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/getting_started/production_quickstart.py) is the authoritative
+source for the first-use workflow. It runs entirely offline on the multi-asset fixture shipped in
+the wheel and writes no files:
+
+```bash
+pip install optimalportfolios
+python examples/getting_started/production_quickstart.py
+```
+
+For a zero-setup trial, [open the mechanically checked mirror in
+Colab](https://colab.research.google.com/github/ArturSepp/OptimalPortfolios/blob/main/examples/getting_started/production_quickstart.ipynb).
+The notebook installs the latest PyPI release, prints its version, and adds no notebook dependency
+to the package.
+
+The script uses a documented six-asset slice, a point-in-time 24-month EWMA covariance estimator,
+quarterly constrained minimum-variance weights, a one-month implementation lag, and 10 basis
+points of transaction costs. It prints the data range, rolling-weight dimensions, final weights,
+final NAV, and measured runtime. The
+[rendered quickstart documentation](https://optimalportfolios.readthedocs.io/en/latest/quickstart.html)
+includes this same file directly, so the example and documentation cannot drift.
+
+### A minimal executable example
+
+The example below uses six assets from the same offline fixture. It sets strategic risk
+budgets, then tilts the portfolio towards momentum while keeping annualised tracking error
+within 2% of the strategic allocation.
+
+```python
+import pandas as pd
+import qis
+import optimalportfolios as op
+from optimalportfolios.tests.data.multiasset import load_multiasset_data
+
+assets = ['Global Bonds', 'US Treasuries', 'Global HY Bonds', 'MSCI World USD', 'Hedge Funds',
+          'Commodities EX-Precious']
+prices = load_multiasset_data().prices.loc['2010-01-31':, assets]
+time_period = qis.TimePeriod('2015-03-31', prices.index[-1])
+
+# 1. dated covariances: point in time, annualised, one per quarter end
+estimator = op.EwmaCovarEstimator(returns_freq='ME', span=24, rebalancing_freq='QE')
+covar_dict = estimator.fit_rolling_covars(prices=prices, time_period=time_period)
+
+# 2. strategic allocation: each asset contributes its budget to portfolio risk
+risk_budget = pd.Series([0.10, 0.10, 0.15, 0.35, 0.15, 0.15], index=assets)
+saa = op.rolling_risk_budgeting(prices=prices,
+                                constraints=op.Constraints(is_long_only=True),
+                                risk_budget=risk_budget,
+                                covar_dict=covar_dict)
+
+# 3. tactical allocation: tilt to momentum within 2% tracking error to the strategic weights
+alphas, _ = op.compute_momentum_alpha(prices=prices, returns_freq='ME', long_span=12)
+taa_constraints = op.Constraints(is_long_only=True, tracking_err_vol_constraint=0.02)
+taa = op.rolling_maximise_alpha_over_tre(prices=prices,
+                                         alphas=alphas,
+                                         benchmark_weights=saa,
+                                         covar_dict=covar_dict,
+                                         constraints=taa_constraints)
+
+risk_gap, tracking_errors = 0.0, []
+for date, covar in covar_dict.items():
+    weights = saa.loc[date]
+    risk_contributions = weights * (covar @ weights) / (weights @ covar @ weights)
+    risk_gap = max(risk_gap, float((risk_contributions - risk_budget).abs().max()))
+    active = taa.loc[date] - weights
+    tracking_errors.append(float((active @ covar @ active) ** 0.5))
+
+print(f"rebalance dates: {len(saa.index)}")
+print(f"risk contributions equal budgets: {risk_gap < 1e-6}")
+print(f"tracking error within 2%: {max(tracking_errors) < 0.02 + 1e-6}")
+print(f"long only: {bool((saa >= -1e-6).all().all() and (taa >= -1e-6).all().all())}")
+fully_invested = saa.sum(axis=1).round(6).eq(1.0).all() and taa.sum(axis=1).round(6).eq(1.0).all()
+print(f"fully invested: {bool(fully_invested)}")
+```
+
+```result
+rebalance dates: 45
+risk contributions equal budgets: True
+tracking error within 2%: True
+long only: True
+fully invested: True
+```
+
+`readme_test.py` runs this block and compares its output with the `result` fence. The checks
+cover the rebalance count, risk contributions, tracking error, long-only constraint and
+full investment.
+
+The committed multi-asset fixture keeps this example offline. The same pipeline
+supports price panels with NaNs and different start dates, while preserving
+roll-forward estimation (no hindsight bias) and drift-aware turnover accounting.
+
 ## Installation
 
 Install from PyPI:
@@ -151,10 +253,10 @@ groups described under [Testing](#testing).
 ## Table of contents
 
 1. [Why optimalportfolios](#why-optimalportfolios)
-2. [Installation](#installation)
-3. [Statement of need](#statement-of-need)
-4. [Overview](#overview)
-5. [Five-minute quickstart](#five-minute-quickstart)
+2. [Five-minute quickstart](#five-minute-quickstart)
+3. [Installation](#installation)
+4. [Statement of need](#statement-of-need)
+5. [Overview](#overview)
 6. [Examples](#examples)
 7. [Testing](#testing)
 8. [Changelog](#changelog)
@@ -247,87 +349,6 @@ object can be inspected before its separate downstream use.
 
 This table groups the analytics by workflow. The exact package-root import inventory and callable
 signatures are maintained in the [API reference](https://optimalportfolios.readthedocs.io/en/latest/api.html).
-
-<a id="quick-start-offline-rolling-backtest"></a>
-
-## Five-minute quickstart
-
-The [production quickstart](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/getting_started/production_quickstart.py) is the authoritative
-source for the first-use workflow. It runs entirely offline on the multi-asset fixture shipped in
-the wheel and writes no files:
-
-```bash
-pip install optimalportfolios
-python examples/getting_started/production_quickstart.py
-```
-
-For a zero-setup trial, [open the mechanically checked mirror in
-Colab](https://colab.research.google.com/github/ArturSepp/OptimalPortfolios/blob/main/examples/getting_started/production_quickstart.ipynb).
-The notebook installs the latest PyPI release, prints its version, and adds no notebook dependency
-to the package.
-
-The script uses a documented six-asset slice, a point-in-time 24-month EWMA covariance estimator,
-quarterly constrained minimum-variance weights, a one-month implementation lag, and 10 basis
-points of transaction costs. It prints the data range, rolling-weight dimensions, final weights,
-final NAV, and measured runtime. The
-[rendered quickstart documentation](https://optimalportfolios.readthedocs.io/en/latest/quickstart.html)
-includes this same file directly, so the example and documentation cannot drift.
-
-### A minimal executable example
-
-The script above remains the authoritative first-use workflow. The shorter version below exists so
-that the README's own code is executed rather than trusted:
-
-```python
-import qis
-from optimalportfolios import (
-    Constraints,
-    EwmaCovarEstimator,
-    PortfolioObjective,
-    compute_rolling_optimal_weights,
-)
-from optimalportfolios.tests.data.multiasset import load_multiasset_data
-
-prices = load_multiasset_data().prices.iloc[-120:, :4]
-time_period = qis.TimePeriod(prices.index[0], prices.index[-1])
-
-# estimate covariance → optimise → get rolling weights
-estimator = EwmaCovarEstimator(returns_freq='ME', span=24, rebalancing_freq='QE')
-covar_dict = estimator.fit_rolling_covars(prices=prices, time_period=time_period)
-weights = compute_rolling_optimal_weights(prices=prices,
-                                          portfolio_objective=PortfolioObjective.MAX_DIVERSIFICATION,
-                                          constraints=Constraints(is_long_only=True),
-                                          time_period=time_period,
-                                          covar_dict=covar_dict)
-
-# backtest with transaction costs
-portfolio = qis.backtest_model_portfolio(prices=prices.loc[weights.index[0]:], weights=weights,
-                                         rebalancing_costs=0.001, ticker='MaxDiv')
-
-print(f"assets: {list(weights.columns)}")
-print(f"rebalance dates: {len(weights.index)}")
-print(f"long only: {bool((weights >= -1e-6).all().all())}")
-print(f"fully invested: {bool(weights.sum(axis=1).round(6).eq(1.0).all())}")
-print(f"nav name: {portfolio.nav.name}")
-```
-
-```result
-assets: ['Global Bonds', 'Global IG Bonds', 'US Treasuries', 'US TIPs']
-rebalance dates: 39
-long only: True
-fully invested: True
-nav name: MaxDiv
-```
-
-`readme_test.py` executes the block above and diffs its output against that
-`result` fence, so this example cannot drift from what the package actually
-does. Structural facts are asserted rather than weights: a solver-version change
-may move an allocation by 1e-9, but it must not change the rebalance schedule,
-break long-only, or stop the book being fully invested.
-
-The committed multi-asset fixture keeps this example offline. The same pipeline
-supports price panels with NaNs and different start dates, while preserving
-roll-forward estimation (no hindsight bias) and drift-aware turnover accounting.
 
 ## Examples
 
