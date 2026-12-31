@@ -81,6 +81,10 @@ def rolling_maximize_cara_mixture(prices: pd.DataFrame,
 
     Returns:
         DataFrame of portfolio weights.
+
+    References:
+        Sepp, A. (2023). Optimal allocation to cryptocurrencies in diversified portfolios. Risk,
+        October, 1–6. Preprint DOI 10.2139/ssrn.4217841. Four allocation methods.
     """
     returns = qis.to_returns(prices=prices, is_log_returns=True, drop_first=True, freq=returns_freq)
     rebalancing_schedule = qis.generate_rebalancing_indicators(df=returns, freq=rebalancing_freq)

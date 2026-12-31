@@ -64,6 +64,10 @@ def rolling_maximise_diversification(
 
     Returns:
         DataFrame of portfolio weights.
+
+    References:
+        Sepp, A. (2023). Optimal allocation to cryptocurrencies in diversified portfolios. Risk,
+        October, 1–6. Preprint DOI 10.2139/ssrn.4217841. Four allocation methods.
     """
     weights = {}
     weights_0 = None

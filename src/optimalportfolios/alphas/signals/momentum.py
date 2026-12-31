@@ -127,6 +127,11 @@ def compute_momentum_alpha(prices: pd.DataFrame,
 
     Returns:
         Tuple of (momentum_score, raw_momentum).
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Alpha signals.
     """
     if isinstance(returns_freq, pd.Series):
         return _compute_momentum_alpha_mixed_freq(

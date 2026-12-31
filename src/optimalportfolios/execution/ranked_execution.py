@@ -853,6 +853,11 @@ def wrapper_ranked_execution(
     Checkpoints cover enumeration and each native solve, including numerical retries.
     An in-flight operation may finish after the deadline. The unlimited search keeps
     its original phase order and budgets when ``time_limit_s`` is ``None``.
+
+    References:
+        Sepp, A. (18 November 2026). Replication bundle for Execution-Constrained Portfolio
+        Rebalancing: Trading Costs and Coordinated Trades. Zenodo. DOI 10.5281/zenodo.24354159.
+        Exact, Ranked and Kernel execution.
     """
     if config.time_limit_s is None:
         return _search_ranked(problem, config)

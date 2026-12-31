@@ -90,6 +90,10 @@ def rolling_maximize_portfolio_sharpe(prices: pd.DataFrame,
 
     Returns:
         DataFrame of portfolio weights.
+
+    References:
+        Sepp, A. (2023). Optimal allocation to cryptocurrencies in diversified portfolios. Risk,
+        October, 1–6. Preprint DOI 10.2139/ssrn.4217841. Four allocation methods.
     """
     rebalancing_dates = list(covar_dict.keys())
     expected_returns = expected_returns.reindex(index=rebalancing_dates, method='ffill')
@@ -214,6 +218,10 @@ def cvx_maximize_portfolio_sharpe(covar: np.ndarray,
 
     Returns:
         Structured outcome containing safe weights and diagnostics.
+
+    References:
+        Sepp, A. and Kastenholz, M. (2027). The Convexity Premium of Portfolio Overlays. Journal
+        of Investment Management, 25(1), forthcoming. Coverage-floor allocation.
     """
     if constraints.max_exposure != constraints.min_exposure:
         # exposure band, long-only or long-short: Charnes-Cooper requires equality sum constraint

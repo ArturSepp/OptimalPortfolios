@@ -74,6 +74,11 @@ def wrapper_kernel_execution(
     cutoffs use the full scored objective F, including proportional trade costs.
     Bounds describe restricted subproblems only, not a global certificate.
     A backend failure is recorded and preserves an audited base, if available.
+
+    References:
+        Sepp, A. (18 November 2026). Replication bundle for Execution-Constrained Portfolio
+        Rebalancing: Trading Costs and Coordinated Trades. Zenodo. DOI 10.5281/zenodo.24354159.
+        Exact, Ranked and Kernel execution.
     """
     started = perf_counter()
     deadline = started + config.time_limit_s

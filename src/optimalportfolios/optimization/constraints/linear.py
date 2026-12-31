@@ -25,6 +25,10 @@ class LinearConstraints:
         upper: Optional upper bounds indexed by policy names.
         relative_to_invested: Express each bound as a share of the sum of holdings.
             Omitted assets count as zero when restricting the solver universe.
+
+    References:
+        Sepp, A. and Kastenholz, M. (2027). The Convexity Premium of Portfolio Overlays. Journal
+        of Investment Management, 25(1), forthcoming. Coverage-floor allocation.
     """
 
     loadings: pd.DataFrame

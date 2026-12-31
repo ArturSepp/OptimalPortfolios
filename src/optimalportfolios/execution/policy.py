@@ -109,6 +109,11 @@ def solve_execution_portfolio(trade_table, base_constraints, covariance, config,
 
     A configured position cap is applied to the prepared problem, and an
     unreachable cap fails before any solve, with its numbers in the diagnostics.
+
+    References:
+        Sepp, A. (18 November 2026). Replication bundle for Execution-Constrained Portfolio
+        Rebalancing: Trading Costs and Coordinated Trades. Zenodo. DOI 10.5281/zenodo.24354159.
+        Exact, Ranked and Kernel execution.
     """
     diagnostics = {}
     try:

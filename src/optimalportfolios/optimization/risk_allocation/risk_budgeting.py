@@ -97,6 +97,15 @@ def rolling_risk_budgeting(prices: pd.DataFrame,
 
     Returns:
         DataFrame of portfolio weights.
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Strategic allocation by risk
+        budgets.
+
+        Sepp, A. (2023). Optimal allocation to cryptocurrencies in diversified portfolios. Risk,
+        October, 1–6. Preprint DOI 10.2139/ssrn.4217841. Four allocation methods.
     """
     # Single-asset explicit budget: trivial 100% allocation at every rebalancing
     # date. With risk_budget=None (equal budgets) the full path handles any
@@ -201,6 +210,12 @@ def wrapper_risk_budgeting(pd_covar: pd.DataFrame,
 
     Returns:
         Portfolio weights as pd.Series (or DataFrame if detailed_output=True).
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Strategic allocation by risk
+        budgets.
     """
     weights, _ = _risk_budgeting_with_outcome(
         pd_covar, constraints, weights_0, risk_budget, rebalancing_indicators,
@@ -796,6 +811,12 @@ def solve_for_risk_budgets_from_given_weights(prices: pd.DataFrame,
         RuntimeError: If no candidate reproduces the averaged target weights. The message
             lists the targeted assets whose marginal risk contribution is negative on some
             dates, with the share of such dates.
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Risk budgets fitted to a target
+        allocation.
     """
     # Single-asset universe: the only budget consistent with sum=1 is 1.0
     # on the lone asset. Skip the solver — it would be infeasible under the

@@ -247,6 +247,11 @@ def wrapper_exact_execution(
     one fixed-state repair has its own short post-solve allowance. Refinement is
     separately audited and attributed; raw native statuses are preserved. Native
     bound certification is separate from delivery. In-progress work can overrun.
+
+    References:
+        Sepp, A. (18 November 2026). Replication bundle for Execution-Constrained Portfolio
+        Rebalancing: Trading Costs and Coordinated Trades. Zenodo. DOI 10.5281/zenodo.24354159.
+        Exact, Ranked and Kernel execution.
     """
     if not np.isfinite(time_limit_s) or time_limit_s <= 0 or threads < 1 or gap_rel < 0:
         raise ValueError("Invalid Exact budget or solver controls")

@@ -93,6 +93,17 @@ def rolling_maximise_alpha_over_tre(prices: pd.DataFrame,
 
     Returns:
         DataFrame of portfolio weights.
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Tactical allocation by alpha over
+        tracking error with limits per asset class, turnover groups and mixed rebalancing.
+
+        Sepp, A., Hansen, E. H. and Kastenholz, M. (2027). Capital Market Assumptions and
+        Strategic Asset Allocation Using Multi-Asset Tradable Factors. The Journal of Portfolio
+        Management, forthcoming. DOI 10.3905/jpm.2026.108. Strategic allocation from capital
+        market assumptions.
     """
     rebalancing_dates = list(covar_dict.keys())
 
@@ -202,6 +213,17 @@ def wrapper_maximise_alpha_over_tre(pd_covar: pd.DataFrame,
 
     Returns:
         Portfolio weights and the structured solver outcome.
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Tactical allocation by alpha over
+        tracking error with limits per asset class, turnover groups and mixed rebalancing.
+
+        Sepp, A., Hansen, E. H. and Kastenholz, M. (2027). Capital Market Assumptions and
+        Strategic Asset Allocation Using Multi-Asset Tradable Factors. The Journal of Portfolio
+        Management, forthcoming. DOI 10.3905/jpm.2026.108. Strategic allocation from capital
+        market assumptions.
     """
     if alphas is None:
         vectors = None

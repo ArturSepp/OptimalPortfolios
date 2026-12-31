@@ -40,3 +40,60 @@ preferred-citation:
   year: 2026
   doi: "10.3905/jpm.2025.1.806"
   url: "https://eprints.pm-research.com/17511/143431/index.html"
+references:
+  - type: article
+    title: "Optimal allocation to cryptocurrencies in diversified portfolios"
+    authors:
+      - family-names: Sepp
+        given-names: Artur
+    journal: Risk
+    year: 2023
+    month: 10
+    start: 1
+    end: 6
+    notes: "Preprint DOI 10.2139/ssrn.4217841 (SSRN 4217841)"
+    url: "https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios"
+  - type: article
+    title: "Robust Optimization of Strategic and Tactical Asset Allocation for Multi-Asset Portfolios"
+    authors:
+      - family-names: Sepp
+        given-names: Artur
+      - family-names: Ossa
+        given-names: Ivan
+      - family-names: Kastenholz
+        given-names: Mika
+    journal: "The Journal of Portfolio Management"
+    volume: 52
+    issue: 4
+    start: 86
+    end: 120
+    year: 2026
+    doi: "10.3905/jpm.2025.1.806"
+    url: "https://eprints.pm-research.com/17511/143431/index.html"
+  - type: article
+    title: "Capital Market Assumptions and Strategic Asset Allocation Using Multi-Asset Tradable Factors"
+    authors:
+      - family-names: Sepp
+        given-names: Artur
+      - family-names: Hansen
+        given-names: Emilie H.
+      - family-names: Kastenholz
+        given-names: Mika
+    journal: "The Journal of Portfolio Management"
+    year: 2027
+    doi: "10.3905/jpm.2026.108"
+    notes: "Forthcoming. Supplement DOI 10.2139/ssrn.6785958"
+    url: "https://doi.org/10.3905/jpm.2026.108"
+  - type: article
+    title: "The Convexity Premium of Portfolio Overlays"
+    authors:
+      - family-names: Sepp
+        given-names: Artur
+      - family-names: Kastenholz
+        given-names: Mika
+    journal: "Journal of Investment Management"
+    year: 2027
+    volume: 25
+    issue: 1
+    notes: "Forthcoming"
+    url: "https://joim.com/article/the-convexity-premium-of-portfolio-overlays/"

@@ -60,3 +60,14 @@ in `projects/robust_stress_optimisation_2026/` and has no distribution approval.
   `pip install optimalportfolios`.
 - Frozen package versions are quoted from a committed manifest when one exists. The older
   folders have no recorded environment, so no version is inferred after the fact.
+
+The exhibits of the papers were computed with package versions that the repository does
+not record. From 10.4.0 `EwmaCovarEstimator` uses the observed-weight EW covariance of qis
+6.6.0. At spans 12, 24, 36 and 52 its long-run variance level is 1.289, 1.134, 1.087 and
+1.060 times the level of 10.3.0 and earlier (`1/k`, `k = λ²·2/(1+λ)`, `λ = 1 − 2/(span+1)`).
+Risk budgeting, maximum diversification, minimum variance and maximum Sharpe do not
+change under a uniform scale of the covariance. A tracking-error limit binds earlier by the
+volatility factor: a tilt shrinks by 4.1% at span 36 and by 11.9% at span 12. With mixed
+spans the scale is not uniform: at 36 months for liquid and 12 quarters for illiquid assets
+the relative volatility of the illiquid sleeve rises by 8.9%.
+[Covariance estimators](../docs/covariance_estimators.md) states the convention.

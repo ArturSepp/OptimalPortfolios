@@ -306,6 +306,12 @@ class GroupTrackingErrorConstraint:
         group_loadings: Matrix (assets x groups) where positive values indicate membership.
         group_tre_vols: Maximum tracking error volatility per group.
         group_tre_utility_weights: Utility penalty weights for soft constraints.
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Tactical allocation by alpha over
+        tracking error with limits per asset class, turnover groups and mixed rebalancing.
     """
     group_loadings: pd.DataFrame
     group_tre_vols: pd.Series = None
@@ -447,6 +453,12 @@ class GroupTurnoverConstraint:
         group_loadings: Matrix (assets x groups) where positive values indicate membership.
         group_max_turnover: Maximum L1 turnover per group.
         group_turnover_utility_weights: Utility penalty weights for soft constraints.
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Tactical allocation by alpha over
+        tracking error with limits per asset class, turnover groups and mixed rebalancing.
     """
     group_loadings: pd.DataFrame
     group_max_turnover: pd.Series = None

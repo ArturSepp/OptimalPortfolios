@@ -34,6 +34,10 @@ results are not quoted before publication.
 
 ## Papers
 
+In the tables, `op` stands for `optimalportfolios`. Each link under **Pinned by** leads to a
+script or test that checks the method. These checks cover the implementation on the stated
+inputs. The reproduction notes describe which published results are available.
+
 ### Exact Execution, Ranked Execution and Kernel Search
 
 Sepp, A. [Replication bundle for Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159) (18 November 2026).
@@ -49,6 +53,10 @@ and unresolved gaps. The separate Exact-first policy with audited Ranked fallbac
 is evaluated in the retained cohort. Conditional quality, computation, policy
 costs and numerical reliability are reported. The evidence does not establish
 realised performance, independent external validation or universal dominance.
+
+| Result | Public function | Methodology page | Pinned by |
+|---|---|---|---|
+| Exact, Ranked and Kernel execution | `op.solve_execution_portfolio`, `op.wrapper_exact_execution`, `op.wrapper_ranked_execution`, `op.wrapper_kernel_execution`, `op.audit_execution` | [Execution optimisation](execution_v2.md) | [`src/optimalportfolios/execution/tests/primary_test.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/src/optimalportfolios/execution/tests/primary_test.py), [`src/optimalportfolios/execution/tests/formulation_test.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/src/optimalportfolios/execution/tests/formulation_test.py), [`src/optimalportfolios/execution/tests/kernel_execution_test.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/src/optimalportfolios/execution/tests/kernel_execution_test.py) |
 
 ### Robust optimization of strategic and tactical asset allocation
 
@@ -70,6 +78,15 @@ The ROSAA framework, of which optimalportfolios is the reference implementation.
 The [ROSAA case study](app_rosaa_multi_asset_allocation.md) reports its study design and
 results and runs the same configuration offline.
 
+| Result | Public function | Methodology page | Pinned by |
+|---|---|---|---|
+| Strategic allocation by risk budgets | `op.rolling_risk_budgeting`, `op.wrapper_risk_budgeting` | [Risk budgeting](risk_budgeting.md) | [`examples/docs/risk_budgeting.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/risk_budgeting.py) |
+| Risk budgets fitted to a target allocation | `op.solve_for_risk_budgets_from_given_weights` | [Implied risk budgets](implied_risk_budgets.md) | [`examples/docs/implied_risk_budgets.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/implied_risk_budgets.py) |
+| Strategic allocation at a return or volatility target | `op.rolling_min_variance_target_return`, `op.rolling_max_return_target_vol` | [Strategic allocation targets](strategic_allocation_targets.md) | [`examples/docs/strategic_allocation_targets.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/strategic_allocation_targets.py) |
+| Tactical allocation by alpha over tracking error with limits per asset class, turnover groups and mixed rebalancing | `op.rolling_maximise_alpha_over_tre`, `op.wrapper_maximise_alpha_over_tre`, `op.GroupTrackingErrorConstraint`, `op.GroupTurnoverConstraint` | [Alpha over tracking error](alpha_over_tracking_error.md), [Constraints](constraints.md) | [`examples/docs/alpha_over_tracking_error.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/alpha_over_tracking_error.py), [`examples/docs/constraints.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/constraints.py) |
+| Alpha signals | `op.compute_momentum_alpha`, `op.compute_low_beta_alpha`, `op.compute_managers_alpha` | [Alpha signals](alphas_module_readme.md) | [`examples/docs/alphas_module_readme.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/alphas_module_readme.py) |
+| Factor covariance by HCGL | `factormodels.FactorCovarEstimator` | [Factor covariance with HCGL](factor_covariance_hcgl.md) | [`examples/docs/factor_covariance_hcgl.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/factor_covariance_hcgl.py) |
+
 ### Optimal allocation to cryptocurrencies
 
 Sepp, A. (2023). *Optimal Allocation to Cryptocurrencies in Diversified Portfolios*. Risk,
@@ -83,6 +100,10 @@ CARA utility under a Gaussian mixture fitted to returns. Each is an objective of
 [CARA utility under Gaussian mixtures](cara_gaussian_mixture.md)); the manuscript source is tracked in the
 repository. The [cryptocurrency case study](app_crypto_allocation.md) reports its study design and results
 and runs the four methods offline on the tracked price panel.
+
+| Result | Public function | Methodology page | Pinned by |
+|---|---|---|---|
+| Four allocation methods | `op.rolling_risk_budgeting`, `op.rolling_maximise_diversification`, `op.rolling_maximize_portfolio_sharpe`, `op.rolling_maximize_cara_mixture`, `op.fit_gaussian_mixture` | [Cryptocurrency allocation](app_crypto_allocation.md) | [`examples/docs/app_crypto_allocation.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/app_crypto_allocation.py) |
 
 ### Capital market assumptions from multi-asset tradable factors
 
@@ -101,6 +122,10 @@ asset forecasts. [CMA diagnostics and reports](cma_diagnostics.md) documents the
 conditional intervals, sensitivity tables and PDF interfaces used by consuming
 provider workflows. Its public example is synthetic; licensed consensus/JPM data
 and exact replication bundles remain local.
+
+| Result | Public function | Methodology page | Pinned by |
+|---|---|---|---|
+| Strategic allocation from capital market assumptions | `op.rolling_maximise_alpha_over_tre`, `op.wrapper_maximise_alpha_over_tre` | [Strategic allocation from CMAs](app_cma_strategic_allocation.md) | [`examples/docs/app_cma_strategic_allocation.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/app_cma_strategic_allocation.py) |
 
 ### The convexity premium of portfolio overlays
 
@@ -127,6 +152,10 @@ introduces the concept and runs the pipeline on a synthetic 60/40 overlay alloca
 workflow from the package's documented pieces on that design. The paper is forthcoming, so its
 results are not quoted on this site. The manuscript, empirical
 replication and licensed inputs are not included.
+
+| Result | Public function | Methodology page | Pinned by |
+|---|---|---|---|
+| Coverage-floor allocation | `op.cvx_maximize_portfolio_sharpe` with `op.LinearConstraints` | [Overlay coverage floor](overlay_tail_floor.md) | [`examples/docs/overlay_tail_floor.py`](https://github.com/ArturSepp/OptimalPortfolios/blob/main/examples/docs/overlay_tail_floor.py) |
 
 ## Reproducing the papers
 

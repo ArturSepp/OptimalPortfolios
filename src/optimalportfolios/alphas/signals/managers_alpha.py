@@ -46,6 +46,11 @@ def compute_managers_alpha(prices: pd.DataFrame,
 
     Returns:
         Tuple of (managers_score, raw_managers_alpha).
+
+    References:
+        Sepp, A., Ossa, I. and Kastenholz, M. (2026). Robust Optimization of Strategic and
+        Tactical Asset Allocation for Multi-Asset Portfolios. The Journal of Portfolio
+        Management, 52(4), 86–120. DOI 10.3905/jpm.2025.1.806. Alpha signals.
     """
     excess_returns = _estimate_rolling_regression_alphas(
         prices=prices,

@@ -113,6 +113,11 @@ def audit_execution(
     """Check original bounds, fractional groups, funding, floors and c-relative tickets.
 
     This audit intentionally does not consult compiled states or native statuses.
+
+    References:
+        Sepp, A. (18 November 2026). Replication bundle for Execution-Constrained Portfolio
+        Rebalancing: Trading Costs and Coordinated Trades. Zenodo. DOI 10.5281/zenodo.24354159.
+        Exact, Ranked and Kernel execution.
     """
     w = np.asarray(weights, dtype=float)
     if w.shape != problem.current.shape or not np.isfinite(w).all():
