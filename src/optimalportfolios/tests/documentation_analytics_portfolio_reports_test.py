@@ -73,16 +73,14 @@ def test_weights_and_risk_against_direct_reference(analytics):
 
 
 def test_covariance_scale_against_explicit_weekly_kernel(analytics):
-    """Reconstruct the last covariance through qis kernels with an explicit factor of 52."""
+    """Check the weekly complete panel against annualized pandas covariance."""
     import qis
 
     date = analytics['tables']['target_weights'].index[-1]
     prices = analytics['tables']['prices'].loc[:date]
     weekly = qis.to_returns(prices, freq='W-WED', is_log_returns=True,
                             is_first_zero=False, drop_first=True)
-    demeaned = (weekly - qis.compute_ewm(weekly, span=52)).iloc[1:]
-    expected = 52 * qis.compute_ewm_covar_tensor(
-        a=demeaned.to_numpy(), span=52, nan_backfill=qis.NanBackfill.ZERO_FILL)[-1]
+    expected = 52 * weekly.ewm(span=52).cov().loc[weekly.index[-1]].to_numpy()
     np.testing.assert_allclose(analytics['tables']['last_covariance'], expected,
                                rtol=1e-12, atol=1e-14)
 

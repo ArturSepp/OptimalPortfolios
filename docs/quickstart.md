@@ -87,8 +87,8 @@ $$
 No expected-return forecast is required for this objective. The [constraints contract](constraints.md)
 and [solver guide](optimization_module_readme.md) describe the broader construction interfaces.
 
-The estimator's default demeaning subtracts a contemporaneous EWMA mean seeded from the first
-return. It then computes the EWMA second moment of those demeaned returns and annualizes the
+At each decision, the estimator centers all log returns on their weighted mean at that date.
+It adjusts the divisor for estimating the mean and annualizes the
 monthly covariance by 12. With span 24, the decay is $\lambda = 1 - 2/(24+1) = 0.92$.
 Span is neither a fixed lookback nor a half-life: earlier observations retain declining weight.
 The price history before the first decision provides more than five years of warmup.
@@ -158,7 +158,7 @@ Global HY Bonds            0.00
 MSCI World USD             0.00
 Hedge Funds                0.35
 Commodities EX-Precious    0.00
-Final NAV after 10 bp transaction costs: 105.0409
+Final NAV after 10 bp transaction costs: 105.0317
 ```
 
 Weights are rounded to four decimals before printing, so a displayed zero can represent a small

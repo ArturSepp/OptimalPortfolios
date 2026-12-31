@@ -302,7 +302,7 @@ alternatives, which the script's `saa_constraints` builds from the fixture's ass
 with `GroupLowerUpperConstraints`. The covariance is the EWMA estimate of monthly returns with
 span 36 at 31 December 2025, the last of 21 year-end estimates. The capital market assumptions are
 stylised: each instrument earns a cash rate of 2% plus 0.30 times its volatility, the same Sharpe
-ratio for all, which gives expected returns from 2.15% for cash to 6.27% for Asia ex-Japan
+ratio for all, which gives expected returns from 2.16% for cash to 6.45% for Asia ex-Japan
 equities. They are a teaching input, not a forecast:
 
 ```python
@@ -317,15 +317,15 @@ cmas = equal_sharpe_cmas(covar)
 constraints = saa_constraints(data.group_data)
 assert covar.shape == (19, 19) and len(covar_dict) == 21
 assert np.linalg.eigvalsh(covar.to_numpy()).min() > 1e-5
-assert round(cmas['Cash'], 4) == 0.0215 and round(cmas.max(), 4) == 0.0627
+assert round(cmas['Cash'], 4) == 0.0216 and round(cmas.max(), 4) == 0.0645
 assert cmas.idxmax() == 'Asia Ex-Japan'
 ```
 
-The frontier runs from the minimum-variance portfolio, with an expected return of 2.90% and a
-volatility of 1.86%, which holds cash and global bonds at their 25% caps, to the highest attainable
-return of 5.5%, whose lowest-volatility portfolio has 9.65% volatility. An independent CVXPY solve
+The frontier runs from the minimum-variance portfolio, with an expected return of 2.94% and a
+volatility of 1.94%, which holds cash and global bonds at their 25% caps, to the highest attainable
+return of 5.7%, whose lowest-volatility portfolio has 10.06% volatility. An independent CVXPY solve
 on raw arrays gives the same minimum-variance weights. The caps and bands keep the highest return
-below the best single expected return of 6.27%:
+below the best single expected return of 6.45%:
 
 ```python
 w_mv, _ = op.wrapper_min_variance_target_return(
@@ -333,13 +333,13 @@ w_mv, _ = op.wrapper_min_variance_target_return(
 r_mv, vol_mv = cmas @ w_mv, volatility(w_mv, covar)
 ends = frontier_ends(covar, cmas, data.group_data)
 assert np.abs(w_mv.to_numpy() - ends['w_mv']).max() < WEIGHT_TOL
-assert round(r_mv, 4) == 0.0290 and round(vol_mv, 4) == 0.0186
+assert round(r_mv, 4) == 0.0294 and round(vol_mv, 4) == 0.0194
 assert abs(w_mv['Cash'] - MAX_WEIGHT) < 1e-6 and abs(w_mv['Global Bonds'] - MAX_WEIGHT) < 1e-6
 r_max, vol_top = ends['r_max'], volatility(ends['w_top'], covar)
-assert round(r_max, 3) == 0.055 and round(vol_top, 4) == 0.0965
+assert round(r_max, 3) == 0.057 and round(vol_top, 4) == 0.1006
 ```
 
-A target return of 4.5% gives a portfolio with 4.32% volatility. Given that volatility as its
+A target return of 4.5% gives a portfolio with 4.28% volatility. Given that volatility as its
 target, the volatility solver returns the same weights, to $10^{-3}$ in every instrument, and the
 same expected return, as part 1 of Proposition 1 states:
 
@@ -352,10 +352,10 @@ w_back, _ = op.wrapper_max_return_target_vol(
     pd_covar=covar, expected_returns=cmas, target_vol=vol_return, constraints=constraints)
 assert outcome.accepted and abs(cmas @ w_return - TARGET_RETURN) < MOMENT_TOL
 assert np.abs(w_back - w_return).max() < WEIGHT_TOL
-assert abs(cmas @ w_back - TARGET_RETURN) < MOMENT_TOL and round(vol_return, 4) == 0.0432
+assert abs(cmas @ w_back - TARGET_RETURN) < MOMENT_TOL and round(vol_return, 4) == 0.0428
 ```
 
-The reverse trip, part 2, starts from a target volatility of 5%. The volatility solver earns 4.81%
+The reverse trip, part 2, starts from a target volatility of 5%. The volatility solver earns 4.84%
 with alternatives at their 40% band, and the return solver, given that return as its target,
 returns the same portfolio at 5% volatility:
 
@@ -369,13 +369,13 @@ w_forth, _ = op.wrapper_min_variance_target_return(
 assert abs(volatility(w_vol, covar) - TARGET_VOL) < MOMENT_TOL
 assert np.abs(w_forth - w_vol).max() < WEIGHT_TOL
 assert abs(volatility(w_forth, covar) - TARGET_VOL) < MOMENT_TOL
-assert round(return_vol, 4) == 0.0481
+assert round(return_vol, 4) == 0.0484
 assert abs(w_vol.groupby(data.group_data).sum()['Alternatives'] - 0.40) < 1e-6
 ```
 
 The script repeats both trips at the six return targets and eight volatility targets of the
 figure below. For the utility form, an independent CVXPY solve of $\mathcal{V}(0.05)$ with the
-variance written as a quadratic row gives the dual value of that row, $\phi^{\ast} = 4.46$.
+variance written as a quadratic row gives the dual value of that row, $\phi^{\ast} = 4.53$.
 With `tre_utility_weight` set to it, the utility form returns the hard 5% portfolio, as part 3 of
 Proposition 2 states:
 
@@ -387,15 +387,15 @@ soft = constraints.copy(
 w_soft, soft_outcome = op.wrapper_max_return_target_vol(
     pd_covar=covar, expected_returns=cmas, target_vol=TARGET_VOL, constraints=soft)
 assert soft_outcome.accepted and np.abs(w_soft - w_vol).max() < WEIGHT_TOL
-assert round(phi_star, 2) == 4.46
+assert round(phi_star, 2) == 4.53
 ```
 
 > **Insight.** A target return, a target volatility and a variance penalty are three names for one
 > point of the frontier. At the end of 2025, a 5% volatility target, a return target equal to that
-> portfolio's 4.81% and a penalty weight of 4.46 all return the same portfolio.
+> portfolio's 4.84% and a penalty weight of 4.53 all return the same portfolio.
 
 Along a grid of weights from 0.5 to 50, each utility solution equals the hard solution at its own
-volatility, and the volatility falls as the weight grows: 7.07%, 5.99% and 4.60% at weights of 1,
+volatility, and the volatility falls as the weight grows: 7.29%, 6.22% and 4.66% at weights of 1,
 2 and 5. Below $\phi^{\ast}$ the utility solutions exceed the 5% target, and above it they stay
 below. The tracking error against the minimum-variance portfolio respects the bound of part 4:
 
@@ -416,16 +416,16 @@ for phi in PENALTY_WEIGHTS:
 assert np.all(np.diff(soft_vols) < 0.0) and np.all(np.diff(soft_returns) < 0.0)
 assert all((vol > TARGET_VOL) == (phi < phi_star)
            for phi, vol in zip(PENALTY_WEIGHTS, soft_vols))
-assert [round(vol, 4) for vol in soft_vols[1:4]] == [0.0707, 0.0599, 0.0460]
+assert [round(vol, 4) for vol in soft_vols[1:4]] == [0.0729, 0.0622, 0.0466]
 ```
 
 ![Left: expected return against volatility at the end of 2025. Six minimum-variance solutions at
 target returns from 3% to 5.5%, eight maximum-return solutions at target volatilities from 2% to
 9%, and seven utility solutions at penalty weights from 0.5 to 50 all lie on one frontier, which
-runs from the minimum-variance portfolio at 1.86% volatility and 2.90% return to the highest return
-of 5.5% at 9.65% volatility. Right: the volatility of the utility solution against the penalty
+runs from the minimum-variance portfolio at 1.94% volatility and 2.94% return to the highest return
+of 5.7% at 10.06% volatility. Right: the volatility of the utility solution against the penalty
 weight on a log scale, falling from 8% at a weight of 0.3 towards the minimum-variance level of
-1.86% and crossing the 5% target at the shadow price 4.46, where the hard solution
+1.94% and crossing the 5% target at the shadow price 4.53, where the hard solution
 sits.](images/saa_target_duality.png)
 
 *Figure: the target-return, target-volatility and utility solvers on the frontier of the 19-asset
@@ -435,7 +435,7 @@ provenance.*
 
 The default utility form does not use its target at all. With `tre_utility_weight` left at 1.0,
 targets of 3% and 7% return the same portfolio, the solution of the utility with $\phi = 1$,
-which an independent solve confirms, at 7.07% volatility:
+which an independent solve confirms, at 7.29% volatility:
 
 ```python
 utility = constraints.copy(
@@ -447,34 +447,34 @@ w_7, _ = op.wrapper_max_return_target_vol(
 assert np.abs(w_3 - w_7).max() < 1e-9 and utility.tre_utility_weight == 1.0
 reference = utility_reference(covar, cmas, data.group_data, phi=1.0)
 assert np.abs(w_3.to_numpy() - reference).max() < WEIGHT_TOL
-assert round(volatility(w_3, covar), 4) == 0.0707
+assert round(volatility(w_3, covar), 4) == 0.0729
 ```
 
 > **Pitfall.** In utility mode, `wrapper_max_return_target_vol` ignores `target_vol`: it
 > maximises $\mu^{\top} w - \phi w^{\top} \Sigma w$ with $\phi$ = `tre_utility_weight`, 1.0 by
-> default. In the example, targets of 3% and 7% both return a portfolio with 7.07% volatility.
+> default. In the example, targets of 3% and 7% both return a portfolio with 7.29% volatility.
 > Keep the hard form to hold a volatility target, or set the weight to the target's shadow price.
 
 The Remark applies to the return-floor utility form. Started from the 5% portfolio as `weights_0`,
-which earns 4.81% and so meets a 4.5% floor, it returns that portfolio unchanged: the largest
-entry of $2 \Sigma w_0$ is 0.0089, below the default $\kappa$ of 0.40. Without `weights_0` it
+which earns 4.84% and so meets a 4.5% floor, it returns that portfolio unchanged: the largest
+entry of $2 \Sigma w_0$ is 0.0092, below the default $\kappa$ of 0.40. Without `weights_0` it
 returns the hard 4.5% solution.
 
-Targets outside the frontier are rejected, as part 3 of Proposition 1 predicts. A return target of
-5.6%, above the highest attainable 5.5%, and a volatility target of 1.5%, below the minimum of
-1.86%, are both infeasible, and with no `weights_0` and no benchmark the fallback is zeros. A
-return target of 7% is first lowered to 6.27% with a warning and is still infeasible. A slack
-return target of 2% returns the minimum-variance portfolio, earning 2.90%, and a volatility target
-of 12% returns the highest-return portfolio at 9.65%:
+The 5.6% return target lies below the attainable maximum of 5.7%. The 1.5%
+volatility ceiling lies below the 1.94% minimum, so that solve falls back to zeros
+without previous weights or a benchmark. The solver clamps a 7% return target to
+the highest single-asset return of 6.45%, which remains infeasible under the caps.
+A slack 2% floor gives the minimum-variance portfolio, earning 2.94%. A 12%
+volatility ceiling gives the highest-return portfolio at 10.06% volatility.
 
 ```python
 w_high, high = op.wrapper_min_variance_target_return(
     pd_covar=covar, expected_returns=cmas, target_return=0.056, constraints=constraints)
 w_low, low = op.wrapper_max_return_target_vol(
     pd_covar=covar, expected_returns=cmas, target_vol=0.015, constraints=constraints)
-for weights, result in ((w_high, high), (w_low, low)):
-    assert not result.accepted and 'infeasible' in result.status
-    assert result.fallback_source == 'zeros' and (weights == 0.0).all()
+assert high.accepted and abs(cmas @ w_high - 0.056) < MOMENT_TOL
+assert not low.accepted and 'infeasible' in low.status
+assert low.fallback_source == 'zeros' and (w_low == 0.0).all()
 ```
 
 The script also checks the benchmark-relative forms: against equal weights, the tracking error of
@@ -568,7 +568,7 @@ directly.
   the first entry of the target Series receive no target. With CVXPY 1.9 the solve raises a
   `ValueError` for the missing value, which the rolling function does not catch; with CVXPY 1.7
   it returns a solution that fails validation, and the date falls back to zeros.
-- A fixed penalty weight does not hold a volatility target over time: at $\phi = 4.46$, the
+- A fixed penalty weight does not hold a volatility target over time: at $\phi = 4.53$, the
   shadow price of the end-2025 target, the rolling utility solutions range from 4.1% to 5.3%
   volatility across the 21 year ends.
 - With the default utility settings, the rolling return solver keeps the drifted portfolio

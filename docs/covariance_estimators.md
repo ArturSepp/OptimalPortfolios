@@ -57,7 +57,7 @@ The notation follows the [conventions page](conventions.md#notation). In additio
 | Symbol or input | Meaning |
 |---|---|
 | $P_{i,t}$, $r_{i,t}$ | Positive total-return price and log return of asset $i$ at observation $t$. |
-| $m_t$, $u_t$ | EWMA mean vector and returns after the configured mean adjustment. |
+| $m_t$ | Weighted mean vector at the reporting date. |
 | $s$, $\lambda$ | Span in return observations and corresponding decay factor. |
 | $a$, $S_t$ | Observations per year and unannualized EWMA covariance state. |
 | $\Sigma_y$ | Annual asset covariance, in fractional return-squared units. |
@@ -91,44 +91,48 @@ Thus `span=52` is approximately an 18-observation half-life, not a 52-observatio
 > never reach zero, so the span imposes no hard lookback cutoff: in the worked example below,
 > changing the first of 160 weekly prices still moves the current matrix.
 
-With `demean=True`, the adapter subtracts the current EWMA mean:
+With `demean=True` the estimator drops the empty first price difference. The first
+genuine return contributes to the estimate. At date $t$, each observation $k$ has
+weight $w_k = \lambda^{t-k}$. On a common observation calendar the estimator uses
 
 $$
-m_t = \lambda m_{t-1} + (1-\lambda)r_t,
-\qquad
-u_t = r_t-m_t.
+W = \sum_k w_k,\qquad Q = \sum_k w_k^2,\qquad
+m_t = \frac{\sum_k w_k r_k}{W},
 $$
 
-For finite data, qis seeds the mean from the first available return. The adapter drops the
-first price-difference row, then drops the first mean-adjusted return because its deviation
-is zero. With `demean=False` it retains the raw log returns after the first difference and
-uses $u_t=r_t$.
-
-The ordinary covariance kernel starts from a zero matrix and applies:
-
 $$
-S_t = \lambda S_{t-1} + (1-\lambda)u_tu_t^{\mathsf T},
-\qquad
-\Sigma_{y,t} = aS_t.
+S_t = \frac{\sum_k w_k (r_k-m_t)(r_k-m_t)^{\mathsf T}}{W-Q/W},
+\qquad \Sigma_{y,t}=aS_t.
 $$
 
-This is a recursive exponentially weighted second moment of the configured adjusted returns.
-It is not a sample covariance with a degrees-of-freedom correction, and its finite-history
-weights are not renormalized to sum to one. The class infers the annualization factor from
-the sampled return index; `rebalancing_freq` only selects output dates.
+All returns in the sum use the mean at the reporting date. Estimating that mean
+reduces the divisor by $Q/W$. The result agrees with
+`returns.ewm(span=s).cov()` on a complete panel before annualization.
+See the [QIS EW variance convention](https://github.com/ArturSepp/QuantInvestStrats/blob/main/docs/ewm_variance_convention.md)
+for the derivation and the effect of short histories.
 
-`NanBackfill.ZERO_FILL` resets non-finite covariance updates to zero. This does not generally
-mean replacing a missing input return with zero before recursion. Sampling may already have
-handled a missing source price. See [incomplete histories](incomplete_histories.md).
+Each asset needs two observed returns. Gaps age earlier observations. Each diagonal
+uses that asset's own dates and agrees with pandas EW variance. For two assets with
+different histories, the numerator sums over shared observations using each asset's
+own mean. The divisor is the geometric mean of their two corrected divisors. This
+keeps the available covariance block positive semidefinite. Pairwise deletion can
+give a different answer.
 
-The optional `is_apply_vol_normalised_returns=True` selects a different, DCC-like normalized-return
-kernel. It is not an identity-shrinkage option. From qis 5.31.0, which the required qis 5.33.1
-includes, that kernel seeds each volatility with the column's first finite squared return, so the
-direct rolling
-EWMA path is point in time with either kernel: each rolling matrix equals a current fit on the
-prices through its date, and later prices change none of them. Earlier qis releases seeded that
-volatility from the mean squared return of the entire supplied array, so later observations could
-move earlier matrices even when `time_period.end` was earlier.
+With `demean=False` the ordinary kernel retains the zero seed and raw second moment
+$S_t=\lambda S_{t-1}+(1-\lambda)r_t r_t^{\mathsf T}$. `NanBackfill.ZERO_FILL`
+resets non-finite updates on this path. See [incomplete histories](incomplete_histories.md).
+
+With `is_apply_vol_normalised_returns=True` and demeaning enabled, the correlation
+matrix $C_t$ retains its historical inputs. The kernel normalizes contemporaneous
+deviations after the first row and seeds each scale from the first finite squared
+deviation. The output is $D_t C_t D_t$, where $D_t$ holds the corrected marginal
+standard deviations from the original returns. A reset contributes zero
+off-diagonal correlation. A flat asset has zero risk and an asset still warming up
+has a missing row and column. The raw normalized path keeps its original scales.
+
+The sampled return index determines the annualization factor. `rebalancing_freq`
+only selects output dates. With a fitted mean, reviews still start on the second
+return. Both methods use only prices through the reporting date.
 
 ### Factor and HCGL covariance
 

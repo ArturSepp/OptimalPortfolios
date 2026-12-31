@@ -79,21 +79,10 @@ def drift_by_positions(weights: pd.Series, start: pd.Series, end: pd.Series) -> 
 
 
 def ewma_covariance_reference(prices: pd.DataFrame, span: int, periods_per_year: int) -> dict:
-    """Annualised EWMA covariance of EWMA-demeaned log returns, from the explicit recursion.
-
-    The mean is pandas ``ewm(adjust=False)``, seeded with the first return; the first demeaned
-    return, which is zero, is dropped; the covariance starts at zero.
-    """
+    """Use pandas on the complete panel to check each annualized covariance."""
     log_returns = np.log(prices).diff().iloc[1:]
-    deviations = (log_returns - log_returns.ewm(span=span, adjust=False).mean()).iloc[1:]
-    decay = 1.0 - 2.0 / (span + 1.0)
-    covar = np.zeros((prices.shape[1], prices.shape[1]))
-    covars = {}
-    for date, row in deviations.iterrows():
-        covar = decay * covar + (1.0 - decay) * np.outer(row, row)
-        covars[date] = pd.DataFrame(periods_per_year * covar, index=prices.columns,
-                                    columns=prices.columns)
-    return covars
+    covariances = periods_per_year * log_returns.ewm(span=span).cov()
+    return {date: covariances.loc[date] for date in log_returns.index[1:]}
 
 
 def min_variance_reference(covar: pd.DataFrame, max_weight: float) -> np.ndarray:
@@ -442,8 +431,7 @@ def run_local(local: Locals) -> None:
                                atol=1e-14)
     assert (monthly_returns[4:] == monthly_returns[:-4]).all()
     assert len(prices.loc[:"2020-12-31"]) - 1 == 11
-    # Four quarterly decisions, each an EWMA of EWMA-demeaned monthly log returns with span six,
-    # annualised by 12; the matrices are keyed by the displayed decision dates.
+    # Check four quarterly decisions using monthly log returns, span six and factor 12.
     decision_dates = ["2020-12-31", "2021-03-31", "2021-06-30", "2021-09-30"]
     assert [date.strftime("%Y-%m-%d") for date in covar_dict] == decision_dates
     reference = ewma_covariance_reference(prices, span=6, periods_per_year=12)

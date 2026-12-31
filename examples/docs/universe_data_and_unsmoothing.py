@@ -450,6 +450,7 @@ def run_local(local: Locals) -> None:
         op.EwmaCovarEstimator(returns_freq='QE', span=SPAN, rebalancing_freq='QE') \
             .fit_rolling_covars(prices=prices, time_period=qis.TimePeriod(START, END))
         assert spy.call_count == 2
+        assert all(call.kwargs['demean'] is False for call in spy.call_args_list)
 
     # Group budgets from the level-1 loadings, a cap from the level-2 loadings, and one
     # risk-budgeting allocation on each universe.

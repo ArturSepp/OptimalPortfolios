@@ -59,8 +59,8 @@ different inputs; wrappers do not apply one shared filling policy. Observation a
 alone does not identify listing status, liquidation proceeds or permission to trade.
 
 The drift example uses simple returns between two dates and no annualization.
-EWMA estimation normally constructs log returns at `returns_freq`, optionally removes an EWMA
-mean and annualizes the covariance. See [covariance estimators](covariance_estimators.md)
+EWMA estimation normally constructs log returns at `returns_freq`, optionally fits a
+weighted mean and annualizes the covariance. See [covariance estimators](covariance_estimators.md)
 for those choices. The holdings examples have no funding, carry, fees or transaction costs,
 use NAV-based sizing and explicitly set a zero implementation lag.
 
@@ -78,11 +78,17 @@ enables a trade. Earlier supported releases omit the unpriced value from that da
 and can clear units on a rebalance. The resulting drop and recovery need not be investment
 returns. The [price-gap contract](#price-gaps-at-implementation) distinguishes these versions.
 
-`EwmaCovarEstimator` passes `NanBackfill.ZERO_FILL` to qis. For the ordinary covariance tensor,
-a non-finite covariance update resets that entry of the recursive state to zero. This is
-different from replacing a missing input return with zero, which would retain a decaying
-contribution from the previous state. A missing source price may already have been treated by
-return sampling before the covariance kernel sees it. See the
+With the default `demean=True`, `EwmaCovarEstimator` estimates each variance
+from observed returns. During a trailing gap the weights all decay at the same
+rate, so their relative sizes and the estimated variance stay the same. A delisted
+asset can therefore retain positive variance and receive a positive target weight.
+Use explicit inclusion indicators to exclude it from the investable universe.
+
+With `demean=False`, the ordinary covariance tensor still uses
+`NanBackfill.ZERO_FILL`. A non-finite update resets that entry to zero. Substituting
+a zero return would retain a decaying contribution from the previous state.
+Return sampling may already have treated a missing price before the covariance
+kernel sees it. See the
 [estimator source](../src/optimalportfolios/covar_estimation/ewma_covar_estimator.py) and
 [qis EWMA implementation](https://github.com/ArturSepp/QuantInvestStrats/blob/main/src/qis/models/linear/ewm.py).
 
@@ -342,7 +348,7 @@ covariance_states = qis.compute_ewm_covar_tensor(
 )
 ```
 
-The first asset's variance is **0.00005**, then **0**, then **0.00005**.
+For this raw second moment the first asset's variance is **0.00005**, then **0**, then **0.00005**.
 Feeding a zero return at the middle observation instead would produce **0.000025**
 at that observation. This illustrates why the backfill enum should not be described
 as a generic promise to replace missing source returns with zeros.

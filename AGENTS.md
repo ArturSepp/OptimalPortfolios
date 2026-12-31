@@ -366,12 +366,26 @@ and work in `projects/`, and for the boundary between repository and workspace t
 <!-- ===== SHARED AGENT CORE (consumer variant) — begin =====
      Generated from SHARED_AGENT_CORE.md in the maintainer's project knowledge. Do not hand-edit
      between these markers — propose the change to the maintainer instead. Variants: builder
-     (qis) / consumer / standalone. Last synced 2026-09-13, agent core v1.6 -->
+     (qis) / consumer / standalone. Centred EW variance from agent core v1.9.
+     Last synced 2026-12-30, agent core v1.8; scoped OptimalPortfolios amendment -->
 
 ## Domain invariants
 
 Not inferable from any single file, and the source of numerically wrong code that runs clean:
 
+- **EW variances follow one convention.** Centre on the weighted mean at the estimation
+  date, normalise the weights by their actual sum and divide the weighted sum of squares
+  by `W - Q / W`. The rule covers a variance, a covariance and the residual variance that
+  enters a covariance `B F B' + D` built with the same fitted loadings: the loadings
+  already carry the noise that the fit absorbed, so a deduction for fitted slopes counts
+  it twice. A divisor `W - h` with the weighted hat trace, or an effective-dof divisor,
+  estimates the error variance for standard errors and GLS weights only. The centred
+  estimate equals `pandas.ewm().var()` and `.cov()`. Subtracting `qis.compute_ewm(x)` from
+  `x` and then taking a second moment understates a variance by `(N-1)^2 / (N (N+1))` and
+  is not used. Betas and correlations do not depend on the level.
+- For demeaned EW estimates in QIS use `qis.compute_ewm_covar_tensor` or
+  `qis.compute_ewm_vol` with `mean_adj_type=qis.MeanAdjType.EWMA`, or
+  `qis.estimate_rolling_ewma_covar(demean=True)`.
 - **No look-ahead, anywhere in a backtest path.** A weight decided at *t* is applied over
   *[t, t+1]*. Estimation is point-in-time: `MeanAdjType.INSAMPLE` subtracts a full-sample mean
   and is therefore forward-looking — correct for a descriptive exhibit, wrong inside a backtest.
@@ -403,11 +417,13 @@ benchmark beta, marginal contribution, risk contribution.
   `{date: covar}` dict gives a covariance-only model); realised ex-post TE is
   `qis.compute_ewma_realised_tracking_error` (EWMA series), and whole-sample TE/IR scalars are
   `qis.compute_te_ir_errors`.
-- **Never invent a symbol.** If a function, class, or keyword argument is not in the export
-  list, it does not exist. Check in one line —
-  `python -c "import qis; print([n for n in dir(qis) if 'unsmooth' in n.lower()])"`;
-  `qis.api.CORE_API` is the documented core and `help(qis.<symbol>)` gives the arguments. Say a
-  symbol is missing rather than producing code that calls it.
+- **Never invent a symbol.** Set `$py` to the repository’s Python executable.
+  This package has no root `__all__`. The command below prints the path to `__init__.py`.
+  Follow its re-exports to check a name. If the package adds `__all__`, the command lists it.
+  `& $py -c "import optimalportfolios as p; print(getattr(p, '__all__', p.__file__))"`
+  For QIS, use `& $py -c "import qis; print(qis.__all__)"`.
+  `qis.api.CORE_API` documents the core subset. Check keywords with `help(qis.<symbol>)`.
+  Report missing symbols before writing code that depends on them.
 - **If you genuinely must reimplement**, name the rejected stack symbol and why, in a comment on
   the line above the definition — that turns a silent divergence into a reviewable decision.
 - Never introduce `quantstats`, `pyfolio`, `empyrical`, `ffn`, `bt`, or an ad-hoc statistics

@@ -31,11 +31,14 @@ def installed_version(package: str) -> tuple:
 def weighted_reference(prices: pd.DataFrame, span: int, annualization: float,
                        demean: bool) -> np.ndarray:
     """Final EWMA covariance as a finite weighted sum, without the qis return or EWMA helpers."""
-    returns = pd.DataFrame(np.diff(np.log(prices.to_numpy()), axis=0))
-    if demean:
-        returns = (returns - returns.ewm(span=span, adjust=False).mean()).iloc[1:]
+    returns = np.diff(np.log(prices.to_numpy()), axis=0)
     decay = 1 - 2 / (span + 1)
-    weights = (1 - decay) * decay ** np.arange(len(returns) - 1, -1, -1)
+    weights = decay ** np.arange(len(returns) - 1, -1, -1)
+    if demean:
+        returns -= np.average(returns, axis=0, weights=weights)
+        weights /= weights.sum() - (weights @ weights) / weights.sum()
+    else:
+        weights *= 1 - decay
     return annualization * np.einsum('t,ti,tj->ij', weights, returns, returns)
 
 
@@ -89,8 +92,7 @@ def run_local(local: Locals) -> None:
     # Span 52 means decay 51/53 and a half-life of about 18 observations, not 52.
     decay = 1 - 2 / (52 + 1)
     assert round(np.log(0.5) / np.log(decay)) == 18
-    # The current fit is the zero-seeded weighted sum of demeaned weekly log returns, times 52,
-    # over the complete supplied panel.
+    # Compute the final mean and observed-weight divisor directly on weekly returns.
     expected = weighted_reference(prices, span=52, annualization=52, demean=True)
     np.testing.assert_allclose(current_covar, expected, rtol=1e-10, atol=1e-14)
     assert current_covar.shape == (2, 2) and current_covar.index.equals(current_covar.columns)
@@ -153,7 +155,7 @@ def run_local(local: Locals) -> None:
     assert rolling_covars.get(pd.Timestamp("2022-03-31")) is None
     # Point in time with either kernel: each rolling EWMA matrix equals a current fit on the
     # prices through its date, and rescaled later prices change none of them.
-    assert installed_version("qis") >= (5, 31, 0)
+    assert installed_version("qis") >= (6, 6, 0)
     later_prices = perturbed_after(prices, max(rolling_covars))
     normalised = replace(estimator, is_apply_vol_normalised_returns=True)
     normalised_covars = normalised.fit_rolling_covars(prices=prices, time_period=ewma_period)

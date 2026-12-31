@@ -2,16 +2,14 @@
 
 QIS supplies the return, mean and covariance calculations; this module adds
 the estimator interface and selects current or scheduled covariance states.
-The ordinary kernel uses a zero-seeded exponentially weighted second moment.
-Optional volatility normalization selects a different QIS kernel; no
-shrinkage-to-identity parameter is implemented.
+By default the QIS kernel centers on the current weighted mean and adjusts
+the divisor for estimating that mean. With demeaning off it keeps the
+zero-seeded second moment. Neither variant applies identity shrinkage.
 
 Span counts return observations and sets decay as 1 - 2 / (span + 1).
 It is neither a half-life nor a hard lookback. Class outputs are annualized
 using the sampled return index; rebalancing_freq only selects output dates.
-Since qis 5.31.0 (InitType.X0), the normalized-return kernel seeds each
-volatility with its column's first finite squared return, so with either
-kernel a rolling matrix equals a current fit on the prices through its date.
+Both kernels use only observations through the reporting date.
 
 See docs/covariance_estimators.md in the source checkout for the methodology,
 units and timing qualifications. Portfolio weights, objectives and reports
@@ -48,6 +46,39 @@ from optimalportfolios.covar_estimation.covar_estimator import CovarEstimator
 from optimalportfolios.covar_estimation.utils import compute_returns_from_prices
 
 
+def _covariance_tensor(returns: pd.DataFrame, span: int, demean: bool,
+                       normalized: bool) -> np.ndarray:
+    """Return per-observation covariances on the full sampled return index."""
+    x = returns.to_numpy(dtype=float, na_value=np.nan) if demean else returns.to_numpy()
+    policy = qis.NanBackfill.ZERO_FILL
+    if not normalized or (demean and len(x) < 2):
+        return qis.compute_ewm_covar_tensor(
+            a=x, span=span, nan_backfill=policy,
+            mean_adj_type=qis.MeanAdjType.EWMA if demean else qis.MeanAdjType.NONE,
+        )
+    if not demean:
+        return qis.compute_ewm_covar_tensor_vol_norm_returns(
+            a=x, span=span, nan_backfill=policy,
+        )[0]
+
+    # Only the historical correlation uses contemporaneous deviations and
+    # excludes the first row. Estimate both marginal risks on all raw returns.
+    deviations = qis.compute_rolling_mean_adj(returns, span=span).iloc[1:]
+    _, corr, _ = qis.compute_ewm_covar_tensor_vol_norm_returns(
+        a=deviations.to_numpy(dtype=float, na_value=np.nan), span=span,
+        nan_backfill=policy, is_corr=True,
+    )
+    vol = qis.compute_ewm_vol(x, span=span, mean_adj_type=qis.MeanAdjType.EWMA)
+    # A reset removes cross-dependence. Zero volatility gives a zero row,
+    # while unavailable marginal risks propagate NaN through both axes.
+    np.nan_to_num(corr, copy=False, nan=0.0)
+    diagonal = np.arange(x.shape[1])
+    corr[:, diagonal, diagonal] = 1.0
+    corr *= vol[1:, :, None]
+    corr *= vol[1:, None, :]
+    return np.concatenate((np.full((1, x.shape[1], x.shape[1]), np.nan), corr))
+
+
 def estimate_current_ewma_covar(prices: pd.DataFrame,
                                 returns_freq: str = 'W-WED',
                                 span: int = 52,
@@ -59,11 +90,10 @@ def estimate_current_ewma_covar(prices: pd.DataFrame,
                                 ) -> pd.DataFrame:
     """Estimate the final QIS EWMA covariance from the supplied price history.
 
-    The helper samples log returns, drops the first price-difference row and,
-    when demeaning, subtracts the contemporaneous EWMA mean and drops the first
-    zero deviation. The ordinary covariance recursion starts at zero.
-    NanBackfill.ZERO_FILL resets non-finite covariance updates to zero; it is
-    not equivalent to replacing every missing input return with zero.
+    The first price difference is empty. All subsequent observations enter
+    the QIS kernel. Demeaned estimates need two finite returns per asset and
+    use observed weights. Raw second moments retain zero initialization and
+    the ZERO_FILL reset policy.
 
     This is a full-panel current fit. Slice prices first for a historical cutoff.
     Volatility normalization uses the QIS kernel that, since qis 5.31.0, seeds each
@@ -78,8 +108,8 @@ def estimate_current_ewma_covar(prices: pd.DataFrame,
         is_apply_vol_normalised_returns: Select the QIS normalized-return kernel,
             which reconstructs covariance using EWMA volatilities. This does not
             shrink covariance toward an identity matrix.
-        demean: Subtract the current EWMA mean before covariance estimation.
-            False retains raw log returns after the initial difference.
+        demean: Estimate the mean and adjust the observed-weight divisor in QIS.
+            False estimates second moments about zero.
         apply_an_factor: Multiply by the annualization factor inferred from the
             sampled return index. False leaves per-observation covariance units.
         factor_return_types: Optional exact per-column QIS return types; None retains log returns.
@@ -90,17 +120,11 @@ def estimate_current_ewma_covar(prices: pd.DataFrame,
         return state. Units are fractional log-return squared, annualized when
         apply_an_factor is True.
     """
-    returns = compute_returns_from_prices(prices=prices, returns_freq=returns_freq, demean=demean,
-                                          span=span, factor_return_types=factor_return_types)
-    x = returns.to_numpy()
-    if is_apply_vol_normalised_returns:
-        covar_tensor_txy, _, _ = qis.compute_ewm_covar_tensor_vol_norm_returns(
-            a=x, span=span, nan_backfill=qis.NanBackfill.ZERO_FILL)
-    else:
-        covar_tensor_txy = qis.compute_ewm_covar_tensor(
-            a=x, span=span, nan_backfill=qis.NanBackfill.ZERO_FILL)
-
-    covar_t = covar_tensor_txy[-1]
+    returns = compute_returns_from_prices(
+        prices=prices, returns_freq=returns_freq, demean=False,
+        span=span, factor_return_types=factor_return_types,
+    )
+    covar_t = _covariance_tensor(returns, span, demean, is_apply_vol_normalised_returns)[-1]
     if apply_an_factor:
         an_factor = qis.infer_annualisation_factor_from_df(data=returns)
     else:
@@ -114,10 +138,10 @@ def estimate_current_ewma_covar(prices: pd.DataFrame,
 class EwmaCovarEstimator(CovarEstimator):
     """Configure current and rolling EWMA covariance estimates through QIS.
 
-    The ordinary path estimates an exponentially weighted second moment of the
-    configured adjusted log returns. It starts covariance at zero, without a
-    degrees-of-freedom correction or finite-history weight renormalization.
-    The class implements no identity shrinkage.
+    By default QIS estimates the current weighted mean and divides the centered
+    sum by W - Q/W, where W and Q sum the observed weights and their squares.
+    The normalized variant preserves the correlation of normalized deviations
+    and uses the same marginal variances. The class applies no identity shrinkage.
 
     Current fits use all supplied prices. Rolling fits compute the full tensor
     and select return-grid observations. Since qis 5.31.0 the normalized-return
@@ -133,8 +157,8 @@ class EwmaCovarEstimator(CovarEstimator):
             1 - 2 / (span + 1); this is not a half-life or hard lookback.
         is_apply_vol_normalised_returns: Use the QIS normalized-return covariance
             kernel instead of the ordinary recursion.
-        demean: Subtract the contemporaneous EWMA mean before estimation. The first
-            price difference is dropped; demeaning drops one additional zero deviation.
+        demean: Estimate covariance from the first genuine return with a fitted
+            weighted mean. False retains the zero-seeded raw second moment.
 
     Example:
         >>> import numpy as np
@@ -225,21 +249,19 @@ class EwmaCovarEstimator(CovarEstimator):
         """
         freq = rebalancing_freq or self.rebalancing_freq
 
-        returns = compute_returns_from_prices(prices=prices,
-                                              returns_freq=self.returns_freq,
-                                              demean=self.demean,
-                                              span=self.span)
-        x = returns.to_numpy()
+        returns = compute_returns_from_prices(
+            prices=prices, returns_freq=self.returns_freq, demean=False, span=self.span,
+        )
+        covar_tensor = _covariance_tensor(
+            returns, self.span, self.demean, self.is_apply_vol_normalised_returns,
+        )
 
-        if self.is_apply_vol_normalised_returns:
-            covar_tensor, _, _ = qis.compute_ewm_covar_tensor_vol_norm_returns(
-                a=x, span=self.span, nan_backfill=qis.NanBackfill.ZERO_FILL)
-        else:
-            covar_tensor = qis.compute_ewm_covar_tensor(
-                a=x, span=self.span, nan_backfill=qis.NanBackfill.ZERO_FILL)
-
-        # rebalancing indicator aligned to returns index
-        rebalancing_schedule = qis.generate_rebalancing_indicators(df=returns, freq=freq)
+        # The first return contributes to estimation. Keep the existing review
+        # calendar, which starts on the second return when a mean is fitted.
+        offset = int(self.demean)
+        rebalancing_schedule = qis.generate_rebalancing_indicators(
+            df=returns.iloc[offset:], freq=freq,
+        )
         if np.all(rebalancing_schedule == False):  # noqa: E712
             raise ValueError(
                 f"rebalancing schedule is empty for return period "
@@ -255,7 +277,7 @@ class EwmaCovarEstimator(CovarEstimator):
             end_date = None
 
         covars: Dict[pd.Timestamp, pd.DataFrame] = {}
-        for idx, (date, is_rebal) in enumerate(rebalancing_schedule.items()):
+        for idx, (date, is_rebal) in enumerate(rebalancing_schedule.items(), start=offset):
             if is_rebal and date >= start_date and (end_date is None or date <= end_date):
                 covar_t = covar_tensor[idx]
                 covars[date] = pd.DataFrame(an_factor * covar_t, index=tickers, columns=tickers)

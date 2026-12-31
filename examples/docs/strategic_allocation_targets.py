@@ -145,7 +145,7 @@ def run_local(local: Locals) -> None:
     constraints = saa_constraints(data.group_data)
     assert covar.shape == (19, 19) and len(covar_dict) == 21
     assert np.linalg.eigvalsh(covar.to_numpy()).min() > 1e-5
-    assert round(cmas['Cash'], 4) == 0.0215 and round(cmas.max(), 4) == 0.0627
+    assert round(cmas['Cash'], 4) == 0.0216 and round(cmas.max(), 4) == 0.0645
     assert cmas.idxmax() == 'Asia Ex-Japan'
     floored = op.factorize_covariance(covar.to_numpy()).covar  # the matrix the solvers use
     assert np.abs(floored - covar.to_numpy()).max() < 1e-12
@@ -156,10 +156,10 @@ def run_local(local: Locals) -> None:
     r_mv, vol_mv = cmas @ w_mv, volatility(w_mv, covar)
     ends = frontier_ends(covar, cmas, data.group_data)
     assert np.abs(w_mv.to_numpy() - ends['w_mv']).max() < WEIGHT_TOL
-    assert round(r_mv, 4) == 0.0290 and round(vol_mv, 4) == 0.0186
+    assert round(r_mv, 4) == 0.0294 and round(vol_mv, 4) == 0.0194
     assert abs(w_mv['Cash'] - MAX_WEIGHT) < 1e-6 and abs(w_mv['Global Bonds'] - MAX_WEIGHT) < 1e-6
     r_max, vol_top = ends['r_max'], volatility(ends['w_top'], covar)
-    assert round(r_max, 3) == 0.055 and round(vol_top, 4) == 0.0965
+    assert round(r_max, 3) == 0.057 and round(vol_top, 4) == 0.1006
 
     # Round trip from a target return: its volatility, fed back, returns the same portfolio.
     w_return, outcome = op.wrapper_min_variance_target_return(
@@ -170,7 +170,7 @@ def run_local(local: Locals) -> None:
         pd_covar=covar, expected_returns=cmas, target_vol=vol_return, constraints=constraints)
     assert outcome.accepted and abs(cmas @ w_return - TARGET_RETURN) < MOMENT_TOL
     assert np.abs(w_back - w_return).max() < WEIGHT_TOL
-    assert abs(cmas @ w_back - TARGET_RETURN) < MOMENT_TOL and round(vol_return, 4) == 0.0432
+    assert abs(cmas @ w_back - TARGET_RETURN) < MOMENT_TOL and round(vol_return, 4) == 0.0428
 
     # Round trip from a target volatility: its return, fed back, returns the same portfolio.
     w_vol, _ = op.wrapper_max_return_target_vol(
@@ -182,7 +182,7 @@ def run_local(local: Locals) -> None:
     assert abs(volatility(w_vol, covar) - TARGET_VOL) < MOMENT_TOL
     assert np.abs(w_forth - w_vol).max() < WEIGHT_TOL
     assert abs(volatility(w_forth, covar) - TARGET_VOL) < MOMENT_TOL
-    assert round(return_vol, 4) == 0.0481
+    assert round(return_vol, 4) == 0.0484
     assert abs(w_vol.groupby(data.group_data).sum()['Alternatives'] - 0.40) < 1e-6
 
     # Proposition 1 on every target of the figure, both ways.
@@ -210,7 +210,7 @@ def run_local(local: Locals) -> None:
     w_soft, soft_outcome = op.wrapper_max_return_target_vol(
         pd_covar=covar, expected_returns=cmas, target_vol=TARGET_VOL, constraints=soft)
     assert soft_outcome.accepted and np.abs(w_soft - w_vol).max() < WEIGHT_TOL
-    assert round(phi_star, 2) == 4.46
+    assert round(phi_star, 2) == 4.53
     w_quadratic, _ = op.wrapper_quadratic_optimisation(
         pd_covar=covar, constraints=constraints, means=cmas, carra=2.0 * phi_star,
         portfolio_objective=op.PortfolioObjective.QUADRATIC_UTILITY)
@@ -233,7 +233,7 @@ def run_local(local: Locals) -> None:
     assert np.all(np.diff(soft_vols) < 0.0) and np.all(np.diff(soft_returns) < 0.0)
     assert all((vol > TARGET_VOL) == (phi < phi_star)
                for phi, vol in zip(PENALTY_WEIGHTS, soft_vols))
-    assert [round(vol, 4) for vol in soft_vols[1:4]] == [0.0707, 0.0599, 0.0460]
+    assert [round(vol, 4) for vol in soft_vols[1:4]] == [0.0729, 0.0622, 0.0466]
 
     # Pitfall: the default utility form ignores target_vol; it solves with phi = 1.
     utility = constraints.copy(
@@ -245,7 +245,7 @@ def run_local(local: Locals) -> None:
     assert np.abs(w_3 - w_7).max() < 1e-9 and utility.tre_utility_weight == 1.0
     reference = utility_reference(covar, cmas, data.group_data, phi=1.0)
     assert np.abs(w_3.to_numpy() - reference).max() < WEIGHT_TOL
-    assert round(volatility(w_3, covar), 4) == 0.0707
+    assert round(volatility(w_3, covar), 4) == 0.0729
 
     # Remark: with weights_0 meeting the hard rows, the default turnover penalty keeps it.
     w_held, _ = op.wrapper_min_variance_target_return(
@@ -253,35 +253,35 @@ def run_local(local: Locals) -> None:
         constraints=utility, weights_0=w_vol)
     threshold = np.abs(2.0 * covar.to_numpy() @ w_vol.to_numpy()).max()
     assert np.abs(w_held - w_vol).max() < 1e-6 and utility.turnover_utility_weight == 0.40
-    assert round(threshold, 4) == 0.0089 and utility.turnover_utility_weight > threshold
+    assert round(threshold, 4) == 0.0092 and utility.turnover_utility_weight > threshold
     w_free, _ = op.wrapper_min_variance_target_return(
         pd_covar=covar, expected_returns=cmas, target_return=TARGET_RETURN,
         constraints=utility)
     assert np.abs(w_free - w_return).max() < 1e-6  # no weights_0: no penalty, the hard solve
 
-    # Targets outside the frontier: rejected solves fall back to zeros on a single date.
+    # The 5.6% return is feasible. The 1.5% volatility ceiling is below the minimum.
     w_high, high = op.wrapper_min_variance_target_return(
         pd_covar=covar, expected_returns=cmas, target_return=0.056, constraints=constraints)
     w_low, low = op.wrapper_max_return_target_vol(
         pd_covar=covar, expected_returns=cmas, target_vol=0.015, constraints=constraints)
-    for weights, result in ((w_high, high), (w_low, low)):
-        assert not result.accepted and 'infeasible' in result.status
-        assert result.fallback_source == 'zeros' and (weights == 0.0).all()
+    assert high.accepted and abs(cmas @ w_high - 0.056) < MOMENT_TOL
+    assert not low.accepted and 'infeasible' in low.status
+    assert low.fallback_source == 'zeros' and (w_low == 0.0).all()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
         w_clamped, clamped = op.wrapper_min_variance_target_return(
             pd_covar=covar, expected_returns=cmas, target_return=0.07,
             constraints=constraints)
-    assert any('max asset return (6.2700%). Clamping' in str(item.message) for item in caught)
+    assert any('max asset return (6.4526%). Clamping' in str(item.message) for item in caught)
     assert not clamped.accepted and 'infeasible' in clamped.status and (w_clamped == 0.0).all()
     w_slack, _ = op.wrapper_min_variance_target_return(
         pd_covar=covar, expected_returns=cmas, target_return=0.02, constraints=constraints)
-    assert np.abs(w_slack - w_mv).max() < WEIGHT_TOL and round(cmas @ w_slack, 4) == 0.0290
+    assert np.abs(w_slack - w_mv).max() < WEIGHT_TOL and round(cmas @ w_slack, 4) == 0.0294
     w_wide, _ = op.wrapper_max_return_target_vol(
         pd_covar=covar, expected_returns=cmas, target_vol=0.12, constraints=constraints)
     assert np.abs(w_wide.to_numpy() - ends['w_top']).max() < WEIGHT_TOL
     assert abs(cmas @ w_wide - r_max) < MOMENT_TOL
-    assert round(volatility(w_wide, covar), 4) == 0.0965
+    assert round(volatility(w_wide, covar), 4) == 0.1006
 
     # Benchmark-relative forms: tracking error replaces volatility and the round trip holds.
     benchmark = pd.Series(1.0 / len(cmas), index=cmas.index)
