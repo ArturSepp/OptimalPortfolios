@@ -22,10 +22,10 @@ pipeline from the paper:
    small number of factors), while the group structure ensures assets within
    the same cluster share factor exposure patterns.
 
-2. **Risk-budgeted SAA** — constrained risk budgeting where each asset's
-   contribution to portfolio risk matches a prescribed budget. Uses the
-   `pyrb` package (forked within `optimalportfolios`) for the ADMM-based
-   solver with linear inequality constraints.
+2. **Risk-budgeted SAA** — each asset has the same target contribution to
+   portfolio risk. The solver in `optimalportfolios` (`risk_budgeting_solver.py`)
+   uses cyclic coordinate descent for this long-only allocation. Additional
+   instrument bounds or group constraints use ADMM with quadratic projections.
 
 3. **Rolling backtest** — covariance matrices are estimated on an expanding
    window (no look-ahead), the SAA portfolio is rebalanced quarterly, and
@@ -62,27 +62,36 @@ for TAA tracking error) and the full model (D included, for SAA risk budgeting).
 
 Public status: the existing methodological example remains tracked. Manuscripts, presentations and local working records are excluded by default. This is not an exact frozen exhibit rebuild.
 
-From a repository checkout, use the prescribed external environment with the data extra installed, and run:
+Run the example from the repository root in an external Python environment.
+Install the packages for the solver, market data and factor model first.
 
 ```bash
+python -m pip install "optimalportfolios[riskbudget,data]" factormodels
 python -m papers.robust_optimisation_jpm_2026.replication.hcgl_covar_for_rolling_backtest
 ```
 
 The script uses `yfinance` to download price data for a 6-asset multi-asset
 universe: SPY (US equities), EZU (Europe equities), EEM (EM equities),
 TLT (US Treasuries), HYG (High Yield), GLD (Gold).
-Those histories can be revised by the provider, so a fresh run reproduces the method but is not
-expected to reproduce the exact published numbers bit-for-bit. For an installed release rather than
-a checkout, use `pip install "optimalportfolios[data]"`. The factsheet PDF is written to the output
-directory that `optimalportfolios.local_path.get_output_path()` resolves: the `settings.yaml`
-setting, or `outputs/` in the checkout.
+Yahoo can revise these histories, so the results can differ from the published exhibits.
+Set `OPTIMALPORTFOLIOS_OUTPUT_PATH` to an external directory for the factsheet PDF.
+The script uses `optimalportfolios.local_path.get_output_path()` to resolve the directory.
 
 
 ## Code walkthrough
 
 ```python
-from optimalportfolios import (Constraints, LassoModelType, LassoModel,
-                               FactorCovarEstimator, rolling_risk_budgeting)
+import pandas as pd
+import qis
+from factorlasso import LassoModel, LassoModelType
+from factormodels import FactorCovarEstimator
+from optimalportfolios import Constraints, rolling_risk_budgeting
+from papers.robust_optimisation_jpm_2026.replication.hcgl_covar_for_rolling_backtest import (
+    fetch_universe_data,
+)
+
+universe_prices, risk_factor_prices, group_data = fetch_universe_data()
+time_period = qis.TimePeriod('31Dec2004', '30Jun2025')
 
 # 1. configure the LASSO factor model
 lasso_model = LassoModel(
@@ -101,16 +110,17 @@ covar_estimator = FactorCovarEstimator(
 # 3. estimate rolling covariance matrices
 asset_returns_dict = qis.compute_asset_returns_dict(
     prices=universe_prices, is_log_returns=True, returns_freqs='ME')
-rolling_covar_data = covar_estimator.fit_rolling_factor_covars(
+rolling_covar_data = covar_estimator.fit_rolling(
     risk_factor_prices=risk_factor_prices,
     asset_returns_dict=asset_returns_dict,
     time_period=time_period)
 
 # 4. solve risk budgeting with the estimated covariance
-risk_budget = {asset: 1.0 / n_assets for asset in assets}
-saa_weights = rolling_risk_budgeting(
+risk_budget = pd.Series({asset: 1.0 / len(universe_prices.columns)
+                         for asset in universe_prices.columns})
+saa_rolling_weights = rolling_risk_budgeting(
     prices=universe_prices,
-    covar_dict=rolling_covar_data.get_y_covars(),
+    covar_dict=rolling_covar_data.covariances,
     risk_budget=risk_budget,
     constraints=Constraints(is_long_only=True))
 ```
@@ -147,9 +157,9 @@ implementation additionally includes:
 - **Group constraints** for asset class allocation bounds
 - **Turnover management** via utility penalties or hard constraints
 
-These production components are implemented in the private `rosaa` package,
-while the building blocks (covariance estimation, alpha signals, optimisation
-solvers) are available in the public `optimalportfolios` package.
+The private `rosaa` package combines these components. In the public example,
+`factorlasso` supplies the regression model, `factormodels` fits the rolling
+covariances, `optimalportfolios` computes the weights and `qis` runs the backtest.
 
 
 ## References
