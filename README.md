@@ -84,8 +84,9 @@ Rolling orchestration supports incomplete data, mixed-frequency assets and illiq
 - **Drift-aware rolling backtests.** Turnover limits and cost penalties act on the drifted
   holdings rather than the previous target (`OptimiserConfig.use_drifted_weights_0`, default
   `True`). See [rolling backtests](https://optimalportfolios.readthedocs.io/en/latest/rolling_backtests.html).
-- **Incomplete and illiquid histories.** Assets enter when their history suffices, missing
-  prices get zero weight, and rebalancing indicators freeze illiquid positions. See
+- **Incomplete and illiquid histories.** Assets enter when their history suffices, inclusion
+  indicators remove an asset that stops trading, and rebalancing indicators freeze illiquid
+  positions. See
   [incomplete histories and frozen positions](https://optimalportfolios.readthedocs.io/en/latest/incomplete_histories.html).
 - **Research-backed.** The reference implementation of the ROSAA framework in *The Journal of
   Portfolio Management*; every number on the methodology pages is asserted by a script that CI
