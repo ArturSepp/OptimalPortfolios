@@ -39,11 +39,10 @@ The release records and linked capability documentation were reviewed again on
 **14 September 2026**. This confirms the existence of those releases and the documented
 features described below; it does not recreate the original review's "latest stable" status.
 
-The OptimalPortfolios table describes the working source as reviewed on 14 September 2026, when
-it declared version **7.6.0**, with qualifications from the methodology guides of that date.
-Later releases add features that the table does not list; the
-[changelog](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CHANGELOG.md) records them.
-Peer-package tables describe the linked official documentation reviewed on the later date. They do not certify that every documented feature exists in the historical release above.
+Only the OptimalPortfolios column is refreshed on **31 December 2026**. It describes
+**10.4.0** and its methodology guides. The
+[changelog](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CHANGELOG.md) records changes since the original snapshot.
+The peer tables retain the documentation review of **14 September 2026**. They do not certify that every documented feature exists in the historical release above.
 See [How this comparison was made](#how-this-comparison-was-made) for documentation-version mismatches.
 
 ## Capability matrix
@@ -62,7 +61,7 @@ name also does not establish identical units, constraints, timing or execution s
 |---|---|
 | Single-date optimization | Labeled wrappers and numerical solvers have distinct validation and fallback contracts. [Optimization guide](optimization_module_readme.md). |
 | Rolling point-in-time evaluation | Dated estimates feed rolling target construction, followed by QIS execution. Information cutoffs and estimator initialization still require review. [Rolling backtests](rolling_backtests.md). |
-| Expected-return and risk estimation | Alpha signals, annualized EWMA covariance and factor covariance through FactorLasso. [Signals](alphas_module_readme.md), [covariance estimators](covariance_estimators.md). |
+| Expected-return and risk estimation | OptimalPortfolios computes alpha signals and annualized EWMA covariance. FactorModels supplies factor covariance estimates. [Signals](alphas_module_readme.md), [covariance estimators](covariance_estimators.md). |
 | Risk-measure breadth | Variance, diversification, Sharpe, risk budgeting, benchmark-relative and CARA-mixture routes; dispatcher coverage differs from the full public surface. [Optimization guide](optimization_module_readme.md). |
 | Black-Litterman | **Not assessed** as a dedicated documented workflow. [API entry](api.rst). |
 | Tracking error | Single-date and rolling minimum covariance tracking error; benchmark alignment and other benchmark-relative routes are documented separately. [Tracking error](minimum_tracking_error.md). |
@@ -71,10 +70,10 @@ name also does not establish identical units, constraints, timing or execution s
 | Incomplete histories | Late starts, gaps, eligibility, frozen positions and unpriced trades have different contracts. [Incomplete histories](incomplete_histories.md). |
 | Model selection and cross-validation | Rolling evaluation is documented; a generic hyperparameter cross-validation framework is **not assessed**. [Rolling backtests](rolling_backtests.md). |
 | Reporting | The convenience backtest returns `qis.PortfolioData`; QIS owns simulation analytics and reports. [Software design](software_design.md). |
-| Primary design emphasis | Dated multi-asset construction, shared constraints and explicit delegation to FactorLasso and QIS. [Architecture](software_design.md). |
+| Primary design emphasis | Dated multi-asset construction with shared constraints, supplied risk inputs and QIS evaluation. [Architecture](software_design.md). |
 
-OptimalPortfolios supplies the financial input preparation and construction layer.
-[FactorLasso](https://github.com/ArturSepp/FactorLasso) supplies generic factor estimation;
+OptimalPortfolios constructs portfolios using its EWMA estimator or supplied covariances.
+[FactorModels](https://github.com/ArturSepp/FactorModels) fits factor models upstream.
 [QIS](https://github.com/ArturSepp/QuantInvestStrats) supplies analytics, unit-based simulation
 and reporting. Prior targets drift into a decision-date allocation reference. The convenience
 backtest does not automatically feed executed QIS holdings back into each optimizer decision.
@@ -217,7 +216,7 @@ records appear in [Version snapshot](#version-snapshot).
   *Foundations and Trends in Optimization*, 3(1), 1–76.
 - [OptimalPortfolios software citation](https://github.com/ArturSepp/OptimalPortfolios/blob/main/CITATION.cff)
 - [QIS software citation](https://github.com/ArturSepp/QuantInvestStrats/blob/main/CITATION.cff)
-- [FactorLasso software citation](https://github.com/ArturSepp/FactorLasso/blob/main/CITATION.cff)
+- [FactorModels software citation](https://github.com/ArturSepp/FactorModels/blob/main/CITATION.cff)
 
 [ppo-mv]: https://pyportfolioopt.readthedocs.io/en/latest/MeanVariance.html
 [ppo-user]: https://pyportfolioopt.readthedocs.io/en/latest/UserGuide.html

@@ -2,15 +2,14 @@
 Abstract base class for covariance matrix estimators.
 
 Defines the shared interface and configuration for all covariance estimators
-in the framework. Concrete implementations (EwmaCovarEstimator,
-FactorCovarEstimator) provide estimator-specific parameters and logic.
+in the framework. EwmaCovarEstimator supplies the parameters and logic for
+exponentially weighted covariances.
 
 The shared output contract is:
     - fit_rolling_covars(**kwargs) -> Dict[pd.Timestamp, pd.DataFrame]
 
-Each subclass defines its own input signature (EWMA takes prices;
-factor model takes risk_factor_prices + asset_returns_dict), but all
-return the same type for downstream portfolio optimisation.
+EwmaCovarEstimator takes prices and returns dated covariance matrices
+for downstream portfolio optimisation.
 
 Estimator outputs use annualised covariance units while weights and portfolio normalisation are
 not handled by this interface. ``CovarEstimator.fit_current_covar`` and

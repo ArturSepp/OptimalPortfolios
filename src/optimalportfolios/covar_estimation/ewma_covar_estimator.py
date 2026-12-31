@@ -228,7 +228,7 @@ class EwmaCovarEstimator(CovarEstimator):
         on the prices through its date.
 
         This schedule uses return-grid observations and need not match the calendar
-        keys produced by FactorCovarEstimator. Returned dates do not establish when
+        keys produced by factormodels.FactorCovarEstimator. Returned dates do not establish when
         the source observations became available.
 
         Args:

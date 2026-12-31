@@ -15,7 +15,10 @@ keywords:
   - portfolio-optimization
   - backtesting
   - asset-allocation
-  - covariance-estimation
+  - risk-budgeting
+  - tracking-error
+  - strategic-asset-allocation
+  - tactical-asset-allocation
   - cvxpy
   - quantitative-finance
   - python

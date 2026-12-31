@@ -433,5 +433,5 @@ entry optional instead of adding it to the base. See
 
 For the next step see the [package guide](../../docs/execution_examples.md),
 [prepared problem reference](../../docs/execution_v2.md) and
-[public paper and replication](https://doi.org/10.5281/zenodo.24354159).
+[Replication bundle for Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159) (18 November 2026).
 These small worked examples are separate from the paper's benchmark.

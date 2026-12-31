@@ -137,11 +137,10 @@ Optional extras keep network-data and reporting integrations out of the core ins
 | --- | --- |
 | `data` | `yfinance` for free-data example loaders. |
 | `reports` | `pybloqs` for HTML/PDF report backends. |
-| `riskbudget` | `quadprog` projection backend for risk-budgeting solves (8.0.0 development series). |
+| `riskbudget` | `quadprog` projection backend for risk-budgeting solves. |
 | `docs` | Sphinx, Furo and MyST for documentation builds. |
 
-For both runtime integrations, install `optimalportfolios[data,reports]`. In the unreleased
-8.0.0 development series, risk-budgeting solves require
+For both runtime integrations, install `optimalportfolios[data,reports]`. Risk-budgeting solves require
 `pip install "optimalportfolios[riskbudget]"`. This installs the existing GPL-licensed
 `quadprog` projection backend; OP's first-party source remains MIT. Ordinary imports,
 supplied-input optimisation with other solvers, and the offline quickstart use the base
@@ -386,8 +385,8 @@ and a matched comparison of all three methods.
 
 Use `compare_methods --native` (via the same module command) with the `exact` extra and
 a valid MOSEK licence to include Exact and Kernel. Default comparisons explicitly mark
-them as not run. The [public manuscript and replication](https://doi.org/10.5281/zenodo.24354159)
-contain the frozen research study; these short examples are teaching demonstrations.
+them as not run. The short examples demonstrate the methods. The frozen study is in
+[Replication bundle for Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159) (18 November 2026).
 
 ### Browse by task
 
@@ -523,7 +522,7 @@ If you use optimalportfolios in your research, please cite it as:
 ```bibtex
 @software{sepp2026optimalportfolios,
   author={Sepp, Artur},
-  title={optimalportfolios: point-in-time multi-asset portfolio construction and rolling backtesting in Python},
+  title={optimalportfolios: Production multi-asset portfolio construction and rolling backtesting in Python},
   year={2026},
   version={10.4.0},
   url={https://github.com/ArturSepp/OptimalPortfolios}

@@ -34,16 +34,14 @@ results are not quoted before publication.
 
 ## Papers
 
-### Ranked execution
+### Exact Execution, Ranked Execution and Kernel Search
 
-Sepp, A. (2026). *Execution-Constrained Portfolio Rebalancing:
-Policy Domains, Search and Numerical Reliability*. Working draft intended for
-Computers & Operations Research.
+Sepp, A. [Replication bundle for Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159) (18 November 2026).
+Working draft intended for Computers & Operations Research.
 
-The manuscript and replication guide are retained in the entirely local
-`papers/execution_portfolio_2026/` workspace. The earlier separate public-facing
-folder has been consolidated into it and is no longer tracked. The reusable
-method remains documented in [prepared execution optimisation](execution_v2.md).
+The current manuscript stays in the local workspace. The open Zenodo deposit
+contains the public manuscript and replication materials. The
+[prepared execution optimisation guide](execution_v2.md) describes the methods.
 The study compares Exact Execution, Ranked Execution and a documented Kernel
 Search adaptation. It retains the 313-case ETF/synthetic cohort and adds 23
 prospective difficulty and public-risk cases, including all missing deliveries
@@ -51,8 +49,6 @@ and unresolved gaps. The separate Exact-first policy with audited Ranked fallbac
 is evaluated in the retained cohort. Conditional quality, computation, policy
 costs and numerical reliability are reported. The evidence does not establish
 realised performance, independent external validation or universal dominance.
-The de-identified numerical archive is prepared locally for a separate public
-deposit. No acceptance, submission or completed deposit is claimed.
 
 ### Robust optimization of strategic and tactical asset allocation
 
@@ -140,7 +136,7 @@ requirements. The table summarises what a public checkout can run.
 
 | Paper | Folder | What a public checkout reproduces |
 |---|---|---|
-| Execution research | Local `execution_portfolio_2026` workspace | Manuscript, replication and frozen reference summaries are not included in a public checkout. Separate reviewed archives retain their original provenance; a permanent deposit remains pending. |
+| Execution research | Local workspace | [Replication bundle for Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159) (18 November 2026) provides the frozen study. The public checkout contains teaching examples. |
 | ROSAA | [`robust_optimisation_jpm_2026`](https://github.com/ArturSepp/OptimalPortfolios/tree/main/papers/robust_optimisation_jpm_2026) | A methodological example of the HCGL covariance and risk-budgeted strategic allocation. It downloads its ETF panel with `yfinance`, carries no frozen inputs and records no environment, so it is not an exact rebuild of the published exhibits. |
 | Cryptocurrencies | [`crypto_allocation_risk_2023`](https://github.com/ArturSepp/OptimalPortfolios/tree/main/papers/crypto_allocation_risk_2023) | The manuscript source, the analysis code and historical price files; no CI workflow runs this folder's tests. The [cryptocurrency case study](app_crypto_allocation.md) runs the four methods offline on the tracked price panel. The full update route needs licensed Bloomberg data, so the headline numbers are not promised to reproduce exactly. |
 | Capital market assumptions | Local shared data and replication workspaces | The MATF-CMA and FAJ snapshots, configuration tables, licensed histories and replication code are not redistributed. |

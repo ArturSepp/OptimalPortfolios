@@ -21,8 +21,11 @@ keywords = [
     "asset allocation",
     "risk budgeting",
     "backtesting",
-    "covariance estimation",
-    "lasso regularization",
+    "tracking error",
+    "risk parity",
+    "strategic asset allocation",
+    "tactical asset allocation",
+    "rebalancing",
     "cvxpy",
 ]
 classifiers = [
@@ -294,20 +297,10 @@ omit = ["*/tests/*", "*/examples/*", "*/run_local/*", "papers/*", "*/reports/*"]
 # line is always something the change under review introduced, so the gate needs no judgement
 # about how much of a drop is acceptable.
 #
-# Eight lines are excluded by `# pragma: no cover`, each with a comment naming why at the site:
-# two defensive raises in the risk-budgeting solver that only a pinned solver pathology would
-# reach, three branches that are dead as written, and three that are reachable only from an
-# environment this cell is not -- `__init__.py`'s `PackageNotFoundError` fallback wants an
-# uninstalled source tree, and the two in `conftest.py` want an installed wheel with no checkout
-# around it, which is the `wheel` job in ci.yml and deliberately measures nothing. Adding a ninth
-# exclusion is a reviewable decision; silently lowering this number is not the way to make a red
-# run green.
-#
-# Two notes for anyone reconciling that count against the tool. The eight pragmas suppress ten
-# *statement* lines, because two of them sit on multi-line statements. And `coverage json` reports
-# fourteen excluded lines, not ten: the remaining four are the `...` bodies of the two abstract
-# methods in `covar_estimation/covar_estimator.py`, which coverage excludes by itself with no
-# pragma present. Eight is the number of decisions taken here; fourteen is the tool's total.
+# Five lines outside tests carry `# pragma: no cover`. The package __init__.py handles
+# an uninstalled tree. Two lines in conftest.py handle a missing checkout. The other
+# two cover an alternate seed in risk_budgeting.py and a filtered group in
+# alphas/signals/utils.py. Review each new exclusion.
 #
 # Measure with the `test` dependency group, which is what the 3.12 leg of ci.yml does.
 # That is now pytest and pytest-cov over the core tree: the suite collects the same 1479 tests

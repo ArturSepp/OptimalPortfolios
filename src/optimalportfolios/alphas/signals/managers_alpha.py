@@ -2,7 +2,7 @@
 Managers regression alpha computation.
 
 Computes cross-sectional alpha scores from rolling factor model residuals.
-Uses pre-estimated factor loadings (from FactorCovarEstimator) to strip
+Uses pre-estimated factor loadings (from factormodels.FactorCovarEstimator) to strip
 out systematic exposure, then scores the residual as manager skill.
 
 Pipeline:
@@ -87,8 +87,8 @@ def _estimate_rolling_regression_alphas(prices: pd.DataFrame,
     ``generate_dates_schedule`` (start-anchored) and ``to_returns`` (epoch-
     anchored) need not coincide. The as-of match makes the signal robust to any
     such offset. Factor returns are taken over the asset-return periods (factor
-    prices reindexed onto the return dates, then differenced), exactly as the
-    betas were fit in ``estimate_lasso_factor_covar_data``.
+    prices reindexed onto the return dates, then differenced) to match the
+    periods used to fit the supplied betas.
     """
     estimated_betas_dates = list(estimated_betas.keys())
 

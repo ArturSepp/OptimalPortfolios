@@ -27,8 +27,8 @@ The public engines use descriptive names and the same declared execution domain:
 Shared lifecycle, preparation, domain, sizing and audit modules sit outside either
 engine. Native solver imports remain optional. Preparation can itself need a
 mixed-integer backend, so fallback does not protect against every backend outage.
-The [public manuscript and replication](https://doi.org/10.5281/zenodo.24354159)
-compare declared methods and retain the exact software identity of their experiments.
+[Replication bundle for Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159) (18 November 2026)
+preserves the method comparisons and the software versions used for the experiments.
 The local paper workspace is excluded from the repository.
 The [prepared-input reference](execution_v2.md) gives the numerical contract.
 
@@ -381,4 +381,4 @@ hard bounds, residuals and fallback acceptance, separately from metadata names.
 [QIS](https://github.com/ArturSepp/QuantInvestStrats) owns the surrounding backtest
 and risk-reporting calculations. See [constraints](constraints.md),
 [prepared execution](execution_v2.md) and the
-[research-workspace status](research_papers.md#ranked-execution).
+[execution study](research_papers.md#exact-execution-ranked-execution-and-kernel-search).

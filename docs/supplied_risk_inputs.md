@@ -1,7 +1,7 @@
 ---
 myst:
   html_meta:
-    description: The completed optimisation result and explicit upstream risk inputs in OP 8.
+    description: The completed optimisation result and explicit upstream risk inputs in OptimalPortfolios.
 ---
 
 # Supplied risk inputs and completed optimisation results

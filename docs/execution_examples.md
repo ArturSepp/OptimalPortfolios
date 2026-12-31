@@ -21,7 +21,7 @@ and runnable Python. This page connects each example to the OP API and explains 
 interpret comparisons. All six examples run on synthetic data.
 
 These are teaching examples of the methods in
-[Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159).
+[Replication bundle for Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159) (18 November 2026).
 The public manuscript and replication bundle preserve the study's original experiments and
 software identities. Running these small examples does not reproduce the paper's tables or
 establish a performance ranking.
@@ -202,4 +202,4 @@ and a backend failure does not.
 - [Execution integration](execution.md): production policy, preparation and consumer inputs.
 - [Prepared-input numerical reference](execution_v2.md): domain, objective and native backend.
 - [Examples and recipes](examples_readme.md): all example tasks and execution lanes.
-- [Public manuscript and replication](https://doi.org/10.5281/zenodo.24354159): frozen scientific study.
+- [Replication bundle for Execution-Constrained Portfolio Rebalancing: Trading Costs and Coordinated Trades](https://doi.org/10.5281/zenodo.24354159) (18 November 2026).

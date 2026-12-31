@@ -88,8 +88,8 @@ for `wrapper_maximize_cara_mixture`, which has no such argument.
 
 ## Package modules and imports
 
-The following condensed graph describes the current migration checkpoint. Each arrow points
-from an importing subpackage to a subpackage or external package that it imports:
+The graph shows the package’s imports. Each arrow points from an importing subpackage
+to a subpackage or external package that it imports.
 
 ```mermaid
 flowchart LR
