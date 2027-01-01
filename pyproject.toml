@@ -194,6 +194,7 @@ extend-select = ["TID251", "TID253", "ICN"]
 # import, an undefined name, a dropped assignment — not a formatting preference.
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
+"vol_trading_strats".msg = "Run option strategy backtests in VolTradingStrats or in a downstream application."
 # A1: optimisers consume supplied risk inputs; factor estimation is upstream.
 "factorlasso".msg = "Prepare statistical estimates upstream and pass arrays to OP."
 "factormodels".msg = "Prepare factor models upstream and pass RiskModel or arrays to OP."
