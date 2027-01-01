@@ -106,6 +106,7 @@ def rolling_risk_budgeting(prices: pd.DataFrame,
 
         Sepp, A. (2023). Optimal allocation to cryptocurrencies in diversified portfolios. Risk,
         October, 1–6. Preprint DOI 10.2139/ssrn.4217841. Four allocation methods.
+        Publisher: https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios
     """
     # Single-asset explicit budget: trivial 100% allocation at every rebalancing
     # date. With risk_budget=None (equal budgets) the full path handles any

@@ -94,6 +94,7 @@ def rolling_maximize_portfolio_sharpe(prices: pd.DataFrame,
     References:
         Sepp, A. (2023). Optimal allocation to cryptocurrencies in diversified portfolios. Risk,
         October, 1–6. Preprint DOI 10.2139/ssrn.4217841. Four allocation methods.
+        Publisher: https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios
     """
     rebalancing_dates = list(covar_dict.keys())
     expected_returns = expected_returns.reindex(index=rebalancing_dates, method='ffill')
