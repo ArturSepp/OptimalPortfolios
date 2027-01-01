@@ -264,6 +264,7 @@ def fit_gaussian_mixture(x: np.ndarray,
     References:
         Sepp, A. (2023). Optimal allocation to cryptocurrencies in diversified portfolios. Risk,
         October, 1–6. Preprint DOI 10.2139/ssrn.4217841. Four allocation methods.
+        Publisher: https://www.risk.net/cutting-edge/7957914/optimal-allocation-to-cryptocurrencies-in-diversified-portfolios
     """
     gmm = fit_gmm(x, n_components=n_components, random_state=RANDOM_STATE)
 
