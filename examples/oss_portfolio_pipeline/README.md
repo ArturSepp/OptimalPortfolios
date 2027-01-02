@@ -38,7 +38,7 @@ Python environment, install OP and the factor packages used by the composed CI j
 For live Yahoo downloads, also install OP's `data` extra.
 
 ```console
-python -m pip install -e ".[riskbudget]" "factormodels==0.8.0" "qis>=6.4.1"
+python -m pip install -e ".[riskbudget]" "factormodels==0.11.0" "qis>=6.4.1"
 ```
 
 On the maintainer's Windows host use the existing external interpreter. From the
@@ -271,8 +271,9 @@ basket finance both shorts. These are excess-P&L portfolios with a zero-interest
 cash balance. **Do not subtract BIL again from the output factor returns.** BIL price levels
 are not annual cash-rate quotes and are never passed to a rate-based excess-return function.
 
-FM estimates the basket's risk from weekly Wednesday log returns, with a 156-week EWMA span
-and a causal 13-observation initial covariance sample. There is no exposure during warm-up.
+FM estimates basket risk from Wednesday log returns using a centred EWMA with a 156-week
+span. The first 13 usable returns enter with their usual decay weights. The basket takes
+no exposure until all 13 are available.
 The latest weekly target known by the actual month-end trading session determines that month's
 holdings. QIS holds units until the following rebalance. New holdings affect only subsequent
 price intervals. No realised-volatility equality is promised: these are ex-ante targets, and
@@ -358,9 +359,10 @@ portfolios and receive no additional cash subtraction. Regressions start with th
 24 monthly returns at the first December 2019 fit; 36 months is an EWMA span, not a minimum
 fixed window. There is no full-sample demeaning or additional volatility normalization.
 
-FM keeps its production factor-covariance convention: sample completed Wednesdays, remove
-the first price-difference row, subtract the contemporaneous EWMA mean, remove the first
-zero deviation, and accumulate the zero-seeded covariance. Residual assembly remains in FM/FL.
+FM samples completed Wednesdays and centres the weekly log returns on their weighted
+mean at the cutoff. On this complete panel the annual factor covariance equals 52 times
+the bias-corrected pandas EWMA covariance with a 52-week span. FM and FactorLasso
+assemble residual risk using centred residual variances.
 Covariances are annualised log-return covariances. The singular cash row is intentional;
 the example does not add a ridge or alter the estimator to force positive definiteness.
 

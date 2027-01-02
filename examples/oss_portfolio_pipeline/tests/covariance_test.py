@@ -90,16 +90,15 @@ def test_monthly_excess_returns_and_calendar(prepared, fitted):
 
 
 def test_factor_covariance_independent_weighted_moment(prepared, fitted):
-    """Recover FM's 52-week demeaned covariance using pandas means and a weighted Gram matrix."""
+    """Recover FM's 52-week centred covariance from the weekly panel using pandas."""
     inputs, _ = prepared
     for date, snapshot in fitted.model.snapshots.items():
         history = inputs.factor_navs.loc[:date]
         wednesdays = pd.date_range(history.index[0], history.index[-1], freq='W-WED')
         weekly = history.reindex(wednesdays, method='ffill')
         returns = np.log(weekly).diff().iloc[1:]
-        centered = (returns - returns.ewm(span=52, adjust=False).mean()).iloc[1:]
-        weights = (2 / 53) * (51 / 53) ** np.arange(len(centered) - 1, -1, -1)
-        expected = 52 * (centered.to_numpy().T * weights) @ centered.to_numpy()
+        covariance = returns.ewm(span=52, adjust=True).cov(bias=False)
+        expected = 52 * covariance.loc[returns.index[-1]]
         np.testing.assert_allclose(snapshot.factor_covariance, expected, rtol=1e-11, atol=1e-13)
         b, f, residual = snapshot.loadings, snapshot.factor_covariance, snapshot.residual_covariance
         np.testing.assert_allclose(snapshot.asset_covariance, b @ f @ b.T + residual,

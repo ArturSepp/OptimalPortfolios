@@ -228,7 +228,7 @@
     "mixed_frequency_grids": {
       "path": "docs/images/mixed_frequency_grids.png",
       "script": "examples/docs/mixed_frequency_data.py",
-      "script_sha256": "7369361470b98f4bb18854b9b23bed7cfb9600300170f693604855c8ca02b1ce",
+      "script_sha256": "e9f3c99d71f7ec042ab85ef4701caa1f4d82e5d9d460c82db95fb863f5aa31b2",
       "image_sha256": "1c45d191df58d071ad21cf5a7be1a1ec257ad16c35495e38ceab1ca5884131c5",
       "table_sha256": "547836425ad581fd76815528a815bb744a5a8caf696078d8deabd384cce96715",
       "parameters": {
@@ -1093,7 +1093,7 @@
     "factor_covariance_variance_split": {
       "path": "docs/images/factor_covariance_variance_split.png",
       "script": "examples/docs/factor_covariance_hcgl.py",
-      "script_sha256": "7dfc0dbcd3b9463c9ee00aa1b9289633c4eadacb98b041d679cc5a7c8e9bfcc2",
+      "script_sha256": "cdb6a0c6d6a1a3057f1b03f92e931e2683e790ab3743b8cfceb4c7035410829a",
       "image_sha256": "df44432e853c3a95842ac3896e05458736e0c6c82ab8588eb600fb988d5ac2f0",
       "table_sha256": "cc33c07a7921bfab0123d0bffe7fe5ffedf8fa922a33bc1601e6891e1bbf3f8c",
       "parameters": {
@@ -2158,6 +2158,7 @@
     }
   },
   "review": {
+    "centred_covariance_recheck": "2027-01-02. Regenerated all 26 exhibits with FM 0.11.0 and QIS 6.6.1. All 143 checks passed. Reviewed the mixed-frequency grids and variance split at full size. Both figures and tables match the parent scripts pixel for pixel and byte for byte respectively under the same dependencies. The mixed-frequency figure also matches the published image. The historical variance split uses the original estimator, so its published image, table hash and generation record are retained.",
     "rolling_outcomes_recheck": "2026-12-31. The rolling outcomes example leaves the covariance-conditioning figure unchanged. Regenerating the figure before and after the edit produced identical tables and images with six passing checks. The axes, eigenvalue floor and condition number plateau match the published chart pixel for pixel.",
     "rolling_window_recheck": "2026-12-31. The mixture window changes only the local runner assertions in two teaching scripts. Regenerated 26 exhibits with 143 passing checks. All published pixels match. The crypto chart and its table match the recorded hashes after refitting the public panel with the explicit 60-month window. The four table hashes that differ from the historical records match the parent commit byte for byte in the same environment. Retain the original generation records, table hashes and PNGs.",
     "selector_docstring_recheck": "2026-12-29. Regenerated all 26 exhibits after documenting example selectors. All 143 checks passed. Every image matches the published pixels at original size and 736 pixels wide. Of the tables, 24 match the published hashes. The crypto and factor covariance tables match the original scripts byte for byte in the same environment. Retained the published PNGs, table hashes and generation details.",

@@ -137,10 +137,11 @@ def test_factor_components_and_residual_scale_against_direct_fit(producer, analy
     model = fl.LassoModel(
         model_type=getattr(fl.LassoModelType, case['model']),
         group_data=tables['group_assignments']['group'], reg_lambda=case['reg_lambda'],
-        span=52, warmup_period=52, solver='CLARABEL')
+        span=52, warmup_period=52, solver='CLARABEL', residual_variance_estimator='centred')
     model.fit(x=x, y=asset_returns, verbose=False)
     np.testing.assert_allclose(beta, model.estimated_betas, rtol=1e-12, atol=1e-14)
-    np.testing.assert_allclose(residual, 52 * model.estimation_result_.ss_res, rtol=1e-12)
+    # ss_res measures in-sample error. Covariance assembly uses the fitted variance.
+    np.testing.assert_allclose(residual, 52 * model.estimation_result_.residual_var, rtol=1e-12)
 
 
 @pytest.mark.parametrize('label', [

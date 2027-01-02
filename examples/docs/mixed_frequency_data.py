@@ -53,12 +53,10 @@ def classic_reference(prices: pd.DataFrame, asset: str, lookback: int) -> pd.Ser
 
 
 def ewma_factor_covariance(factor_prices: pd.DataFrame, span: int) -> np.ndarray:
-    """Annual monthly factor covariance as an explicit EWMA weighted sum of demeaned returns."""
+    """Check annualised monthly covariance against pandas at the last observation."""
     returns = np.log(factor_prices).diff().iloc[1:]
-    adjusted = (returns - returns.ewm(span=span, adjust=False).mean()).iloc[1:]
-    decay = 1 - 2 / (span + 1)
-    weights = (1 - decay) * decay ** np.arange(len(adjusted) - 1, -1, -1)
-    return 12 * np.einsum('t,ti,tj->ij', weights, adjusted, adjusted)
+    covariance = returns.ewm(span=span, adjust=True).cov(bias=False)
+    return 12 * covariance.loc[returns.index[-1]].to_numpy()
 
 
 def perturbed_after(frame: pd.DataFrame, cutoff: pd.Timestamp, low: float,
@@ -224,13 +222,18 @@ def run_local(local: Locals) -> None:
         bucket = returns_by_frequency[frequency].loc[:cutoff]
         factor_returns = np.log(factor_prices.loc[bucket.index]).diff()
         model = fl.LassoModel(model_type=fl.LassoModelType.LASSO, reg_lambda=1e-5, span=span,
-                               warmup_period=8, demean=True, solver="CLARABEL")
+                              warmup_period=8, demean=True, solver="CLARABEL",
+                              residual_variance_estimator="centred")
         model.fit(x=factor_returns, y=bucket)
         np.testing.assert_allclose(factor_data.loadings.loc[bucket.columns],
                                    model.estimated_betas, rtol=1e-7, atol=1e-9)
+        errors = bucket - factor_returns @ model.estimated_betas.T
+        reference = errors.ewm(span=span, adjust=True).var(bias=False).iloc[-1]
+        np.testing.assert_allclose(model.estimation_result_.residual_var, reference,
+                                   rtol=1e-7, atol=1e-12)
         np.testing.assert_allclose(
             factor_data.fit_statistics.loc[bucket.columns, VarianceColumns.RESIDUAL_VARS.value],
-            annualisation * model.estimation_result_.ss_res, rtol=1e-7, atol=1e-12)
+            annualisation * model.estimation_result_.residual_var, rtol=1e-7, atol=1e-12)
     # The factor covariance uses the monthly span 24, annualised by 12, and assembles with the
     # full residual diagonal; the three assets keep their order.
     factor_covar = ewma_factor_covariance(factor_prices.loc[:cutoff], span=24)

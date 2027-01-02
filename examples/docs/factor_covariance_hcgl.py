@@ -93,27 +93,21 @@ def ewma_second_moment(values: np.ndarray, span: float) -> np.ndarray:
 
 def factor_covar_reference(prices: pd.DataFrame, span: float,
                            periods_per_year: float) -> np.ndarray:
-    """Annual factor covariance: EWMA-demeaned log returns in an explicit weighted sum."""
-    returns = pd.DataFrame(np.diff(np.log(prices.to_numpy()), axis=0))
-    centred = (returns - returns.ewm(span=span, adjust=False).mean()).iloc[1:]
-    return periods_per_year * ewma_second_moment(centred.to_numpy(), span)
+    """Centre log returns once at the cutoff and use the weighted sample divisor."""
+    returns = np.diff(np.log(prices.to_numpy()), axis=0)
+    decay = 1 - 2 / (span + 1)
+    weights = decay ** np.arange(len(returns) - 1, -1, -1)
+    return periods_per_year * np.cov(returns, rowvar=False, aweights=weights, ddof=1)
 
 
 def residual_variance_reference(prices: pd.DataFrame, returns: pd.DataFrame,
                                 betas: pd.DataFrame, span: float,
                                 periods_per_year: float) -> pd.Series:
-    """Annual residual variance: af times the EWMA-weighted mean squared demeaned residual.
-
-    The first factor return is missing, so its EWMA mean starts from zero, as in FactorLasso.
-    """
-    factors = np.log(prices.reindex(returns.index, method='ffill')).diff().fillna(0.0)
-    x = (factors - factors.ewm(span=span, adjust=False).mean()).iloc[1:].to_numpy()
-    y = (returns - returns.ewm(span=span, adjust=False).mean()).iloc[1:].to_numpy()
-    decay = 1 - 2 / (span + 1)
-    weights = decay ** np.arange(len(y) - 1, -1, -1)
-    squared = (y - x @ betas.loc[returns.columns].to_numpy().T) ** 2
-    return pd.Series(periods_per_year * (weights / weights.sum()) @ squared,
-                     index=returns.columns)
+    """Check annual centred residual variance on the bucket's own return grid."""
+    factors = np.log(prices.reindex(returns.index, method='ffill')).diff()
+    # The first sampled price has no preceding return. Keep that residual missing.
+    errors = returns - factors @ betas.loc[returns.columns].T
+    return periods_per_year * errors.ewm(span=span, adjust=True).var(bias=False).iloc[-1]
 
 
 def residual_correlation_reference(residuals: pd.DataFrame, scale: pd.Series,
@@ -184,7 +178,7 @@ def run_local(local: Locals) -> None:
     assert data.clusters.loc[MONTHLY].str.startswith('ME:').all()
     assert data.clusters.loc[QUARTERLY].str.startswith('QE:').all()
 
-    # Independent explicit EWMA sums verify both factor and residual scaling.
+    # NumPy and pandas independently check the factor and residual annualisation.
     factor_covariance = factor_covar_reference(factor_prices.loc[:as_of], 36, 12)
     np.testing.assert_allclose(data.factor_covariance, factor_covariance, rtol=1e-10, atol=1e-14)
     variances = pd.concat([

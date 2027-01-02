@@ -12,7 +12,7 @@ import run_examples as runner
 
 ROOT = Path(__file__).resolve().parents[2]
 CONSUMERS = (("ci.yml", "factor-integration"), ("docs.yml", "docs"), ("examples.yml", "network"))
-FM_PIN = "factormodels==0.8.0"
+FM_PIN = "factormodels==0.11.0"
 
 
 def workflow(filename):

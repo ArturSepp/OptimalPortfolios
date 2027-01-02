@@ -137,14 +137,11 @@ def test_first_monthly_leverage_matches_independent_weekly_ewma(prices, config, 
     entry = targets.index[targets.abs().sum(axis=1).gt(0)][0]
     Wednesdays = pd.date_range(prices.index[0], entry, freq='W-WED')
     weekly_prices = prices[['DBE', 'BIL']].reindex(Wednesdays, method='ffill')
-    # Independent sample-plus-recursion reference detects cash omission or wrong annualisation.
+    # Check the signed basket directly, independently of FM's multivariate risk calculation.
     weekly = np.log(weekly_prices).diff().dropna()
-    basket = weekly['DBE'].to_numpy() - weekly['BIL'].to_numpy()
-    warmup = config.vol_warmup_period
-    variance = np.var(basket[:warmup], ddof=1)
-    decay = 1. - 2. / (config.vol_span + 1.)
-    for value in basket[warmup:]:
-        variance = decay * variance + (1. - decay) * value ** 2
+    basket = weekly['DBE'] - weekly['BIL']
+    variance = basket.ewm(span=config.vol_span, min_periods=config.vol_warmup_period,
+                          adjust=True).var(bias=False).iloc[-1]
     leverage = .15 / np.sqrt(52. * variance)
     np.testing.assert_allclose(targets.loc[entry, ['DBE', 'BIL']],
                                [leverage, -leverage], rtol=2e-11, atol=2e-11)
